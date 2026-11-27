@@ -105,6 +105,8 @@
     <p id="no-results" hidden role="status">مفيش منتجات مطابقة. جرّب كلمة بحث تانية أو قسم مختلف.</p>
   </section>
   <section class="locations" id="locations" aria-labelledby="locations-title">
+    <details class="loc-box" id="loc-box">
+    <summary class="loc-btn"><svg class="loc-pin" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.800 7 12 7 12z"/><circle cx="12" cy="10" r="2.500"/></svg><span>أماكننا</span><span class="loc-chev" aria-hidden="true"></span></summary>
     <div class="section-head"><h2 id="locations-title">فروعنا ومواعيد العمل</h2></div>
     <p class="locations-intro">موجودين معاك في أكتر من فرع، وتقدر تطلب أونلاين لأي مكان في مصر.</p>
     <div class="branch-grid">
@@ -115,6 +117,7 @@
       <article class="branch"><p class="branch-area">المعادي</p><h3>روعة بازار</h3><p class="branch-addr">٨١٥٢ ش د. أشرف البدري، أمام نهاية سور الجيش، المعراج السفلي</p><p class="branch-hours" data-hours="">مواعيد العمل: <span>هتتضاف قريبًا</span></p><a class="secondary" href="https://www.google.com/maps/search/?api=1&query=29.973222,31.307917" target="_blank" rel="noopener">افتح الموقع على الخريطة</a></article>
     </div>
     <div class="online-order"><div><strong>اطلب أونلاين لأي مكان في مصر</strong><p>واتساب <bdi>01556099092</bdi></p></div><div class="online-actions"><a class="primary" href="https://wa.me/201556099092" target="_blank" rel="noopener">اطلب على واتساب</a><a class="secondary" href="https://wa.me/c/201556099092" target="_blank" rel="noopener">كتالوج واتساب بكل المنتجات</a></div></div>
+      </details>
   </section>
   <section class="shipping" id="shipping"><div><h2>الشحن والتوصيل</h2><p>اختار منطقة التوصيل في السلة. الشحنات حتى ٢ كجم لها تعريفة حسب المنطقة، ومنها الشروق بـ٨١ جنيه. الفريق بيأكد تكلفة الشحن والمدة بعد مراجعة الوزن بالتغليف والعنوان على واتساب.</p></div><button class="secondary" type="button" id="shipping-cart">احسب الشحن في السلة</button></section>
   <section class="help" id="help" aria-labelledby="help-title">
@@ -221,6 +224,13 @@
  n.addEventListener('click',function(e){if(e.target.closest('a'))set(false)});
  var s=document.getElementById('search'),t;
  if(s)s.addEventListener('input',function(){clearTimeout(t);t=setTimeout(function(){var sh=document.getElementById('shop');if(s.value.trim()&&sh){var r=sh.getBoundingClientRect();if(r.top>window.innerHeight*0.6||r.bottom<0)sh.scrollIntoView({behavior:'smooth'})}},350)});
+})();
+</script>
+<script>
+(function(){var d=document.getElementById('loc-box');if(!d)return;
+function chk(){if(location.hash==='#locations'){d.open=true}}
+window.addEventListener('hashchange',chk);chk();
+document.addEventListener('click',function(e){var a=e.target.closest('a[href="#locations"]');if(a){d.open=true;setTimeout(function(){d.scrollIntoView({behavior:'smooth',block:'start'})},60)}});
 })();
 </script>
 </body>

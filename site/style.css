@@ -736,3 +736,14 @@ body:has(#main-nav.open) .wa-float{display:none!important}
  .pp-sizes{grid-template-columns:repeat(2,1fr)}
  .pp-main .detail-actions{position:sticky;bottom:0;background:#fff;padding:10px 0;z-index:2}
 }
+
+/* ===== LOCATIONS: collapsed behind a button ===== */
+.loc-box>summary{list-style:none;cursor:pointer}
+.loc-box>summary::-webkit-details-marker{display:none}
+.loc-btn{display:flex;align-items:center;justify-content:center;gap:10px;width:min(360px,100%);margin:0 auto;min-height:54px;padding:0 22px;border:1.5px solid var(--green);border-radius:100px;background:#fff;color:var(--dark);font-weight:800;font-size:1.1rem;box-shadow:0 4px 14px #0e3c2214}
+.loc-btn:hover{background:var(--cream)}
+.loc-chev{width:9px;height:9px;border:solid var(--dark);border-width:0 2.5px 2.5px 0;transform:rotate(45deg) translateY(-2px);transition:transform .2s}
+.loc-box[open] .loc-chev{transform:rotate(-135deg) translateY(-2px)}
+.loc-box[open] .loc-btn{margin-bottom:22px;background:var(--cream)}
+.locations{padding-block:18px}
+.loc-pin{width:22px;height:22px;fill:none;stroke:var(--green);stroke-width:2;stroke-linejoin:round}
