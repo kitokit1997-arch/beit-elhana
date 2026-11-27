@@ -31,10 +31,24 @@
 <body>
 <header>
   <div class="wrap top">
-    <button class="menu-btn" id="menu-btn" type="button" aria-label="القائمة" aria-expanded="false" aria-controls="main-nav"><span></span><span></span><span></span></button>
+    <div class="menu-wrap">
+      <button class="menu-btn" id="menu-btn" type="button" aria-expanded="false" aria-controls="main-nav"><span class="bars"><i></i><i></i><i></i></span><b>القائمة</b></button>
+      <div class="drawer-bg" id="drawer-bg"></div>
+      <nav id="main-nav" aria-label="التنقل الرئيسي">
+        <div class="drawer-head"><span>القائمة</span><button type="button" id="drawer-close" aria-label="إغلاق القائمة">&#10005;</button></div>
+        <a href="#featured">الرئيسية</a>
+        <a href="#shop">كل المنتجات</a>
+        <a href="#honey-offers">عروض العسل</a>
+        <a href="#categories">الأقسام</a>
+        <a href="#budget">كوّن طلبك على ميزانيتك</a>
+        <a href="#locations">فروعنا ومواعيد العمل</a>
+        <a href="#shipping">الشحن والتوصيل</a>
+        <a href="#help">خدمة العملاء</a>
+        <a class="nav-wa" href="https://wa.me/201556099092" target="_blank" rel="noopener">اطلب على واتساب</a>
+      </nav>
+    </div>
     <a class="brand" href="#" aria-label="بيت الهنا، الرئيسية"><img class="brand-logo" src="assets/brand.webp" alt="" width="53" height="53"><span>بيت الهنا<small>BAYT EL HANA</small></span></a>
-    <nav id="main-nav" aria-label="التنقل الرئيسي"><a href="#featured">الرئيسية</a><a href="#honey-offers">عروض العسل</a><a href="#categories">الأقسام</a><a href="#shop">كل المنتجات</a><a href="#budget">كوّن طلبك</a><a href="#locations">فروعنا</a><a href="#shipping">الشحن</a><a href="#help">خدمة العملاء</a></nav>
-    <button id="open-cart" class="cart-trigger" type="button">اطلب الآن · السلة <span id="cart-count">٠</span></button>
+    <button id="open-cart" class="cart-trigger" type="button" aria-label="السلة"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2.500l2.200 10h9.800l2-7.500H6.600M9.500 19.500a1.200 1.200 0 1 0 .01 0M16.500 19.500a1.200 1.200 0 1 0 .01 0"/></svg><span id="cart-count">٠</span></button>
   </div>
 </header>
 <div class="searchbar wrap" role="search"><label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="M15 15l6 6"/></svg><input type="search" id="search" placeholder="دوّر على منتج، عسل، زيت، مكسرات" aria-label="البحث عن منتج"></label></div>
@@ -198,9 +212,13 @@
 <p class="toast" id="status" role="status" aria-live="polite" hidden></p>
 <script>
 (function(){
- var b=document.getElementById('menu-btn'),n=document.getElementById('main-nav');
- b.addEventListener('click',function(){var o=n.classList.toggle('open');b.setAttribute('aria-expanded',o)});
- n.addEventListener('click',function(e){if(e.target.tagName==='A'){n.classList.remove('open');b.setAttribute('aria-expanded','false')}});
+ var b=document.getElementById('menu-btn'),n=document.getElementById('main-nav'),bg=document.getElementById('drawer-bg');
+ function set(o){n.classList.toggle('open',o);bg.classList.toggle('open',o);b.setAttribute('aria-expanded',o);document.body.style.overflow=o?'hidden':''}
+ b.addEventListener('click',function(){set(!n.classList.contains('open'))});
+ bg.addEventListener('click',function(){set(false)});
+ document.getElementById('drawer-close').addEventListener('click',function(){set(false)});
+ document.addEventListener('keydown',function(e){if(e.key==='Escape')set(false)});
+ n.addEventListener('click',function(e){if(e.target.closest('a'))set(false)});
  var s=document.getElementById('search'),t;
  if(s)s.addEventListener('input',function(){clearTimeout(t);t=setTimeout(function(){var sh=document.getElementById('shop');if(s.value.trim()&&sh){var r=sh.getBoundingClientRect();if(r.top>window.innerHeight*0.6||r.bottom<0)sh.scrollIntoView({behavior:'smooth'})}},350)});
 })();

@@ -161,39 +161,99 @@ function selectCategory(id, scroll) {
   }
 }
 
+const toLatin = value => String(value).replace(/[٠-٩]/g, d => digits.indexOf(d));
+function unitPrice(label, price) {
+  const text = toLatin(label);
+  const m = text.match(/([\d.]+)\s*(كجم|جم|لتر|مل)/);
+  if (!m) return "";
+  let amount = parseFloat(m[1]);
+  const unit = m[2];
+  if (!amount) return "";
+  let base = unit === "كجم" || unit === "لتر" ? amount * 1000 : amount;
+  const per = unit === "مل" || unit === "لتر" ? "مل" : "جم";
+  if (base < 50) return "";
+  return `حوالي ${number.format(Math.round(price / base * 100))} ج.م. لكل ١٠٠ ${per}`;
+}
+function badgeFor(product) {
+  if (product.badge) return product.badge;
+  if (product.components) return "عرض";
+  return "";
+}
+function starRow(value) {
+  const full = Math.round(value);
+  return `<span class="stars" aria-hidden="true">${"★".repeat(full)}${"☆".repeat(5 - full)}</span>`;
+}
+function reviewsBlock(product) {
+  const reviews = product.reviews ?? [];
+  const ask = whatsappLink("أنا جربت " + product.name + " وعايز أبعت رأيي:");
+  if (!reviews.length) {
+    return `<section class="pp-reviews"><h3>التقييمات</h3>
+      <p class="pp-empty">لسه مفيش تقييمات على المنتج ده. لو جربته، ابعت رأيك لفريق بيت الهنا على واتساب وهنضيفه بعد مراجعته.</p>
+      <a class="pp-link" href="${ask}" target="_blank" rel="noopener">ابعت رأيك على واتساب</a></section>`;
+  }
+  const avg = reviews.reduce((sum, r) => sum + r.stars, 0) / reviews.length;
+  return `<section class="pp-reviews"><h3>التقييمات</h3>
+    <div class="pp-avg"><strong>${number.format(Math.round(avg * 10) / 10)}</strong>${starRow(avg)}<span>من ${number.format(reviews.length)} تقييم</span></div>
+    <ul>${reviews.map(r => `<li>${starRow(r.stars)}<b>${r.name}</b><p>${r.text}</p></li>`).join("")}</ul>
+    <a class="pp-link" href="${ask}" target="_blank" rel="noopener">ابعت رأيك على واتساب</a></section>`;
+}
+const shippingTimes = ["cairo", "canal", "delta", "upper", "south"].map(id => zones[id]);
 let displayedProduct;
 let returnHash = "";
 function showProduct(product, selectedOption) {
   displayedProduct = product.id;
+  const badge = badgeFor(product);
   get("product-details").innerHTML = `
+    <div class="pp">
+    <div class="pp-media"><div id="variant-photo"></div>${badge ? `<span class="pp-badge">${badge}</span>` : ""}</div>
+    <div class="pp-main">
     <h2 id="product-title">${product.name}</h2>
-    <div id="variant-photo"></div>
+    ${product.reviews?.length ? `<div class="pp-rating">${starRow(product.reviews.reduce((x, r) => x + r.stars, 0) / product.reviews.length)}<a href="#pp-reviews-anchor" class="pp-rating-link">${number.format(product.reviews.length)} تقييم</a></div>` : `<div class="pp-rating pp-rating-none">لسه مفيش تقييمات</div>`}
+    <div class="pp-price"><strong id="variant-price"></strong><s id="variant-old" hidden></s><span class="pp-save" id="variant-save" hidden></span></div>
+    <div class="pp-unit" id="variant-unit"></div>
     ${product.content ? `<p class="product-intro">${product.content.intro}</p>` : (product.description ? `<p>${product.description}</p>` : "")}
+    <div class="pp-sizes-label" id="sizes-label">${product.options.length > 1 ? "اختار حجم العبوة" : "العبوة"}</div>
+    <div class="pp-sizes" role="radiogroup" aria-labelledby="sizes-label">${product.options.map(option => `<button type="button" class="pp-size" role="radio" aria-checked="false" data-sku="${skuFor(product, option)}"><span>${option[0]}</span><b>${money(option[1])}</b></button>`).join("")}</div>
+    <div class="detail-actions"><button type="button" class="primary" id="add-product">أضف للسلة</button>
+      <a class="pp-wa" href="${whatsappLink("عايز أسأل عن " + product.name)}" target="_blank" rel="noopener">اسأل على واتساب</a></div>
+    <ul class="pp-trust">
+      <li><b>الشحن</b><span>تعريفة حسب المنطقة، والفريق بيأكد المدة والتكلفة على واتساب قبل التأكيد.</span></li>
+      <li><b>الضمان</b><span>لو المنتج وصل تالف أو مختلف عن الطلب، ابعت بيانات الطلب وصورة المنتج على واتساب والفريق يراجع الحالة ويبلغك بالخطوة المناسبة.</span></li>
+    </ul>
+    </div>
+    <div class="pp-lower">
+    <section class="pp-specs"><h3>المواصفات</h3>
     <dl class="product-facts">
       <div><dt>التوفر</dt><dd>بيتأكد مع الفريق على واتساب</dd></div>
+      <div><dt>العبوة</dt><dd id="spec-size"></dd></div>
       ${product.allergen ? `<div><dt>الحساسية</dt><dd>${product.allergen}</dd></div>` : ""}
-      <div id="variant-sku-row"><dt>كود العبوة</dt><dd id="variant-sku"></dd></div>
-    </dl>
-    <label for="variant">${product.options.length > 1 ? "اختار حجم العبوة" : "العبوة"}</label>
-    <select id="variant">${product.options.map(option => `<option value="${skuFor(product, option)}">${option[0]} · ${money(option[1])}</option>`).join("")}</select>
-    <div class="detail-actions"><button type="button" class="primary" id="add-product">أضف للسلة</button>
-      <strong id="variant-price"></strong></div>
+    </dl></section>
+    <section class="pp-ship"><h3>مدة الشحن حسب المنطقة</h3>
+      <table><tbody>${shippingTimes.map(([label, cost, time]) => `<tr><th>${label}</th><td>${time}</td><td>${money(cost)}</td></tr>`).join("")}</tbody></table>
+      <p class="pp-note">للشحنات حتى ٢ كجم. باقي المناطق في سلة الشراء.</p></section>
     ${product.content ? `<div class="product-editorial">
       <section><h3>مميزات المنتج</h3><ul>${product.content.highlights.map(text => `<li>${text}</li>`).join("")}</ul></section>
       <section><h3>أفكار للاستخدام</h3><ul>${product.content.uses.map(text => `<li>${text}</li>`).join("")}</ul></section>
       ${product.content.note ? `<details class="product-use-details"><summary>تفاصيل الاستخدام</summary><p>${product.content.note}</p></details>` : ""}
       ${product.content.sources.length ? `<details class="content-sources"><summary>اعرف أكثر عن المكوّن</summary><p>معلومات عامة عن المكوّن؛ مواصفات العبوة هي المرجع لتركيبة المنتج وطريقة استخدامه.</p><ul>${product.content.sources.map(([label, url]) => `<li><a href="${url}" target="_blank" rel="noopener">${label} ↗</a></li>`).join("")}</ul></details>` : ""}
-    </div>` : ""}`;
-  const select = get("variant");
-  if (selectedOption) select.value = skuFor(product, selectedOption);
+    </div>` : ""}
+    <span id="pp-reviews-anchor"></span>${reviewsBlock(product)}
+    </div></div>`;
+  const sizeButtons = [...get("product-details").querySelectorAll(".pp-size")];
+  let selectedSku = selectedOption ? skuFor(product, selectedOption) : skuFor(product, product.options[0]);
   const updateVariant = () => {
-    const option = variants.get(select.value).option;
-    const [, price, , sku, variantPhoto] = option;
+    const option = variants.get(selectedSku).option;
+    const [label, price, , sku, variantPhoto] = option;
+    sizeButtons.forEach(button => {
+      const on = button.dataset.sku === selectedSku;
+      button.setAttribute("aria-checked", String(on));
+      button.classList.toggle("on", on);
+    });
     const image = variantPhoto ?? product.image;
     get("variant-photo").innerHTML = image
       ? photo(image, product.components ? "detail-photo detail-offer-photo" : "detail-photo") + (product.imageNote ? `<p class="photo-note">${product.imageNote}</p>`
         : product.options.length > 1 && !variantPhoto
-          ? '<p class="photo-note">الصورة للتعريف بالمنتج. اختار حجم العبوة من القائمة.</p>' : "")
+          ? '<p class="photo-note">الصورة للتعريف بالمنتج. اختار حجم العبوة من الأسفل.</p>' : "")
       : product.category === "honey" ? photo(null) : "";
     const gallery = [...new Set([image, ...(product.gallery ?? [])].filter(Boolean))];
     if (gallery.length > 1) {
@@ -204,15 +264,23 @@ function showProduct(product, selectedOption) {
       }));
     }
     get("variant-price").textContent = money(price);
-    get("variant-sku-row").hidden = sku === null;
-    get("variant-sku").textContent = sku === null ? "" : number.format(sku);
+    const old = option[5];
+    get("variant-old").hidden = !old || old <= price;
+    get("variant-save").hidden = get("variant-old").hidden;
+    if (!get("variant-old").hidden) {
+      get("variant-old").textContent = money(old);
+      get("variant-save").textContent = "وفّرت " + money(old - price);
+    }
+    get("variant-unit").textContent = unitPrice(label, price);
+    get("spec-size").textContent = label;
   };
-  select.addEventListener("change", () => {
-    history.replaceState(null, "", optionHash(product, variants.get(select.value).option));
+  sizeButtons.forEach(button => button.addEventListener("click", () => {
+    selectedSku = button.dataset.sku;
+    history.replaceState(null, "", optionHash(product, variants.get(selectedSku).option));
     updateVariant();
-  });
+  }));
   get("add-product").addEventListener("click", () => {
-    changeQuantity(select.value, 1);
+    changeQuantity(selectedSku, 1);
     get("product-dialog").close();
     get("status").textContent = "اتضاف للسلة: " + product.name;
     get("status").hidden = false;
