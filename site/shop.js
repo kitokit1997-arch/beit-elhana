@@ -11,6 +11,7 @@ const zones = {
   sinai:["جنوب سيناء",196,"المدة بتتأكد حسب العنوان"]
 };
 
+const FREE_SHIPPING_MIN = null; // ج.م. : حد الشحن المجاني. مش متسجل في أي مكان، فالشريط مخفي لحد ما يتحدد.
 const get = id => document.getElementById(id);
 const number = new Intl.NumberFormat("ar-EG");
 const money = value => number.format(value) + " ج.م.";
@@ -133,9 +134,9 @@ function renderCatalog() {
     const image = options.find(option => option[4])?.[4] ?? product.image;
     return `
     <article class="product-card${product.components ? " catalog-offer" : ""}">
-      <a class="product-photo" data-product="${product.id}" href="${href}" aria-label="تفاصيل ${product.name}">${photo(image)}</a>
+      <a class="product-photo" data-product="${product.id}" href="${href}" aria-label="تفاصيل ${product.name}">${photo(image)}${badgeFor(product) ? `<span class="card-badge">${badgeFor(product)}</span>` : ""}</a>
       <div class="product-copy"><h3>${product.name}</h3>${product.content ? `<p class="card-description">${product.content.intro}</p>` : ""}<p>${options.map(([label]) => label).join(" / ")}</p>
-      <div class="product-action"><strong>${priceLabel}</strong><a class="secondary" data-product="${product.id}" href="${href}">${options.length > 1 ? "اختار العبوة" : "اطلب المنتج"}</a></div></div>
+      <div class="product-action"><strong>${priceLabel}</strong><a class="secondary" data-product="${product.id}" href="${href}">${options.length > 1 ? "اختار العبوة" : "اطلب المنتج"}</a>${options.length === 1 ? `<button type="button" class="card-add" data-add-card="${skuFor(product, options[0])}" aria-label="أضف ${product.name} للسلة">+ أضف للسلة</button>` : ""}</div></div>
     </article>`;
   }).join("");
   const visibleSkuCount = visible.reduce((count, {options}) => count + options.filter(option => option[3] !== null).length, 0);
@@ -202,6 +203,7 @@ let displayedProduct;
 let returnHash = "";
 function showProduct(product, selectedOption) {
   displayedProduct = product.id;
+  get("wa-float-product").href = whatsappLink("عايز أسأل عن " + product.name);
   const badge = badgeFor(product);
   get("product-details").innerHTML = `
     <div class="pp">
@@ -333,6 +335,8 @@ function renderCart() {
   const lines = currentLines();
   const {subtotal, zone, needsConfirmation, shipping} = summarize(lines);
   get("cart-count").textContent = number.format(lines.reduce((sum, line) => sum + line.quantity, 0));
+  get("bn-count").textContent = get("cart-count").textContent;
+  updateFreeShip(subtotal);
   get("cart-lines").innerHTML = lines.map(line => `
     <div class="cart-line"><div><strong>${line.name}</strong><small>${line.label} · ${money(line.price * line.quantity)}</small></div>
     <div class="quantity"><button type="button" data-quantity="${line.key}" data-change="-1" aria-label="تقليل كمية ${line.name}">−</button><span>${number.format(line.quantity)}</span><button type="button" data-quantity="${line.key}" data-change="1" aria-label="زيادة كمية ${line.name}">+</button></div></div>`).join("") || "<p>السلة فاضية.</p>";
@@ -465,3 +469,66 @@ get("copy-order").addEventListener("click", async () => {
     get("copy-order-status").textContent = "اضغط نسخ من القائمة لنسخ الملخص المحدد، وابعت الرسالة على الرقم الظاهر.";
   }
 });
+
+
+/* ===== Added on branch: facts the owner must supply (leave null until he does) ===== */
+
+function toast(message) {
+  get("status").textContent = message;
+  get("status").hidden = false;
+  clearTimeout(toastTimeout);
+  toastTimeout = setTimeout(() => { get("status").hidden = true; }, 2600);
+}
+
+function updateFreeShip(subtotal) {
+  const box = get("free-ship");
+  if (typeof FREE_SHIPPING_MIN !== "number" || !subtotal) { box.hidden = true; return; }
+  const left = Math.max(0, FREE_SHIPPING_MIN - subtotal);
+  box.hidden = false;
+  get("free-ship-text").textContent = left > 0
+    ? "باقيلك " + money(left) + " للشحن المجاني"
+    : "الشحن مجاني على طلبك";
+  get("free-ship-fill").style.width = Math.min(100, subtotal / FREE_SHIPPING_MIN * 100) + "%";
+}
+
+/* add to cart straight from a product card */
+document.addEventListener("click", event => {
+  const button = event.target.closest("button[data-add-card]");
+  if (!button) return;
+  const key = button.dataset.addCard;
+  const variant = variants.get(key);
+  if (!variant || !addCartSelection([key])) return;
+  toast("اتضاف للسلة: " + variant.product.name);
+});
+
+/* instant search suggestions */
+const suggBox = get("search-sugg");
+function renderSuggestions() {
+  const terms = searchTokens(get("search").value);
+  if (!terms.length) { suggBox.hidden = true; suggBox.innerHTML = ""; return; }
+  const hits = products
+    .map(product => ({product, options: matchingOptions(product, terms)}))
+    .filter(({options}) => options.length);
+  if (!hits.length) {
+    suggBox.innerHTML = '<p class="sugg-empty">مفيش منتج بالاسم ده. جرّب كلمة تانية أو اسأل على واتساب.</p>';
+    suggBox.hidden = false;
+    return;
+  }
+  suggBox.innerHTML = hits.slice(0, 6).map(({product, options}) => {
+    const cheapest = Math.min(...options.map(([, price]) => price));
+    const href = options.length === 1 ? optionHash(product, options[0]) : productHash(product.id);
+    const image = options.find(option => option[4])?.[4] ?? product.image;
+    return `<a role="option" class="sugg-item" data-product="${product.id}" href="${href}">${image ? `<img src="assets/${image}.webp" alt="" loading="lazy">` : `<span class="sugg-noimg"></span>`}<span class="sugg-name">${product.name}</span><span class="sugg-price">${options.length > 1 ? "من " : ""}${money(cheapest)}</span></a>`;
+  }).join("") + (hits.length > 6 ? `<a class="sugg-all" href="#shop">شوف كل النتائج (${number.format(hits.length)})</a>` : "");
+  suggBox.hidden = false;
+}
+get("search").addEventListener("input", renderSuggestions);
+get("search").addEventListener("focus", renderSuggestions);
+get("search").addEventListener("keydown", event => { if (event.key === "Escape") suggBox.hidden = true; });
+document.addEventListener("click", event => {
+  if (event.target.closest(".sugg-item, .sugg-all")) { suggBox.hidden = true; return; }
+  if (!event.target.closest(".searchbar")) suggBox.hidden = true;
+});
+
+/* bottom nav: cart */
+get("bn-cart").addEventListener("click", openCart);

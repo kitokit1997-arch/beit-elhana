@@ -29,6 +29,7 @@
 <script src="budget.js" defer></script>
 </head>
 <body>
+<div class="offers-strip" id="offers-strip"><span>الدفع عند الاستلام</span><i aria-hidden="true">·</i><span>شحن لكل المحافظات</span><i aria-hidden="true">·</i><a href="#honey-offers">شوف عروض العسل ←</a></div>
 <header>
   <div class="wrap top">
     <div class="menu-wrap">
@@ -51,7 +52,7 @@
     <button id="open-cart" class="cart-trigger" type="button" aria-label="السلة"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2.500l2.200 10h9.800l2-7.500H6.600M9.500 19.500a1.200 1.200 0 1 0 .01 0M16.500 19.500a1.200 1.200 0 1 0 .01 0"/></svg><span id="cart-count">٠</span></button>
   </div>
 </header>
-<div class="searchbar wrap" role="search"><label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="M15 15l6 6"/></svg><input type="search" id="search" placeholder="دوّر على منتج، عسل، زيت، مكسرات" aria-label="البحث عن منتج"></label></div>
+<div class="searchbar wrap" role="search"><label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="M15 15l6 6"/></svg><input type="search" id="search" placeholder="دوّر على منتج، عسل، زيت، مكسرات" aria-label="البحث عن منتج" autocomplete="off"></label><div id="search-sugg" role="listbox" aria-label="اقتراحات البحث" hidden></div></div>
 <main class="wrap">
   <section class="hero" aria-labelledby="hero-title">
     <div class="hero-copy">
@@ -136,7 +137,7 @@
       </details>
   </section>
 </main>
-<footer><div class="wrap footer"><a class="brand" href="#">بيت الهنا</a><p>اختيارات تطمئن لها.. وطعم يحبه أهل البيت</p><a href="#locations">فروعنا</a><a href="#help">خدمة العملاء</a></div></footer>
+<footer><div class="wrap footer"><a class="brand" href="#">بيت الهنا</a><p>اختيارات تطمئن لها.. وطعم يحبه أهل البيت</p><a href="#locations">فروعنا</a><a href="#help">خدمة العملاء</a><div class="pay-badges footer-pay" aria-label="طرق الدفع"><span class="pay-chip"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.500" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.800"/></svg>الدفع عند الاستلام</span></div></div></footer>
 <dialog id="budget-dialog" aria-labelledby="budget-dialog-title"><div class="dialog-head"><p>كوّن طلبك</p><button type="button" data-close="budget-dialog" aria-label="إغلاق تكوين الطلب">×</button></div><div class="budget-workspace">    <div class="budget-settings">
       <p class="eyebrow">اختيارات على قد احتياجك</p>
       <h2 id="budget-dialog-title">كوّن طلبك على ميزانيتك</h2>
@@ -189,16 +190,19 @@
 <dialog id="product-dialog" aria-labelledby="product-title">
   <div class="dialog-head"><p>بيت الهنا</p><button type="button" data-close="product-dialog" aria-label="إغلاق تفاصيل المنتج">×</button></div>
   <div id="product-details"></div>
+  <a class="wa-float wa-float-product" id="wa-float-product" href="https://wa.me/201556099092" target="_blank" rel="noopener" aria-label="اسأل على واتساب عن المنتج"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3C9 3 3.400 8.600 3.400 15.500c0 2.300.6 4.400 1.700 6.300L3 29l7.400-1.900c1.800 1 3.800 1.500 5.600 1.500 7 0 12.600-5.600 12.600-12.500S23 3 16 3zm0 2.500c5.600 0 10.100 4.400 10.100 10s-4.500 10-10.100 10c-1.800 0-3.500-.5-5-1.400l-.4-.2-4.100 1 1.100-4-.3-.4a9.900 9.900 0 0 1-1.500-5.100C5.800 9.900 10.400 5.500 16 5.500zm-4 4.700c-.3 0-.7.100-1 .5-.4.400-1.300 1.300-1.300 3.100s1.300 3.600 1.500 3.800c.2.300 2.600 4.100 6.400 5.600 3.100 1.200 3.700 1 4.400.9.700-.1 2.200-.9 2.500-1.800.3-.9.300-1.600.2-1.800-.1-.2-.3-.3-.7-.5l-2.300-1.100c-.3-.1-.6-.2-.8.200-.2.300-.9 1.100-1.100 1.300-.2.200-.4.300-.7.100-.4-.2-1.500-.5-2.800-1.700-1-.9-1.700-2.100-1.900-2.400-.2-.4 0-.6.200-.8l.5-.6c.2-.2.200-.4.400-.6.100-.3.100-.5 0-.7l-1.100-2.600c-.3-.7-.6-.6-.8-.6z"/></svg></a>
 </dialog>
 <dialog id="cart-dialog" aria-labelledby="cart-title">
   <div class="dialog-head"><h2 id="cart-title">سلتك</h2><button type="button" data-close="cart-dialog" aria-label="إغلاق السلة">×</button></div>
   <p id="cart-update" hidden>بعض عبوات الزيت أو التمر في سلتك القديمة اتغيّرت مع الكتالوج الجديد. اختار العبوة الحالية من المتجر.</p>
+  <div id="free-ship" hidden><p id="free-ship-text"></p><div class="fs-track"><div class="fs-fill" id="free-ship-fill"></div></div></div>
   <div id="cart-lines"></div>
   <div class="cart-controls">
     <label for="shipping-zone">منطقة التوصيل</label>
     <select id="shipping-zone"><option value="">اختار منطقة التوصيل</option></select>
     <p id="shipping-info"></p>
     <dl id="cart-totals"></dl>
+    <div class="pay-badges" aria-label="طرق الدفع"><span class="pay-chip"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.500" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.800"/></svg>الدفع عند الاستلام</span></div>
     <a class="primary" id="send-order" target="_self" rel="noopener" hidden>كمّل الطلب على واتساب</a>
     <p id="order-note" hidden>هيفتح واتساب برسالة جاهزة. اضغط إرسال هناك عشان الفريق يراجع الطلب؛ فتح واتساب وحده مش تأكيد للطلب.</p>
     <div id="order-fallback" hidden>
@@ -211,6 +215,12 @@
     </div>
   </div>
 </dialog>
+<nav class="bottom-nav" aria-label="تنقل سريع">
+  <a href="#featured"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>الرئيسية</span></a>
+  <a href="#shop"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.500" y="3.500" width="7" height="7" rx="1.500"/><rect x="13.500" y="3.500" width="7" height="7" rx="1.500"/><rect x="3.500" y="13.500" width="7" height="7" rx="1.500"/><rect x="13.500" y="13.500" width="7" height="7" rx="1.500"/></svg><span>المنتجات</span></a>
+  <a href="#honey-offers"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12l-8 8-9-9V3h8z"/><circle cx="7.500" cy="7.500" r="1.300"/></svg><span>العروض</span></a>
+  <button type="button" id="bn-cart"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2.500l2.200 10h9.800l2-7.500H6.600M9.500 19.500a1.200 1.200 0 1 0 .01 0M16.500 19.500a1.200 1.200 0 1 0 .01 0"/></svg><span>السلة</span><b id="bn-count">٠</b></button>
+</nav>
 <a class="wa-float" href="https://wa.me/201556099092" target="_blank" rel="noopener" aria-label="تواصل مع بيت الهنا على واتساب"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3C9 3 3.400 8.600 3.400 15.500c0 2.300.6 4.400 1.700 6.300L3 29l7.400-1.900c1.800 1 3.800 1.500 5.600 1.500 7 0 12.600-5.600 12.600-12.500S23 3 16 3zm0 2.500c5.600 0 10.100 4.400 10.100 10s-4.500 10-10.100 10c-1.800 0-3.500-.5-5-1.400l-.4-.2-4.100 1 1.100-4-.3-.4a9.900 9.900 0 0 1-1.500-5.100C5.800 9.900 10.400 5.500 16 5.500zm-4 4.700c-.3 0-.7.100-1 .5-.4.400-1.300 1.300-1.300 3.100s1.300 3.600 1.500 3.800c.2.300 2.600 4.100 6.400 5.600 3.100 1.200 3.700 1 4.400.9.700-.1 2.200-.9 2.500-1.800.3-.9.300-1.600.2-1.800-.1-.2-.3-.3-.7-.5l-2.300-1.100c-.3-.1-.6-.2-.8.200-.2.300-.9 1.100-1.100 1.300-.2.200-.4.300-.7.100-.4-.2-1.500-.5-2.800-1.700-1-.9-1.700-2.100-1.900-2.400-.2-.4 0-.6.200-.8l.5-.6c.2-.2.200-.4.400-.6.100-.3.100-.5 0-.7l-1.100-2.600c-.3-.7-.6-.6-.8-.6z"/></svg></a>
 <p class="toast" id="status" role="status" aria-live="polite" hidden></p>
 <script>
