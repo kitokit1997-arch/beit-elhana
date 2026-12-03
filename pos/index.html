@@ -101,7 +101,7 @@ const SUPABASE_URL="https://opbhdcrnmbrkdlioamen.supabase.co", SUPABASE_KEY="sb_
 const IMG_BASE="https://beit-elhana-preview.vercel.app/assets/";
 const EMAIL_DOMAIN="@pos.beitelhana.app";
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
-const S={me:null,locs:[],prods:[],byId:new Map(),stock:new Map(),view:null,loc:null,cart:new Map(),q:"",cat:"",sheet:null};
+const S={me:null,locs:[],prods:[],byId:new Map(),stock:new Map(),staff:[],emp:{},view:null,loc:null,cart:new Map(),q:"",cat:"",sheet:null};
 const $=s=>document.querySelector(s);
 const nf=new Intl.NumberFormat("ar-EG");
 const num=n=>nf.format(n);
@@ -124,19 +124,23 @@ const ic={
  recv:'<svg viewBox="0 0 24 24"><path d="M12 3v12M6 10l6 6 6-6M4 20h16"/></svg>',
  prod:'<svg viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h10"/></svg>',
  rep:'<svg viewBox="0 0 24 24"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>',
- log:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>'
+ log:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+ exp:'<svg viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6 9.5v.01M18 14.5v.01"/></svg>',
+ staff:'<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.4"/><path d="M5.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/></svg>'
 };
 
 /* ---------- data ---------- */
 async function fetchAll(q){let out=[],from=0;for(;;){const {data,error}=await q().range(from,from+999);if(error)throw error;out=out.concat(data);if(data.length<1000)break;from+=1000}return out}
 async function loadData(){
-  const [locs,prods,stock]=await Promise.all([
+  const [locs,prods,stock,staff]=await Promise.all([
     sb.from("locations").select("*").order("sort"),
     fetchAll(()=>sb.from("products").select("*").eq("active",true).order("code")),
-    fetchAll(()=>sb.from("stock").select("*"))]);
+    fetchAll(()=>sb.from("stock").select("*")),
+    fetchAll(()=>sb.from("staff").select("*").order("name"))]);
   if(locs.error)throw locs.error;
   S.locs=locs.data;S.prods=prods;S.byId=new Map(prods.map(p=>[p.id,p]));
   S.stock=new Map(stock.map(r=>[r.location_id+"|"+r.product_id,r.qty]));
+  S.staff=staff;
 }
 async function boot(){
   const {data:{session}}=await sb.auth.getSession();
@@ -163,17 +167,17 @@ function renderLogin(msg){
 /* ---------- shell ---------- */
 function tabsFor(){
   const r=S.me.role;
-  if(r==="manager")return[["all","كل المخازن",ic.all],["sell","بيع",ic.sell],["issue","إذن صرف",ic.issue],["recv","استلام",ic.recv],["prod","الأصناف",ic.prod],["rep","التقرير",ic.rep],["log","الحركة",ic.log]];
-  if(r==="main")return[["sell","بيع",ic.sell],["stock","مخزوني",ic.box],["issue","إذن صرف",ic.issue],["recv","استلام",ic.recv],["rep","التقرير",ic.rep],["log","الحركة",ic.log]];
-  return[["sell","بيع",ic.sell],["stock","مخزوني",ic.box],["rep","التقرير",ic.rep],["log","الحركة",ic.log]];
+  if(r==="manager")return[["all","كل المخازن",ic.all],["sell","بيع",ic.sell],["issue","إذن صرف",ic.issue],["recv","استلام",ic.recv],["exp","المصروفات",ic.exp],["prod","الأصناف",ic.prod],["staff","الموظفون",ic.staff],["rep","التقرير",ic.rep],["log","الحركة",ic.log]];
+  if(r==="main")return[["sell","بيع",ic.sell],["stock","مخزوني",ic.box],["issue","إذن صرف",ic.issue],["recv","استلام",ic.recv],["exp","المصروفات",ic.exp],["rep","التقرير",ic.rep],["log","الحركة",ic.log]];
+  return[["sell","بيع",ic.sell],["stock","مخزوني",ic.box],["exp","المصروفات",ic.exp],["rep","التقرير",ic.rep],["log","الحركة",ic.log]];
 }
 function render(){
   const m=S.me;const roleTxt=m.role==="manager"?"منيجر":locName(m.location_id);
   $("#root").innerHTML=`<div class="app"><div class="top"><span class="brand">بيت الهنا</span><span class="where">${esc(roleTxt)}</span><button id="out">خروج</button></div>
   <nav class="tabs">${tabsFor().map(([k,t,i])=>`<button data-v="${k}" class="${S.view===k?"on":""}">${i}<span>${t}</span></button>`).join("")}</nav><main id="main"></main><div id="cartbar"></div></div>`;
-  $("#out").onclick=async()=>{await sb.auth.signOut();S.me=null;S.view=null;S.cart.clear();renderLogin()};
+  $("#out").onclick=async()=>{await sb.auth.signOut();S.me=null;S.view=null;S.cart.clear();S.emp={};renderLogin()};
   document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{S.view=b.dataset.v;S.q="";S.cat="";render()});
-  ({sell:vSell,stock:vStock,all:vAll,issue:vIssue,recv:vRecv,prod:vProd,rep:vRep,log:vLog})[S.view]();
+  ({sell:vSell,stock:vStock,all:vAll,issue:vIssue,recv:vRecv,exp:vExp,prod:vProd,staff:vStaff,rep:vRep,log:vLog})[S.view]();
 }
 function locPicker(id,onchange){
   if(S.me.role!=="manager")return"";
@@ -189,9 +193,12 @@ function exactCode(q){const n=norm(q);if(!isDigits(n))return null;return S.prods
 /* ---------- sell ---------- */
 function vSell(){
   const loc=S.loc;
+  const emps=S.staff.filter(s=>s.active&&s.location_id===loc);
   $("#main").innerHTML=`<div class="row"><h2 class="sp">بيع${S.me.role==="manager"?"":" - "+esc(locName(loc))}</h2>${locPicker("lp")}</div>
+  <div class="row" style="margin-bottom:8px"><label style="flex:1;max-width:360px">مين اللي بيبيع؟ <select id="emp" style="width:100%;margin-top:4px">${emps.length?`<option value="">اختار اسمك</option>`+emps.map(s=>`<option value="${esc(s.name)}" ${S.emp[loc]===s.name?"selected":""}>${esc(s.name)}</option>`).join(""):`<option value="">لسه مفيش أسماء - المنيجر يضيفها من تبويب الموظفون</option>`}</select></label></div>
   <div class="search"><input type="search" id="q" placeholder="اكتب كود الصنف أو اسمه" value="${esc(S.q)}" autocomplete="off" enterkeyhint="done"></div>
   <div class="chips" id="chips"></div><div class="grid" id="grid"></div>`;
+  if($("#emp"))$("#emp").onchange=e=>{S.emp[S.loc]=e.target.value};
   if($("#lp"))$("#lp").onchange=e=>{S.loc=e.target.value;S.cart.clear();render()};
   const draw=()=>{
     $("#chips").innerHTML=[["","الكل"],...cats().map(c=>[c,c])].map(([v,t])=>`<button class="chip ${S.cat===v?"on":""}" data-c="${esc(v)}">${esc(t)}</button>`).join("");
@@ -232,9 +239,11 @@ function openCart(){
     sh.querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>{S.saleReq=null;const id=b.dataset.p;if(getQty(S.loc,id)>(S.cart.get(id)||0))S.cart.set(id,S.cart.get(id)+1);else toast("ده كل الرصيد",true);closeSheet();draw()});
     sh.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{S.saleReq=null;const id=b.dataset.m,q=S.cart.get(id)-1;q<=0?S.cart.delete(id):S.cart.set(id,q);closeSheet();draw()});
     $("#ok").onclick=async e=>{e.target.disabled=true;
+      const emp=S.emp[S.loc]||"";
+      if(!emp&&S.staff.some(s=>s.active&&s.location_id===S.loc)){toast("اختار اسمك من قايمة مين اللي بيبيع الأول",true);e.target.disabled=false;return}
       const items=[...S.cart].map(([product_id,qty])=>({product_id,qty}));
       S.saleReq=S.saleReq||uid();
-      const {error}=await sb.rpc("app_sell",{p_location:S.loc,p_items:items,p_request:S.saleReq});
+      const {error}=await sb.rpc("app_sell",{p_location:S.loc,p_items:items,p_request:S.saleReq,p_employee:emp||null});
       if(error){toast(error.message,true);e.target.disabled=false;return}
       S.saleReq=null;S.cart.clear();closeSheet();await refreshStock();toast("تم البيع وخصم المخزون");render()};
   };
@@ -369,25 +378,89 @@ function openImport(){
     if(error){toast(error.message,true);$("#ok").disabled=false;return}
     await loadData();closeSheet();toast("اتستورد "+num(prods.length)+" صنف");render()};
 }
+/* ---------- expenses ---------- */
+const EXP_KIND={expense:"مصروف",personal:"استخدام شخصي",withdrawal:"مسحوبات"};
+const expState={kind:"expense",amount:"",details:"",date:"",loc:"",req:null};
+async function vExp(){
+  const mgr=S.me.role==="manager";
+  expState.loc=mgr?(expState.loc||S.loc):S.me.location_id;
+  expState.date=expState.date||new Date().toLocaleDateString("en-CA",{timeZone:"Africa/Cairo"});
+  $("#main").innerHTML=`<h2>المصروفات</h2><div class="card"><div class="chips" id="kchips">${Object.entries(EXP_KIND).map(([k,t])=>`<button class="chip ${expState.kind===k?"on":""}" data-k="${k}">${t}</button>`).join("")}</div>
+  <div class="row" style="flex-wrap:wrap;margin-top:10px"><label class="sp">المبلغ<input type="number" id="ea" min="0" step="any" inputmode="decimal" placeholder="0" value="${esc(expState.amount)}" style="max-width:150px"></label>
+  <label class="sp">التاريخ<input type="date" id="ed" value="${esc(expState.date)}" style="max-width:180px"></label>
+  ${mgr?`<label class="sp">المكان<select id="el">${S.locs.map(l=>`<option value="${l.id}" ${l.id===expState.loc?"selected":""}>${esc(l.name)}</option>`).join("")}</select></label>`:`<label class="sp">المكان<div><b>${esc(locName(expState.loc))}</b></div></label>`}</div>
+  <input type="text" id="et" placeholder="التفاصيل، مثلا: إيه المصروف؟" value="${esc(expState.details)}" style="margin:10px 0">
+  <button class="btn cta" id="go" style="width:100%">تسجيل</button></div>
+  <div class="row" style="margin-top:22px"><h2 class="sp">آخر المصروفات</h2>${mgr?`<select id="ehl" style="max-width:220px"><option value="">كل الأماكن</option>${S.locs.map(l=>`<option value="${l.id}" ${l.id===S.expLoc?"selected":""}>${esc(l.name)}</option>`).join("")}</select>`:""}</div><div id="eh" class="table-wrap"></div>`;
+  document.querySelectorAll("#kchips .chip").forEach(b=>b.onclick=()=>{expState.kind=b.dataset.k;document.querySelectorAll("#kchips .chip").forEach(x=>x.classList.toggle("on",x===b))});
+  $("#ea").oninput=e=>expState.amount=e.target.value;
+  $("#ed").onchange=e=>expState.date=e.target.value;
+  $("#et").oninput=e=>expState.details=e.target.value;
+  if($("#el"))$("#el").onchange=e=>expState.loc=e.target.value;
+  if($("#ehl"))$("#ehl").onchange=e=>{S.expLoc=e.target.value;vExp()};
+  $("#go").onclick=async e=>{
+    const amt=Number(expState.amount);
+    if(!(amt>0)){toast("اكتب المبلغ",true);return}
+    if(!expState.date){toast("اختار التاريخ",true);return}
+    e.target.disabled=true;
+    expState.req=expState.req||uid();
+    const {error}=await sb.rpc("app_add_expense",{p_location:expState.loc,p_kind:expState.kind,p_amount:amt,p_details:expState.details||null,p_date:expState.date,p_request:expState.req});
+    if(error){toast(error.message,true);e.target.disabled=false;return}
+    expState.req=null;expState.amount="";expState.details="";toast("اتسجل");vExp()};
+  let q=sb.from("expenses").select("*").order("expense_date",{ascending:false}).order("created_at",{ascending:false}).limit(100);
+  if(mgr&&S.expLoc)q=q.eq("location_id",S.expLoc);
+  const {data,error}=await q;
+  if(error||!$("#eh"))return;
+  $("#eh").innerHTML=`<table><thead><tr><th>التاريخ</th><th>النوع</th><th>المبلغ</th><th class="l">التفاصيل</th>${mgr?"<th>المكان</th>":""}<th>سجّله</th></tr></thead><tbody>${(data||[]).map(x=>`<tr><td style="white-space:nowrap">${esc(new Date(x.expense_date+"T00:00:00Z").toLocaleDateString("ar-EG",{day:"numeric",month:"short",timeZone:"UTC"}))}</td><td><span class="tag ${x.kind==="expense"?"out":""}">${EXP_KIND[x.kind]||x.kind}</span></td><td dir="ltr"><b>${money(x.amount)}</b></td><td class="l">${esc(x.details||"")}</td>${mgr?`<td>${esc(locName(x.location_id))}</td>`:""}<td>${esc(x.recorded_by||"")}</td></tr>`).join("")||`<tr><td colspan="6" class="muted">لسه مفيش مصروفات</td></tr>`}</tbody></table>`;
+}
+/* ---------- staff names (manager) ---------- */
+async function refreshStaff(){S.staff=await fetchAll(()=>sb.from("staff").select("*").order("name"))}
+function vStaff(){
+  if(S.me.role!=="manager"){S.view="sell";render();return}
+  S.staffLoc=S.staffLoc||"main";
+  const draw=()=>{
+    const list=S.staff.filter(s=>s.location_id===S.staffLoc);
+    $("#sls").innerHTML=list.map(s=>`<div class="line"><div class="nm"><input type="text" value="${esc(s.name)}" data-n="${s.id}" ${s.active?"":"disabled"} style="width:100%">${s.active?"":`<div class="muted">موقوف</div>`}</div><button class="chip" data-t="${s.id}">${s.active?"إيقاف":"تشغيل"}</button></div>`).join("")||`<div class="muted" style="padding:10px 0">لسه مفيش أسماء في المكان ده. اكتب أول اسم تحت.</div>`;
+    document.querySelectorAll("[data-n]").forEach(i=>i.onchange=async()=>{const v=i.value.trim();if(!v)return;const {error}=await sb.rpc("app_update_staff",{p_id:i.dataset.n,p_name:v,p_active:null});if(error){toast(error.message,true);return}await refreshStaff();draw();toast("اتحفظ")});
+    document.querySelectorAll("[data-t]").forEach(b=>b.onclick=async()=>{const s=S.staff.find(x=>x.id===b.dataset.t);if(!s)return;const {error}=await sb.rpc("app_update_staff",{p_id:b.dataset.t,p_name:null,p_active:!s.active});if(error){toast(error.message,true);return}await refreshStaff();draw()});
+  };
+  $("#main").innerHTML=`<h2>الموظفون</h2><div class="muted" style="margin-bottom:8px">الأسماء بتظهر في شاشة البيع عند كل فرع، وكل عملية بيع بتتسجل باسم الموظف اللي باع.</div><div class="card"><label>المكان<select id="sl">${S.locs.map(l=>`<option value="${l.id}" ${l.id===S.staffLoc?"selected":""}>${esc(l.name)}</option>`).join("")}</select></label><div id="sls" style="margin-top:10px"></div><div class="row" style="margin-top:10px"><input type="text" id="sn" class="sp" placeholder="اسم موظف جديد"><button class="btn" id="sa">إضافة</button></div></div>`;
+  $("#sl").onchange=e=>{S.staffLoc=e.target.value;draw()};
+  $("#sa").onclick=async e=>{const v=$("#sn").value.trim();if(!v){toast("اكتب الاسم",true);return}e.target.disabled=true;
+    const {error}=await sb.rpc("app_add_staff",{p_location:S.staffLoc,p_name:v});
+    if(error){toast(error.message,true);e.target.disabled=false;return}
+    $("#sn").value="";await refreshStaff();draw();e.target.disabled=false;toast("اتضاف")};
+  draw();
+}
 /* ---------- report ---------- */
 const repState={y:new Date().getFullYear(),m:new Date().getMonth()+1,loc:""};
 const MONTHS=["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
+const fday=d=>{const[a,b,c]=d.split("-").map(Number);return new Date(Date.UTC(a,b-1,c)).toLocaleDateString("ar-EG",{weekday:"long",day:"numeric",month:"long",timeZone:"UTC"})};
 async function vRep(){
   const mgr=S.me.role==="manager";
   $("#main").innerHTML=`<h2>تقرير الشهر</h2><div class="row" style="flex-wrap:wrap;margin-bottom:12px"><select id="rm" style="max-width:150px">${MONTHS.map((n,i)=>`<option value="${i+1}" ${i+1===repState.m?"selected":""}>${n}</option>`).join("")}</select><input type="number" id="ry" value="${repState.y}" style="max-width:110px">${mgr?`<select id="rl" style="max-width:220px"><option value="">كل الأماكن</option>${S.locs.map(l=>`<option value="${l.id}" ${l.id===repState.loc?"selected":""}>${esc(l.name)}</option>`).join("")}</select>`:""}</div><div id="rb" class="muted">جاري التحميل...</div>`;
   const go=()=>{repState.m=+$("#rm").value;repState.y=+$("#ry").value;if($("#rl"))repState.loc=$("#rl").value;vRep()};
   $("#rm").onchange=go;$("#ry").onchange=go;if($("#rl"))$("#rl").onchange=go;
-  const {data,error}=await sb.rpc("app_month_report",{p_year:repState.y,p_month:repState.m});
+  const [mr,exr,srr]=await Promise.all([sb.rpc("app_month_report",{p_year:repState.y,p_month:repState.m}),sb.rpc("app_expense_report",{p_year:repState.y,p_month:repState.m}),sb.rpc("app_staff_report",{p_year:repState.y,p_month:repState.m})]);
+  const {data,error}=mr;
   if(error){$("#rb").textContent=error.message;return}
+  const exBy=new Map();for(const r of (exr.data||[])){const o=exBy.get(r.location_id)||{expense:0,personal:0,withdrawal:0};o[r.kind]=+r.total;exBy.set(r.location_id,o)}
   const rows=data.filter(r=>!repState.loc||r.location_id===repState.loc);
   const by=new Map();
   for(const r of data){const o=by.get(r.location_id)||{sold:0,rev:0,bal:0};o.sold+=+r.sold_qty;o.rev+=+r.revenue;o.bal+=r.balance;by.set(r.location_id,o)}
   const locs=S.locs.filter(l=>by.has(l.id)||mgr);
-  let html=`<div class="cards">${locs.map(l=>{const o=by.get(l.id)||{sold:0,rev:0,bal:0};return `<div class="card stat"><div class="muted">${esc(l.name)}</div><b>${money(o.rev)}</b><div class="muted">باع ${num(o.sold)} قطعة · رصيده ${num(o.bal)}</div></div>`}).join("")}</div>`;
+  let html=`<div class="cards">${locs.map(l=>{const o=by.get(l.id)||{sold:0,rev:0,bal:0};const ex=exBy.get(l.id)||{expense:0,personal:0,withdrawal:0};const exLine=(ex.expense||ex.personal||ex.withdrawal)?`<div class="muted" style="margin-top:4px">مصروفات ${money(ex.expense)} · استخدام شخصي ${money(ex.personal)} · مسحوبات ${money(ex.withdrawal)}</div>`:"";return `<div class="card stat"><div class="muted">${esc(l.name)}</div><b>${money(o.rev)}</b><div class="muted">باع ${num(o.sold)} قطعة · رصيده ${num(o.bal)}</div>${exLine}</div>`}).join("")}</div>`;
   const prodRows=repState.loc||!mgr?rows.filter(r=>!mgr||r.location_id===repState.loc):[];
   if(mgr&&!repState.loc){const m=new Map();for(const r of rows){const o=m.get(r.product_id)||{s:0,v:0,b:0};o.s+=+r.sold_qty;o.v+=+r.revenue;o.b+=r.balance;m.set(r.product_id,o)}
     html+=`<div class="table-wrap" style="max-height:60vh"><table><thead><tr><th class="l">الصنف</th><th>المباع (كل الأماكن)</th><th>الإيراد</th><th>الرصيد الكلي</th></tr></thead><tbody>${[...m].filter(([id])=>S.byId.has(id)).sort((a,b)=>b[1].v-a[1].v).map(([id,o])=>`<tr><td class="l">${esc(S.byId.get(id).name)} <span class="muted">${esc(S.byId.get(id).size_label||"")}</span></td><td>${num(o.s)}</td><td>${money(o.v)}</td><td>${num(o.b)}</td></tr>`).join("")}</tbody></table></div>`}
   else html+=`<div class="table-wrap" style="max-height:60vh"><table><thead><tr><th class="l">الصنف</th><th>المباع</th><th>الإيراد</th><th>الرصيد الحالي</th></tr></thead><tbody>${prodRows.filter(r=>S.byId.has(r.product_id)).sort((a,b)=>b.revenue-a.revenue).map(r=>`<tr><td class="l">${esc(S.byId.get(r.product_id).name)} <span class="muted">${esc(S.byId.get(r.product_id).size_label||"")}</span></td><td>${num(r.sold_qty)}</td><td>${money(r.revenue)}</td><td>${num(r.balance)}</td></tr>`).join("")}</tbody></table></div>`;
+  if(mgr){
+    const sr=(srr.data||[]).filter(r=>!repState.loc||r.location_id===repState.loc);
+    html+=`<h2 style="margin-top:22px">مبيعات الموظفين</h2>`;
+    if(srr.error)html+=`<div class="muted">${esc(srr.error.message)}</div>`;
+    else if(!sr.length)html+=`<div class="muted">مفيش مبيعات مسجلة باسم موظف في الشهر ده</div>`;
+    else html+=`<div class="table-wrap" style="max-height:50vh"><table><thead><tr>${repState.loc?"":"<th>المكان</th>"}<th class="l">الموظف</th><th>اليوم</th><th>الفواتير</th><th>القطع</th><th>الإيراد</th></tr></thead><tbody>${sr.sort((a,b)=>b.day<a.day?-1:b.day>a.day?1:a.employee<b.employee?-1:a.employee>b.employee?1:0).map(r=>`<tr>${repState.loc?"":`<td>${esc(locName(r.location_id))}</td>`}<td class="l">${esc(r.employee)}</td><td>${fday(r.day)}</td><td>${num(r.bills)}</td><td>${num(r.qty)}</td><td>${money(r.revenue)}</td></tr>`).join("")}</tbody></table></div>`;
+  }
   $("#rb").outerHTML=html;
 }
 /* ---------- movements ---------- */
@@ -398,7 +471,7 @@ async function vLog(){
   if($("#ll"))$("#ll").onchange=e=>{S.logLoc=e.target.value;vLog()};
   let q=sb.from("movements").select("*").order("created_at",{ascending:false}).limit(200);if(S.logLoc&&mgr)q=q.eq("location_id",S.logLoc);
   const {data,error}=await q;if(error){$("#lb").textContent=error.message;return}
-  $("#lb").outerHTML=`<div class="table-wrap" style="max-height:72vh"><table><thead><tr><th>الوقت</th><th>المكان</th><th>النوع</th><th class="l">الصنف</th><th>الكمية</th></tr></thead><tbody>${data.map(m=>{const k=KIND[m.kind]||[m.kind,""];const p=S.byId.get(m.product_id);return `<tr><td>${esc(new Date(m.created_at).toLocaleString("ar-EG",{dateStyle:"short",timeStyle:"short",timeZone:"Africa/Cairo"}))}</td><td>${esc(locName(m.location_id))}</td><td><span class="tag ${k[1]}">${k[0]}</span></td><td class="l">${esc(p?.name||"")} <span class="muted">${esc(p?.size_label||"")}</span></td><td dir="ltr"><b>${m.qty>0?"+":""}${m.qty}</b></td></tr>`}).join("")||`<tr><td colspan="5" class="muted">لسه مفيش حركة</td></tr>`}</tbody></table></div>`;
+  $("#lb").outerHTML=`<div class="table-wrap" style="max-height:72vh"><table><thead><tr><th>الوقت</th><th>المكان</th><th>النوع</th><th class="l">الصنف</th><th>الكمية</th></tr></thead><tbody>${data.map(m=>{const k=KIND[m.kind]||[m.kind,""];const p=S.byId.get(m.product_id);return `<tr><td>${esc(new Date(m.created_at).toLocaleString("ar-EG",{dateStyle:"short",timeStyle:"short",timeZone:"Africa/Cairo"}))}</td><td>${esc(locName(m.location_id))}</td><td><span class="tag ${k[1]}">${k[0]}</span></td><td class="l">${esc(p?.name||"")} <span class="muted">${esc(p?.size_label||"")}</span>${m.employee?`<div class="muted">${esc(m.employee)}</div>`:""}</td><td dir="ltr"><b>${m.qty>0?"+":""}${m.qty}</b></td></tr>`}).join("")||`<tr><td colspan="5" class="muted">لسه مفيش حركة</td></tr>`}</tbody></table></div>`;
 }
 sb.auth.onAuthStateChange(()=>{});
 boot();
