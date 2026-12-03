@@ -70,7 +70,8 @@ input:focus,select:focus,textarea:focus{border-color:var(--olive)}
 .table-wrap{overflow:auto;border:1px solid var(--line);border-radius:14px;background:#fff}
 table{border-collapse:collapse;width:100%;font-size:14px}
 th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:center;white-space:nowrap}
-th{background:var(--wash);position:sticky;top:0;font-weight:700}
+th{background:var(--wash);position:sticky;top:0;font-weight:700;padding:14px 10px}
+.table-wrap{margin-top:14px}
 td.l,th.l{text-align:right}
 td.l{white-space:normal;min-width:180px}
 td .thumb{width:36px;height:36px;object-fit:contain;vertical-align:middle;margin-inline-end:8px;border-radius:6px;border:1px solid var(--line)}
@@ -196,7 +197,7 @@ function vSell(){
     document.querySelectorAll(".chip").forEach(b=>b.onclick=()=>{S.cat=b.dataset.c;draw()});
     const ex=exactCode(S.q);
     let list=S.prods.filter(p=>(!S.cat||p.category===S.cat)&&matchP(p,S.q));
-    if(ex)list=[ex,...list.filter(p=>p!==ex)];
+    if(ex)list=norm(S.q).length>=3?[ex]:[ex,...list.filter(p=>p!==ex)];
     $("#grid").innerHTML=list.map(p=>{const q=getQty(loc,p.id);return `<button class="pcard ${q<=0?"out":""} ${ex===p?"hit":""}" data-id="${p.id}"><span class="code">${esc(p.code)}</span><span class="qty ${q<=0?"zero":""}">${!hasRow(loc,p.id)?"غير مسجل":q<=0?"خلص":num(q)}</span><div class="pimg">${img(p)}</div><div class="pinfo"><div class="pname">${esc(p.name)}</div><div class="psize">${esc(p.size_label||"")}</div><div class="pprice">${p.price==null?"—":money(p.price)}</div></div></button>`}).join("")||`<div class="muted">مفيش صنف بالكود ده</div>`;
     document.querySelectorAll(".pcard").forEach(b=>b.onclick=()=>addCart(b.dataset.id));
   };
@@ -252,7 +253,7 @@ function vAll(){
   const L=S.locs;
   $("#main").innerHTML=`<h2>كل المخازن</h2><div class="search"><input type="search" id="q" placeholder="كود أو اسم" value="${esc(S.q)}"></div><div class="muted" style="margin-bottom:8px">"—" يعني الرصيد لسه ما اتسجلش. اضغط على أي رصيد لتسجيله أو تعديله (جرد).</div>
   <div class="table-wrap" style="max-height:70vh"><table><thead><tr><th class="l">الصنف</th><th>الكود</th>${L.map(l=>`<th>${esc(l.name)}</th>`).join("")}<th>الإجمالي</th></tr></thead><tbody id="tb"></tbody></table></div>`;
-  const draw=()=>{$("#tb").innerHTML=S.prods.filter(p=>matchP(p,S.q)).map(p=>{let tot=0;const cells=L.map(l=>{const q=getQty(l.id,p.id);tot+=q;return `<td class="cell ${hasRow(l.id,p.id)&&q<=0?"z":""}" data-l="${l.id}" data-p="${p.id}">${qtxt(l.id,p.id)}</td>`}).join("");return `<tr><td class="l">${esc(p.name)} <span class="muted">${esc(p.size_label||"")}</span></td><td>${esc(p.code)}</td>${cells}<td><b>${num(tot)}</b></td></tr>`}).join("");
+  const draw=()=>{$("#tb").innerHTML=S.prods.filter(p=>matchP(p,S.q)).map(p=>{let tot=0,any=false;const cells=L.map(l=>{const q=getQty(l.id,p.id);if(hasRow(l.id,p.id))any=true;tot+=q;return `<td class="cell ${hasRow(l.id,p.id)&&q<=0?"z":""}" data-l="${l.id}" data-p="${p.id}">${qtxt(l.id,p.id)}</td>`}).join("");return `<tr><td class="l">${esc(p.name)} <span class="muted">${esc(p.size_label||"")}</span></td><td>${esc(p.code)}</td>${cells}<td><b>${any?num(tot):"—"}</b></td></tr>`}).join("");
     document.querySelectorAll("td.cell").forEach(td=>td.onclick=()=>editBalance(td.dataset.l,td.dataset.p))};
   $("#q").oninput=e=>{S.q=e.target.value;draw()};draw();
 }
