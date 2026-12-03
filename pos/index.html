@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0F3D3E">
+<title>بيت الهنا | الكاشير والمخزون</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<style>
+:root{--ink:#07292A;--green:#0F3D3E;--olive:#4E6F6E;--wash:#E8F1F0;--bg:#FBFDFD;--line:#CFE2E1;--muted:#546E6B;--cta:#C9822F;--cta-d:#A66A22;--bad:#B3392E;--ok:#2E7D5B;font-family:"Tajawal",Tahoma,Arial,sans-serif}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-size:16px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.app{min-height:100vh;display:flex;flex-direction:column}
+.top{position:sticky;top:0;z-index:20;background:var(--green);color:#fff;display:flex;align-items:center;gap:12px;padding:10px 16px}
+.top .brand{font-weight:800;font-size:18px}
+.top .where{font-size:14px;opacity:.85;flex:1}
+.top button{background:rgba(255,255,255,.14);border:0;color:#fff;border-radius:10px;padding:8px 12px}
+main{flex:1;padding:14px 14px 96px;max-width:1200px;width:100%;margin:0 auto}
+.tabs{position:fixed;bottom:0;inset-inline:0;z-index:30;background:#fff;border-top:1px solid var(--line);display:flex;overflow-x:auto;padding-bottom:env(safe-area-inset-bottom)}
+.tabs button{flex:1 0 auto;min-width:78px;border:0;background:none;padding:10px 8px 9px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:13px;color:var(--muted)}
+.tabs button svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tabs button.on{color:var(--green);font-weight:800}
+.tabs button.on svg{stroke:var(--cta-d)}
+h2{font-size:22px;margin:6px 0 12px}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px}
+.row{display:flex;gap:10px;align-items:center}
+.sp{flex:1}
+.muted{color:var(--muted);font-size:14px}
+input[type=text],input[type=password],input[type=search],input[type=number],select,textarea{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;background:#fff;outline:none}
+input:focus,select:focus,textarea:focus{border-color:var(--olive)}
+.btn{border:0;border-radius:12px;padding:13px 18px;background:var(--green);color:#fff;font-weight:700}
+.btn.cta{background:var(--cta)}
+.btn.ghost{background:var(--wash);color:var(--green)}
+.btn[disabled]{opacity:.45}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:4px 0 10px}
+.chip{flex:0 0 auto;border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:7px 14px;font-size:14px}
+.chip.on{background:var(--green);color:#fff;border-color:var(--green)}
+.search{position:sticky;top:52px;z-index:10;background:var(--bg);padding:6px 0}
+.search input{font-size:20px;padding:15px 16px;border-radius:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.pcard{position:relative;background:#fff;border:1.5px solid var(--line);border-radius:16px;overflow:hidden;text-align:right;padding:0;display:flex;flex-direction:column}
+.pcard.hit{border-color:var(--cta);box-shadow:0 0 0 3px rgba(201,130,47,.25)}
+.pcard.out{opacity:.5}
+.pimg{aspect-ratio:1/1;background:#fff;display:flex;align-items:center;justify-content:center}
+.pimg img{width:100%;height:100%;object-fit:contain}
+.pimg .none{color:var(--muted);font-size:13px}
+.pinfo{padding:8px 10px 10px;display:flex;flex-direction:column;gap:2px}
+.pname{font-weight:700;font-size:14px;line-height:1.35;min-height:38px}
+.psize{font-size:13px;color:var(--muted)}
+.pprice{font-weight:800;color:var(--green)}
+.code{position:absolute;top:8px;inset-inline-start:8px;background:var(--ink);color:#fff;border-radius:8px;padding:2px 8px;font-size:13px;font-weight:700;letter-spacing:.5px;direction:ltr}
+.qty{position:absolute;top:8px;inset-inline-end:8px;background:var(--wash);color:var(--green);border-radius:8px;padding:2px 8px;font-size:13px;font-weight:700}
+.qty.zero{background:#F7DAD6;color:var(--bad)}
+.cartbar{position:fixed;inset-inline:0;bottom:62px;z-index:25;padding:0 12px}
+.cartbar .inner{max-width:760px;margin:0 auto;background:var(--ink);color:#fff;border-radius:16px;padding:10px 12px;display:flex;align-items:center;gap:12px;box-shadow:0 6px 24px rgba(7,41,42,.3)}
+.cartbar b{font-size:18px}
+.sheet{position:fixed;inset:0;z-index:40;background:rgba(7,41,42,.45);display:flex;align-items:flex-end;justify-content:center}
+.sheet .box{background:#fff;width:100%;max-width:640px;max-height:88vh;overflow:auto;border-radius:20px 20px 0 0;padding:16px}
+.line{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.line img{width:52px;height:52px;object-fit:contain;border-radius:10px;background:#fff;border:1px solid var(--line)}
+.line .nm{flex:1;font-weight:700;font-size:15px}
+.step{display:flex;align-items:center;gap:6px}
+.step button{width:38px;height:38px;border-radius:10px;border:1.5px solid var(--line);background:#fff;font-size:20px;font-weight:700}
+.step input{width:64px;text-align:center;padding:8px}
+.table-wrap{overflow:auto;border:1px solid var(--line);border-radius:14px;background:#fff}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:center;white-space:nowrap}
+th{background:var(--wash);position:sticky;top:0;font-weight:700}
+td.l,th.l{text-align:right}
+td.l{white-space:normal;min-width:180px}
+td .thumb{width:36px;height:36px;object-fit:contain;vertical-align:middle;margin-inline-end:8px;border-radius:6px;border:1px solid var(--line)}
+td.z{color:var(--bad);font-weight:700}
+td.cell{cursor:pointer}
+td.cell:hover{background:var(--wash)}
+.login{max-width:380px;margin:9vh auto;padding:0 18px;text-align:center}
+.login h1{font-size:28px;margin:10px 0 2px}
+.login .card{margin-top:22px;text-align:right;display:flex;flex-direction:column;gap:12px}
+.err{color:var(--bad);font-weight:700;font-size:14px;min-height:20px}
+.toast{position:fixed;top:64px;inset-inline:0;z-index:60;display:flex;justify-content:center;pointer-events:none}
+.toast div{background:var(--ink);color:#fff;border-radius:12px;padding:12px 18px;font-weight:700;box-shadow:0 6px 24px rgba(7,41,42,.3)}
+.toast .bad{background:var(--bad)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin-bottom:14px}
+.stat b{display:block;font-size:22px;color:var(--green)}
+.tag{display:inline-block;border-radius:8px;padding:2px 8px;font-size:12px;font-weight:700;background:var(--wash);color:var(--green)}
+.tag.in{background:#DDF1E7;color:var(--ok)} .tag.out{background:#F7DAD6;color:var(--bad)}
+@media (min-width:900px){.tabs{position:sticky;top:52px;bottom:auto;border-top:0;border-bottom:1px solid var(--line);justify-content:center}.cartbar{bottom:16px}}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<div class="toast" id="toast"></div>
+<script>
+const SUPABASE_URL="https://opbhdcrnmbrkdlioamen.supabase.co", SUPABASE_KEY="sb_publishable_Rv-hklO-afWz43uoWcFyRw_QMo1dIuZ";
+const IMG_BASE="https://beit-elhana-preview.vercel.app/assets/";
+const EMAIL_DOMAIN="@pos.beitelhana.app";
+const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const S={me:null,locs:[],prods:[],byId:new Map(),stock:new Map(),view:null,loc:null,cart:new Map(),q:"",cat:"",sheet:null};
+const $=s=>document.querySelector(s);
+const nf=new Intl.NumberFormat("ar-EG");
+const num=n=>nf.format(n);
+const money=n=>nf.format(Math.round(Number(n)||0))+" ج.م.";
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const norm=s=>String(s||"").toLowerCase().replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[۰-۹]/g,d=>d.charCodeAt(0)-1776).replace(/[أإآٱ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي").replace(/[\u064B-\u065F\u0670ـ]/g,"").trim();
+const isDigits=s=>/^[0-9]+$/.test(s);
+function toast(m,bad){const t=$("#toast");t.innerHTML=`<div class="${bad?"bad":""}">${esc(m)}</div>`;clearTimeout(toast.t);toast.t=setTimeout(()=>t.innerHTML="",bad?4500:2200)}
+const img=(p,cls="")=>p.image?`<img src="${IMG_BASE}${esc(p.image)}.webp" alt="" loading="lazy">`:`<span class="none">لسه مفيش صورة</span>`;
+const locName=id=>S.locs.find(l=>l.id===id)?.name||id;
+const getQty=(loc,pid)=>S.stock.get(loc+"|"+pid)||0;
+const hasRow=(loc,pid)=>S.stock.has(loc+"|"+pid);
+const qtxt=(loc,pid)=>hasRow(loc,pid)?num(getQty(loc,pid)):"—";
+const uid=()=>crypto.randomUUID();
+const ic={
+ sell:'<svg viewBox="0 0 24 24"><path d="M3 4h2l2.4 11h10.2L20 7H6.2"/><circle cx="9" cy="19.5" r="1.4"/><circle cx="17" cy="19.5" r="1.4"/></svg>',
+ box:'<svg viewBox="0 0 24 24"><path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5z"/><path d="M3 7.5 12 12l9-4.5M12 12v9"/></svg>',
+ all:'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"/></svg>',
+ issue:'<svg viewBox="0 0 24 24"><path d="M4 12h14M13 6l6 6-6 6"/></svg>',
+ recv:'<svg viewBox="0 0 24 24"><path d="M12 3v12M6 10l6 6 6-6M4 20h16"/></svg>',
+ prod:'<svg viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h10"/></svg>',
+ rep:'<svg viewBox="0 0 24 24"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>',
+ log:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>'
+};
+
+/* ---------- data ---------- */
+async function fetchAll(q){let out=[],from=0;for(;;){const {data,error}=await q().range(from,from+999);if(error)throw error;out=out.concat(data);if(data.length<1000)break;from+=1000}return out}
+async function loadData(){
+  const [locs,prods,stock]=await Promise.all([
+    sb.from("locations").select("*").order("sort"),
+    fetchAll(()=>sb.from("products").select("*").eq("active",true).order("code")),
+    fetchAll(()=>sb.from("stock").select("*"))]);
+  if(locs.error)throw locs.error;
+  S.locs=locs.data;S.prods=prods;S.byId=new Map(prods.map(p=>[p.id,p]));
+  S.stock=new Map(stock.map(r=>[r.location_id+"|"+r.product_id,r.qty]));
+}
+async function boot(){
+  const {data:{session}}=await sb.auth.getSession();
+  if(!session){return renderLogin()}
+  const {data:prof,error}=await sb.from("profiles").select("*").eq("user_id",session.user.id).maybeSingle();
+  if(error||!prof){await sb.auth.signOut();return renderLogin("الحساب ده مش متفعّل. كلّم المنيجر.")}
+  S.me=prof;
+  try{await loadData()}catch(e){return renderLogin("مشكلة في تحميل البيانات: "+e.message)}
+  S.loc=prof.role==="manager"?(S.loc||"main"):prof.location_id;
+  S.view=S.view||(prof.role==="manager"?"all":"sell");
+  render();
+}
+function renderLogin(msg){
+  $("#root").innerHTML=`<div class="login"><div style="font-size:44px">🌿</div><h1>بيت الهنا</h1><div class="muted">الكاشير والمخزون</div>
+  <form class="card" id="lf"><label>اسم المستخدم<input type="text" id="u" autocomplete="username" autocapitalize="none" dir="ltr" style="text-align:left" required></label>
+  <label>كلمة السر<input type="password" id="p" autocomplete="current-password" dir="ltr" style="text-align:left" required></label>
+  <div class="err" id="le">${esc(msg||"")}</div><button class="btn" type="submit">دخول</button></form></div>`;
+  $("#lf").onsubmit=async e=>{e.preventDefault();$("#le").textContent="";
+    const u=$("#u").value.trim().toLowerCase();
+    const {error}=await sb.auth.signInWithPassword({email:u.includes("@")?u:u+EMAIL_DOMAIN,password:$("#p").value});
+    if(error){$("#le").textContent="اسم المستخدم أو كلمة السر غلط";return}
+    S.view=null;boot()};
+}
+/* ---------- shell ---------- */
+function tabsFor(){
+  const r=S.me.role;
+  if(r==="manager")return[["all","كل المخازن",ic.all],["sell","بيع",ic.sell],["issue","إذن صرف",ic.issue],["recv","استلام",ic.recv],["prod","الأصناف",ic.prod],["rep","التقرير",ic.rep],["log","الحركة",ic.log]];
+  if(r==="main")return[["sell","بيع",ic.sell],["stock","مخزوني",ic.box],["issue","إذن صرف",ic.issue],["recv","استلام",ic.recv],["rep","التقرير",ic.rep],["log","الحركة",ic.log]];
+  return[["sell","بيع",ic.sell],["stock","مخزوني",ic.box],["rep","التقرير",ic.rep],["log","الحركة",ic.log]];
+}
+function render(){
+  const m=S.me;const roleTxt=m.role==="manager"?"منيجر":locName(m.location_id);
+  $("#root").innerHTML=`<div class="app"><div class="top"><span class="brand">بيت الهنا</span><span class="where">${esc(roleTxt)}</span><button id="out">خروج</button></div>
+  <nav class="tabs">${tabsFor().map(([k,t,i])=>`<button data-v="${k}" class="${S.view===k?"on":""}">${i}<span>${t}</span></button>`).join("")}</nav><main id="main"></main><div id="cartbar"></div></div>`;
+  $("#out").onclick=async()=>{await sb.auth.signOut();S.me=null;S.view=null;S.cart.clear();renderLogin()};
+  document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{S.view=b.dataset.v;S.q="";S.cat="";render()});
+  ({sell:vSell,stock:vStock,all:vAll,issue:vIssue,recv:vRecv,prod:vProd,rep:vRep,log:vLog})[S.view]();
+}
+function locPicker(id,onchange){
+  if(S.me.role!=="manager")return"";
+  return `<select id="${id}" style="max-width:260px">${S.locs.map(l=>`<option value="${l.id}" ${l.id===S.loc?"selected":""}>${esc(l.name)}</option>`).join("")}</select>`;
+}
+const cats=()=>[...new Set(S.prods.map(p=>p.category).filter(Boolean))];
+function matchP(p,q){
+  if(!q)return true;const n=norm(q);
+  if(isDigits(n)&&n.length<=4)return p.code.replace(/^0+/,"").startsWith(n.replace(/^0+/,"")||"0")||p.code.startsWith(n);
+  return norm(p.name+" "+(p.size_label||"")).includes(n)||p.code.includes(n);
+}
+function exactCode(q){const n=norm(q);if(!isDigits(n))return null;return S.prods.find(p=>p.code===n.padStart(3,"0"))||null}
+/* ---------- sell ---------- */
+function vSell(){
+  const loc=S.loc;
+  $("#main").innerHTML=`<div class="row"><h2 class="sp">بيع${S.me.role==="manager"?"":" - "+esc(locName(loc))}</h2>${locPicker("lp")}</div>
+  <div class="search"><input type="search" id="q" placeholder="اكتب كود الصنف أو اسمه" value="${esc(S.q)}" autocomplete="off" enterkeyhint="done"></div>
+  <div class="chips" id="chips"></div><div class="grid" id="grid"></div>`;
+  if($("#lp"))$("#lp").onchange=e=>{S.loc=e.target.value;S.cart.clear();render()};
+  const draw=()=>{
+    $("#chips").innerHTML=[["","الكل"],...cats().map(c=>[c,c])].map(([v,t])=>`<button class="chip ${S.cat===v?"on":""}" data-c="${esc(v)}">${esc(t)}</button>`).join("");
+    document.querySelectorAll(".chip").forEach(b=>b.onclick=()=>{S.cat=b.dataset.c;draw()});
+    const ex=exactCode(S.q);
+    let list=S.prods.filter(p=>(!S.cat||p.category===S.cat)&&matchP(p,S.q));
+    if(ex)list=[ex,...list.filter(p=>p!==ex)];
+    $("#grid").innerHTML=list.map(p=>{const q=getQty(loc,p.id);return `<button class="pcard ${q<=0?"out":""} ${ex===p?"hit":""}" data-id="${p.id}"><span class="code">${esc(p.code)}</span><span class="qty ${q<=0?"zero":""}">${!hasRow(loc,p.id)?"غير مسجل":q<=0?"خلص":num(q)}</span><div class="pimg">${img(p)}</div><div class="pinfo"><div class="pname">${esc(p.name)}</div><div class="psize">${esc(p.size_label||"")}</div><div class="pprice">${p.price==null?"—":money(p.price)}</div></div></button>`}).join("")||`<div class="muted">مفيش صنف بالكود ده</div>`;
+    document.querySelectorAll(".pcard").forEach(b=>b.onclick=()=>addCart(b.dataset.id));
+  };
+  $("#q").oninput=e=>{S.q=e.target.value;draw()};
+  $("#q").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();const ex=exactCode(S.q);const hits=S.prods.filter(p=>matchP(p,S.q));const p=ex||(hits.length===1?hits[0]:null);if(p){addCart(p.id);S.q="";$("#q").value="";draw()}}};
+  draw();drawCart();if(matchMedia("(pointer:fine)").matches)$("#q").focus();
+}
+function addCart(id){
+  const p=S.byId.get(id),have=getQty(S.loc,id),cur=S.cart.get(id)||0;
+  if(!hasRow(S.loc,id)){toast("رصيد "+p.name+" لسه ما اتسجلش في المكان ده",true);return}
+  if(have<=cur){toast("مفيش رصيد كفاية من "+p.name,true);return}
+  S.saleReq=null;S.cart.set(id,cur+1);drawCart();toast("اتضاف: "+p.name+" "+(p.size_label||""));
+}
+function cartTotal(){let t=0,n=0;for(const [id,q] of S.cart){t+=(S.byId.get(id).price||0)*q;n+=q}return{t,n}}
+function drawCart(){
+  const el=$("#cartbar");if(!el)return;
+  const {t,n}=cartTotal();
+  el.innerHTML=(S.view==="sell"&&n)?`<div class="cartbar"><div class="inner"><span>${num(n)} قطعة</span><b class="sp">${money(t)}</b><button class="btn cta" id="oc">السلة</button></div></div>`:"";
+  if($("#oc"))$("#oc").onclick=openCart;
+}
+function openCart(){
+  const draw=()=>{
+    const {t,n}=cartTotal();
+    if(!n){closeSheet();drawCart();return}
+    S.sheet=`<div class="sheet" id="sh"><div class="box"><h2>السلة</h2>${[...S.cart].map(([id,q])=>{const p=S.byId.get(id);return `<div class="line">${p.image?`<img src="${IMG_BASE}${esc(p.image)}.webp" alt="">`:""}<div class="nm">${esc(p.name)}<div class="muted">${esc(p.size_label||"")} · ${p.price==null?"بدون سعر":money(p.price)}</div></div><div class="step"><button data-m="${id}">−</button><b>${num(q)}</b><button data-p="${id}">+</button></div></div>`}).join("")}
+    <div class="row" style="margin-top:14px"><b class="sp" style="font-size:20px">الإجمالي ${money(t)}</b><button class="btn ghost" id="cc">رجوع</button><button class="btn cta" id="ok">تأكيد البيع</button></div></div></div>`;
+    document.body.insertAdjacentHTML("beforeend",S.sheet);
+    const sh=$("#sh");
+    sh.onclick=e=>{if(e.target===sh){closeSheet();drawCart()}};
+    $("#cc").onclick=()=>{closeSheet();drawCart()};
+    sh.querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>{S.saleReq=null;const id=b.dataset.p;if(getQty(S.loc,id)>(S.cart.get(id)||0))S.cart.set(id,S.cart.get(id)+1);else toast("ده كل الرصيد",true);closeSheet();draw()});
+    sh.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{S.saleReq=null;const id=b.dataset.m,q=S.cart.get(id)-1;q<=0?S.cart.delete(id):S.cart.set(id,q);closeSheet();draw()});
+    $("#ok").onclick=async e=>{e.target.disabled=true;
+      const items=[...S.cart].map(([product_id,qty])=>({product_id,qty}));
+      S.saleReq=S.saleReq||uid();
+      const {error}=await sb.rpc("app_sell",{p_location:S.loc,p_items:items,p_request:S.saleReq});
+      if(error){toast(error.message,true);e.target.disabled=false;return}
+      S.saleReq=null;S.cart.clear();closeSheet();await refreshStock();toast("تم البيع وخصم المخزون");render()};
+  };
+  draw();
+}
+function closeSheet(){document.querySelectorAll(".sheet").forEach(s=>s.remove())}
+async function refreshStock(){const st=await fetchAll(()=>sb.from("stock").select("*"));S.stock=new Map(st.map(r=>[r.location_id+"|"+r.product_id,r.qty]))}
+/* ---------- own stock ---------- */
+function vStock(){
+  const loc=S.loc;
+  $("#main").innerHTML=`<div class="row"><h2 class="sp">مخزون ${esc(locName(loc))}</h2></div><div class="search"><input type="search" id="q" placeholder="كود أو اسم" value="${esc(S.q)}"></div><div class="table-wrap"><table><thead><tr><th class="l">الصنف</th><th>الكود</th><th>الرصيد</th></tr></thead><tbody id="tb"></tbody></table></div>`;
+  const draw=()=>{$("#tb").innerHTML=S.prods.filter(p=>matchP(p,S.q)).map(p=>{const q=getQty(loc,p.id);return `<tr><td class="l"><span class="pimg" style="display:inline-flex;width:36px;height:36px;vertical-align:middle;margin-inline-end:8px">${img(p)}</span>${esc(p.name)} <span class="muted">${esc(p.size_label||"")}</span></td><td>${esc(p.code)}</td><td class="${q<=0&&hasRow(loc,p.id)?"z":""}">${qtxt(loc,p.id)}</td></tr>`}).join("")};
+  $("#q").oninput=e=>{S.q=e.target.value;draw()};draw();
+}
+/* ---------- manager: all balances ---------- */
+function vAll(){
+  const L=S.locs;
+  $("#main").innerHTML=`<h2>كل المخازن</h2><div class="search"><input type="search" id="q" placeholder="كود أو اسم" value="${esc(S.q)}"></div><div class="muted" style="margin-bottom:8px">"—" يعني الرصيد لسه ما اتسجلش. اضغط على أي رصيد لتسجيله أو تعديله (جرد).</div>
+  <div class="table-wrap" style="max-height:70vh"><table><thead><tr><th class="l">الصنف</th><th>الكود</th>${L.map(l=>`<th>${esc(l.name)}</th>`).join("")}<th>الإجمالي</th></tr></thead><tbody id="tb"></tbody></table></div>`;
+  const draw=()=>{$("#tb").innerHTML=S.prods.filter(p=>matchP(p,S.q)).map(p=>{let tot=0;const cells=L.map(l=>{const q=getQty(l.id,p.id);tot+=q;return `<td class="cell ${hasRow(l.id,p.id)&&q<=0?"z":""}" data-l="${l.id}" data-p="${p.id}">${qtxt(l.id,p.id)}</td>`}).join("");return `<tr><td class="l">${esc(p.name)} <span class="muted">${esc(p.size_label||"")}</span></td><td>${esc(p.code)}</td>${cells}<td><b>${num(tot)}</b></td></tr>`}).join("");
+    document.querySelectorAll("td.cell").forEach(td=>td.onclick=()=>editBalance(td.dataset.l,td.dataset.p))};
+  $("#q").oninput=e=>{S.q=e.target.value;draw()};draw();
+}
+function editBalance(l,pid){
+  const p=S.byId.get(pid);
+  document.body.insertAdjacentHTML("beforeend",`<div class="sheet" id="sh"><div class="box"><h2>جرد: ${esc(p.name)} ${esc(p.size_label||"")}</h2><div class="muted">${esc(locName(l))} · الرصيد الحالي ${qtxt(l,pid)}</div><input type="number" id="nq" min="0" inputmode="numeric" value="${hasRow(l,pid)?getQty(l,pid):""}" placeholder="اكتب الرصيد" style="margin:12px 0;font-size:22px"><div class="row"><button class="btn ghost" id="cc">إلغاء</button><button class="btn" id="ok">حفظ الرصيد</button></div></div></div>`);
+  $("#cc").onclick=closeSheet;$("#nq").focus();$("#nq").select();
+  $("#ok").onclick=async()=>{const v=parseInt($("#nq").value,10);if(isNaN(v)||v<0){toast("اكتب رقم صحيح",true);return}
+    const {error}=await sb.rpc("app_set_balance",{p_location:l,p_product:pid,p_qty:v,p_note:"جرد"});
+    if(error){toast(error.message,true);return}await refreshStock();closeSheet();toast("اتحفظ");render()};
+}
+/* ---------- lines editor (issue / receive) ---------- */
+function lineEditor(host,state,from){
+  const draw=()=>{
+    host.innerHTML=`<div class="search"><input type="search" id="lq" placeholder="اكتب الكود أو الاسم عشان تضيف صنف" autocomplete="off"></div><div id="sug"></div>
+    <div id="lines">${[...state.lines].map(([id,q])=>{const p=S.byId.get(id);return `<div class="line">${p.image?`<img src="${IMG_BASE}${esc(p.image)}.webp" alt="">`:""}<div class="nm">${esc(p.name)} <span class="muted">${esc(p.size_label||"")} · ${esc(p.code)}</span>${from?`<div class="muted">المتاح: ${qtxt(from(),id)}</div>`:""}</div><div class="step"><button data-m="${id}">−</button><input type="number" min="1" value="${q}" data-i="${id}"><button data-p="${id}">+</button></div><button class="chip" data-d="${id}">حذف</button></div>`}).join("")||`<div class="muted" style="padding:14px 0">لسه ما أضفتش أصناف</div>`}</div>`;
+    const lq=$("#lq");lq.value=state.q||"";
+    const sug=()=>{const q=lq.value;state.q=q;const ex=exactCode(q);const l=q?(ex?[ex]:S.prods.filter(p=>matchP(p,q)).slice(0,6)):[];
+      $("#sug").innerHTML=l.map(p=>`<button class="line" style="width:100%;background:#fff;border:0;border-bottom:1px solid var(--line);text-align:right" data-a="${p.id}">${p.image?`<img src="${IMG_BASE}${esc(p.image)}.webp" alt="">`:""}<div class="nm">${esc(p.name)} <span class="muted">${esc(p.size_label||"")}</span></div><span class="tag">${esc(p.code)}</span></button>`).join("");
+      $("#sug").querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>{add(b.dataset.a)})};
+    const add=id=>{state.lines.set(id,(state.lines.get(id)||0)+1);state.q="";draw()};
+    lq.oninput=sug;lq.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();const ex=exactCode(lq.value);const h=S.prods.filter(p=>matchP(p,lq.value));const p=ex||(h.length===1?h[0]:null);if(p)add(p.id)}};
+    if(state.q)sug();
+    host.querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>{state.lines.set(b.dataset.p,state.lines.get(b.dataset.p)+1);draw()});
+    host.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{const q=state.lines.get(b.dataset.m)-1;q<=0?state.lines.delete(b.dataset.m):state.lines.set(b.dataset.m,q);draw()});
+    host.querySelectorAll("[data-d]").forEach(b=>b.onclick=()=>{state.lines.delete(b.dataset.d);draw()});
+    host.querySelectorAll("input[data-i]").forEach(i=>i.onchange=()=>{const v=parseInt(i.value,10);v>0?state.lines.set(i.dataset.i,v):state.lines.delete(i.dataset.i);draw()});
+  };draw();
+}
+const issueState={lines:new Map(),q:"",from:"main",to:"",note:""};
+function vIssue(){
+  const mgr=S.me.role==="manager";
+  if(!mgr)issueState.from=S.me.location_id;
+  const fromOpts=S.locs;
+  $("#main").innerHTML=`<h2>إذن صرف</h2><div class="card"><div class="row" style="flex-wrap:wrap"><label class="sp">من${mgr?`<select id="from">${fromOpts.map(l=>`<option value="${l.id}" ${l.id===issueState.from?"selected":""}>${esc(l.name)}</option>`).join("")}</select>`:`<div><b>${esc(locName(issueState.from))}</b></div>`}</label>
+  <label class="sp">إلى<select id="to"><option value="">اختار الفرع</option>${S.locs.filter(l=>l.id!==issueState.from).map(l=>`<option value="${l.id}" ${l.id===issueState.to?"selected":""}>${esc(l.name)}</option>`).join("")}</select></label></div>
+  <div id="ed" style="margin-top:8px"></div><input type="text" id="nt" placeholder="ملاحظة (اختياري)" value="${esc(issueState.note)}" style="margin:10px 0"><button class="btn cta" id="go" style="width:100%">تأكيد الإذن</button></div>
+  <h2 style="margin-top:22px">آخر الأذونات</h2><div id="hist" class="table-wrap"></div>`;
+  if($("#from"))$("#from").onchange=e=>{issueState.from=e.target.value;if(issueState.to===issueState.from)issueState.to="";vIssue()};
+  $("#to").onchange=e=>issueState.to=e.target.value;
+  $("#nt").oninput=e=>issueState.note=e.target.value;
+  lineEditor($("#ed"),issueState,()=>issueState.from);
+  $("#go").onclick=async e=>{
+    if(!issueState.to){toast("اختار الفرع اللي هتصرف له",true);return}
+    if(!issueState.lines.size){toast("ضيف أصناف الأول",true);return}
+    e.target.disabled=true;
+    const items=[...issueState.lines].map(([product_id,qty])=>({product_id,qty}));
+    issueState.req=issueState.req||uid();
+    const {error}=await sb.rpc("app_issue",{p_from:issueState.from,p_to:issueState.to,p_items:items,p_note:issueState.note||null,p_request:issueState.req});
+    if(error){toast(error.message,true);e.target.disabled=false;return}
+    issueState.req=null;issueState.lines=new Map();issueState.note="";await refreshStock();toast("اتسجل الإذن: الرصيد نقص من "+locName(issueState.from)+" وزاد عند "+locName(issueState.to));issueState.to="";vIssue()};
+  loadTransfers();
+}
+async function loadTransfers(){
+  const {data,error}=await sb.from("transfers").select("id,from_location,to_location,note,created_at,transfer_items(qty,product_id)").order("created_at",{ascending:false}).limit(15);
+  if(error||!$("#hist"))return;
+  $("#hist").innerHTML=`<table><thead><tr><th>الوقت</th><th>من</th><th>إلى</th><th class="l">الأصناف</th></tr></thead><tbody>${data.map(t=>`<tr><td>${esc(new Date(t.created_at).toLocaleString("ar-EG",{dateStyle:"short",timeStyle:"short",timeZone:"Africa/Cairo"}))}</td><td>${esc(locName(t.from_location))}</td><td>${esc(locName(t.to_location))}</td><td class="l">${t.transfer_items.map(i=>`${esc(S.byId.get(i.product_id)?.name||"")} ${esc(S.byId.get(i.product_id)?.size_label||"")} × ${num(i.qty)}`).join("، ")}</td></tr>`).join("")||`<tr><td colspan="4" class="muted">لسه مفيش أذونات</td></tr>`}</tbody></table>`;
+}
+const recvState={lines:new Map(),q:"",loc:"main",note:""};
+function vRecv(){
+  const mgr=S.me.role==="manager";if(!mgr)recvState.loc=S.me.location_id;
+  $("#main").innerHTML=`<h2>استلام بضاعة</h2><div class="card"><label>المكان${mgr?`<select id="rl">${S.locs.map(l=>`<option value="${l.id}" ${l.id===recvState.loc?"selected":""}>${esc(l.name)}</option>`).join("")}</select>`:`<div><b>${esc(locName(recvState.loc))}</b></div>`}</label><div id="ed" style="margin-top:8px"></div><input type="text" id="nt" placeholder="ملاحظة، مثلا رقم الفاتورة" value="${esc(recvState.note)}" style="margin:10px 0"><button class="btn cta" id="go" style="width:100%">تأكيد الاستلام</button></div>`;
+  if($("#rl"))$("#rl").onchange=e=>recvState.loc=e.target.value;
+  $("#nt").oninput=e=>recvState.note=e.target.value;
+  lineEditor($("#ed"),recvState,null);
+  $("#go").onclick=async e=>{if(!recvState.lines.size){toast("ضيف أصناف الأول",true);return}e.target.disabled=true;
+    const items=[...recvState.lines].map(([product_id,qty])=>({product_id,qty}));
+    const {error}=await sb.rpc("app_receive",{p_location:recvState.loc,p_items:items,p_note:recvState.note||null});
+    if(error){toast(error.message,true);e.target.disabled=false;return}
+    recvState.lines=new Map();recvState.note="";await refreshStock();toast("اتضافت للمخزون");vRecv()};
+}
+/* ---------- products (manager) ---------- */
+function vProd(){
+  $("#main").innerHTML=`<div class="row"><h2 class="sp">الأصناف</h2><button class="btn ghost" id="imp">استيراد شيت</button></div><div class="search"><input type="search" id="q" placeholder="كود أو اسم" value="${esc(S.q)}"></div>
+  <div class="table-wrap" style="max-height:70vh"><table><thead><tr><th>الكود</th><th class="l">الاسم</th><th>الحجم</th><th>السعر</th></tr></thead><tbody id="tb"></tbody></table></div>`;
+  const draw=()=>{$("#tb").innerHTML=S.prods.filter(p=>matchP(p,S.q)).map(p=>`<tr><td><input type="text" value="${esc(p.code)}" data-f="code" data-id="${p.id}" style="width:80px;direction:ltr;text-align:center"></td><td class="l"><span class="pimg" style="display:inline-flex;width:36px;height:36px;vertical-align:middle;margin-inline-end:8px">${img(p)}</span><input type="text" value="${esc(p.name)}" data-f="name" data-id="${p.id}" style="width:min(320px,60vw);display:inline-block"></td><td>${esc(p.size_label||"")}</td><td><input type="number" value="${p.price??""}" placeholder="—" data-f="price" data-id="${p.id}" style="width:100px;text-align:center"></td></tr>`).join("");
+    document.querySelectorAll("#tb input").forEach(i=>i.onchange=async()=>{const p=S.byId.get(i.dataset.id);const row={code:p.code,name:p.name,price:p.price};
+      const f=i.dataset.f;row[f]=f==="price"?(i.value===""?null:Number(i.value)):i.value.trim();
+      const {error}=await sb.rpc("app_update_product",{p_id:p.id,p_price:row.price,p_name:row.name,p_code:row.code});
+      if(error){toast(error.message.includes("duplicate")?"الكود ده مستخدم":error.message,true);i.value=p[f]??"";return}
+      Object.assign(p,row);toast("اتحفظ")})};
+  $("#q").oninput=e=>{S.q=e.target.value;draw()};draw();
+  $("#imp").onclick=openImport;
+}
+function parseCSV(t){
+  const rows=[];let r=[],c="",q=false;t=t.replace(/^\uFEFF/,"");
+  const sep=(t.split("\n")[0].match(/\t/g)||[]).length?"\t":(t.split("\n")[0].includes(";")&&!t.split("\n")[0].includes(","))?";":",";
+  for(let i=0;i<t.length;i++){const ch=t[i];
+    if(q){if(ch==='"'){if(t[i+1]==='"'){c+='"';i++}else q=false}else c+=ch}
+    else if(ch==='"')q=true;else if(ch===sep){r.push(c);c=""}else if(ch==="\n"||ch==="\r"){if(ch==="\r"&&t[i+1]==="\n")i++;r.push(c);c="";if(r.some(x=>x.trim()))rows.push(r);r=[]}else c+=ch}
+  r.push(c);if(r.some(x=>x.trim()))rows.push(r);return rows;
+}
+function openImport(){
+  document.body.insertAdjacentHTML("beforeend",`<div class="sheet" id="sh"><div class="box"><h2>استيراد شيت المخزون</h2><div class="muted" style="margin-bottom:8px">الصق الشيت هنا أو اختار ملف CSV. الأعمدة: <b dir="ltr">code, name, size, price, category, qty, location</b>. العمود المطلوب بس <b>code</b>. الرصيد (qty) بيتسجل في المكان المكتوب في location (main, family, mohandessin, first, fifth, maadi)، ولو فاضي بيتسجل في المخزن الرئيسي.</div><input type="file" id="fl" accept=".csv,.txt,.tsv" style="margin-bottom:8px"><textarea id="ta" rows="8" dir="ltr" placeholder="code,name,price,qty&#10;001,سمنة بلدي,480,20"></textarea><div class="row" style="margin-top:10px"><button class="btn ghost" id="cc">إلغاء</button><button class="btn" id="ok">استيراد</button></div></div></div>`);
+  $("#cc").onclick=closeSheet;
+  $("#fl").onchange=async e=>{$("#ta").value=await e.target.files[0].text()};
+  $("#ok").onclick=async()=>{
+    const rows=parseCSV($("#ta").value);if(rows.length<2){toast("الشيت فاضي",true);return}
+    const h=rows[0].map(x=>norm(x).replace(/\s+/g,""));const ix=n=>h.findIndex(x=>n.includes(x));
+    const col={code:ix(["code","الكود","كود"]),name:ix(["name","الاسم","اسم","الصنف"]),size:ix(["size","الحجم","size_label"]),price:ix(["price","السعر","سعر"]),cat:ix(["category","القسم","التصنيف"]),qty:ix(["qty","الكمية","الرصيد","quantity"]),loc:ix(["location","المكان","الفرع"])};
+    if(col.code<0){toast("مفيش عمود code",true);return}
+    const get=(r,i)=>i<0?"":String(r[i]??"").trim();
+    const fix=s=>norm(s).replace(/[^0-9.]/g,"");
+    const prods=[],stock=[];
+    for(const r of rows.slice(1)){let code=fix(get(r,col.code)).replace(/\..*/,"");if(!code)continue;code=code.padStart(3,"0");
+      prods.push({code,name:get(r,col.name),size_label:get(r,col.size),category:get(r,col.cat),price:fix(get(r,col.price))});
+      const q=fix(get(r,col.qty));if(q!=="")stock.push({code,location_id:get(r,col.loc).toLowerCase()||"main",qty:parseInt(q,10)})}
+    const bad=stock.find(s=>!S.locs.some(l=>l.id===s.location_id));if(bad){toast("مكان غير معروف: "+bad.location_id,true);return}
+    $("#ok").disabled=true;
+    let {error}=await sb.rpc("app_import_products",{p_rows:prods});
+    if(!error&&stock.length)({error}=await sb.rpc("app_import_stock",{p_rows:stock}));
+    if(error){toast(error.message,true);$("#ok").disabled=false;return}
+    await loadData();closeSheet();toast("اتستورد "+num(prods.length)+" صنف");render()};
+}
+/* ---------- report ---------- */
+const repState={y:new Date().getFullYear(),m:new Date().getMonth()+1,loc:""};
+const MONTHS=["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
+async function vRep(){
+  const mgr=S.me.role==="manager";
+  $("#main").innerHTML=`<h2>تقرير الشهر</h2><div class="row" style="flex-wrap:wrap;margin-bottom:12px"><select id="rm" style="max-width:150px">${MONTHS.map((n,i)=>`<option value="${i+1}" ${i+1===repState.m?"selected":""}>${n}</option>`).join("")}</select><input type="number" id="ry" value="${repState.y}" style="max-width:110px">${mgr?`<select id="rl" style="max-width:220px"><option value="">كل الأماكن</option>${S.locs.map(l=>`<option value="${l.id}" ${l.id===repState.loc?"selected":""}>${esc(l.name)}</option>`).join("")}</select>`:""}</div><div id="rb" class="muted">جاري التحميل...</div>`;
+  const go=()=>{repState.m=+$("#rm").value;repState.y=+$("#ry").value;if($("#rl"))repState.loc=$("#rl").value;vRep()};
+  $("#rm").onchange=go;$("#ry").onchange=go;if($("#rl"))$("#rl").onchange=go;
+  const {data,error}=await sb.rpc("app_month_report",{p_year:repState.y,p_month:repState.m});
+  if(error){$("#rb").textContent=error.message;return}
+  const rows=data.filter(r=>!repState.loc||r.location_id===repState.loc);
+  const by=new Map();
+  for(const r of data){const o=by.get(r.location_id)||{sold:0,rev:0,bal:0};o.sold+=+r.sold_qty;o.rev+=+r.revenue;o.bal+=r.balance;by.set(r.location_id,o)}
+  const locs=S.locs.filter(l=>by.has(l.id)||mgr);
+  let html=`<div class="cards">${locs.map(l=>{const o=by.get(l.id)||{sold:0,rev:0,bal:0};return `<div class="card stat"><div class="muted">${esc(l.name)}</div><b>${money(o.rev)}</b><div class="muted">باع ${num(o.sold)} قطعة · رصيده ${num(o.bal)}</div></div>`}).join("")}</div>`;
+  const prodRows=repState.loc||!mgr?rows.filter(r=>!mgr||r.location_id===repState.loc):[];
+  if(mgr&&!repState.loc){const m=new Map();for(const r of rows){const o=m.get(r.product_id)||{s:0,v:0,b:0};o.s+=+r.sold_qty;o.v+=+r.revenue;o.b+=r.balance;m.set(r.product_id,o)}
+    html+=`<div class="table-wrap" style="max-height:60vh"><table><thead><tr><th class="l">الصنف</th><th>المباع (كل الأماكن)</th><th>الإيراد</th><th>الرصيد الكلي</th></tr></thead><tbody>${[...m].filter(([id])=>S.byId.has(id)).sort((a,b)=>b[1].v-a[1].v).map(([id,o])=>`<tr><td class="l">${esc(S.byId.get(id).name)} <span class="muted">${esc(S.byId.get(id).size_label||"")}</span></td><td>${num(o.s)}</td><td>${money(o.v)}</td><td>${num(o.b)}</td></tr>`).join("")}</tbody></table></div>`}
+  else html+=`<div class="table-wrap" style="max-height:60vh"><table><thead><tr><th class="l">الصنف</th><th>المباع</th><th>الإيراد</th><th>الرصيد الحالي</th></tr></thead><tbody>${prodRows.filter(r=>S.byId.has(r.product_id)).sort((a,b)=>b.revenue-a.revenue).map(r=>`<tr><td class="l">${esc(S.byId.get(r.product_id).name)} <span class="muted">${esc(S.byId.get(r.product_id).size_label||"")}</span></td><td>${num(r.sold_qty)}</td><td>${money(r.revenue)}</td><td>${num(r.balance)}</td></tr>`).join("")}</tbody></table></div>`;
+  $("#rb").outerHTML=html;
+}
+/* ---------- movements ---------- */
+const KIND={sale:["بيع","out"],issue_out:["صرف","out"],issue_in:["وارد من إذن","in"],receive:["استلام","in"],adjust:["جرد","" ],web_order:["طلب موقع","out"]};
+async function vLog(){
+  const mgr=S.me.role==="manager";
+  $("#main").innerHTML=`<div class="row"><h2 class="sp">الحركة</h2>${mgr?`<select id="ll" style="max-width:220px"><option value="">كل الأماكن</option>${S.locs.map(l=>`<option value="${l.id}" ${l.id===S.logLoc?"selected":""}>${esc(l.name)}</option>`).join("")}</select>`:""}</div><div id="lb" class="muted">جاري التحميل...</div>`;
+  if($("#ll"))$("#ll").onchange=e=>{S.logLoc=e.target.value;vLog()};
+  let q=sb.from("movements").select("*").order("created_at",{ascending:false}).limit(200);if(S.logLoc&&mgr)q=q.eq("location_id",S.logLoc);
+  const {data,error}=await q;if(error){$("#lb").textContent=error.message;return}
+  $("#lb").outerHTML=`<div class="table-wrap" style="max-height:72vh"><table><thead><tr><th>الوقت</th><th>المكان</th><th>النوع</th><th class="l">الصنف</th><th>الكمية</th></tr></thead><tbody>${data.map(m=>{const k=KIND[m.kind]||[m.kind,""];const p=S.byId.get(m.product_id);return `<tr><td>${esc(new Date(m.created_at).toLocaleString("ar-EG",{dateStyle:"short",timeStyle:"short",timeZone:"Africa/Cairo"}))}</td><td>${esc(locName(m.location_id))}</td><td><span class="tag ${k[1]}">${k[0]}</span></td><td class="l">${esc(p?.name||"")} <span class="muted">${esc(p?.size_label||"")}</span></td><td dir="ltr"><b>${m.qty>0?"+":""}${m.qty}</b></td></tr>`}).join("")||`<tr><td colspan="5" class="muted">لسه مفيش حركة</td></tr>`}</tbody></table></div>`;
+}
+sb.auth.onAuthStateChange(()=>{});
+boot();
+</script>
+</body>
+</html>
