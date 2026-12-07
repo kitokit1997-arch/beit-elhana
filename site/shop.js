@@ -59,6 +59,7 @@ try {
   }
 } catch {}
 let activeCategory = "all";
+let showAll = false;
 let toastTimeout;
 
 const matches = (terms, source) => terms.every(term => source.some(token =>
@@ -116,7 +117,10 @@ function renderCatalog() {
   const maxRaw = get("price-max").value.trim();
   const minPrice = minRaw === "" ? null : Number(minRaw);
   const maxPrice = maxRaw === "" ? null : Number(maxRaw);
-  const visible = products
+  const hasFilter = showAll || activeCategory !== "all" || terms.length || minRaw !== "" || maxRaw !== "";
+  const idle = get("catalog-idle");
+  if (idle) idle.hidden = !!hasFilter;
+  const visible = !hasFilter ? [] : products
     .filter(product => activeCategory === "all" || activeCategory === product.category)
     .map(product => ({product, options: matchingOptions(product, terms).filter(([, price]) =>
       (minPrice === null || price >= minPrice) && (maxPrice === null || price <= maxPrice))}))
@@ -140,14 +144,15 @@ function renderCatalog() {
     </article>`;
   }).join("");
   const visibleSkuCount = visible.reduce((count, {options}) => count + options.filter(option => option[3] !== null).length, 0);
-  get("catalog-count").textContent = activeCategory === "all" && !terms.length
+  get("catalog-count").textContent = !hasFilter ? "" : activeCategory === "all" && !terms.length
     ? `${number.format(catalogSize)} عبوة في ${number.format(categories.length)} أقسام، بالإضافة للباكدجات`
     : `${number.format(visible.length)} نتيجة${visibleSkuCount ? " · " + number.format(visibleSkuCount) + " عبوة" : ""}`;
-  get("no-results").hidden = !!visible.length;
+  get("no-results").hidden = !!visible.length || !hasFilter;
 }
 
 function selectCategory(id, scroll) {
   activeCategory = id;
+  if (id === "all" && (scroll || arguments[2])) showAll = true;
   get("catalog-category").value = id;
   if (scroll) {
     get("search").value = "";
@@ -399,10 +404,10 @@ window.addEventListener("hashchange", syncProductFromUrl);
 
 get("category-grid").innerHTML = categories.map(([id, label, image]) =>
   `<button type="button" class="category" data-category="${id}"><div class="cat-circle">${(image ? photo(image) : `<div class="category-placeholder" aria-hidden="true"></div>`)}</div><span>${label}</span></button>`).join("");
-get("filters").innerHTML = [["all","الكل"], ...categories].map(([id,label]) =>
-  `<button type="button" data-filter="${id}" aria-pressed="${id === "all"}">${label}</button>`).join("");
+get("filters").innerHTML = [["all","كل المنتجات"], ...categories].map(([id,label]) =>
+  `<button type="button" data-filter="${id}" aria-pressed="false">${label}</button>`).join("");
 get("catalog-category").replaceChildren(...[["all", "كل الأقسام"], ...categories].map(([id, label]) => new Option(label, id)));
-get("catalog-category").addEventListener("change", event => selectCategory(event.target.value, false));
+get("catalog-category").addEventListener("change", event => selectCategory(event.target.value, false, true));
 for (const [id, [label]] of Object.entries(zones)) get("shipping-zone").add(new Option(label,id));
 
 document.addEventListener("click", event => {
@@ -417,7 +422,7 @@ document.addEventListener("click", event => {
   const data = event.target.closest("button")?.dataset;
   if (!data) return;
   if (data.category) selectCategory(data.category, true);
-  if (data.filter) selectCategory(data.filter, false);
+  if (data.filter) selectCategory(data.filter, false, true);
   if (data.close) get(data.close).close();
   if (data.quantity) {
     changeQuantity(data.quantity, Number(data.change));
@@ -443,6 +448,7 @@ get("clear-filters").addEventListener("click", () => {
   get("price-min").value = "";
   get("price-max").value = "";
   get("catalog-sort").value = "";
+  showAll = false;
   selectCategory("all", false);
 });
 get("cart-update").hidden = !reviewedOldCart;

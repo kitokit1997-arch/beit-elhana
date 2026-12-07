@@ -797,3 +797,16 @@ body:has(#main-nav.open) .wa-float{display:none!important}
 }
 .card-add{white-space:nowrap}
 @media(max-width:590px){.product-action .card-add,.product-action .secondary{width:100%;text-align:center;justify-content:center;padding-inline:6px;font-size:.82rem}}
+
+/* ===== عروض المتجر والـ views ===== */
+body[data-view=home] .v-shop,body[data-view=shop] .v-home{display:none!important}
+.offers-msgs{text-align:center}
+.offer-msgs{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:10px;text-align:start}
+.offer-msgs li{background:var(--c-surface,#FFFDF8);border:1.5px solid var(--c-line,#E4DECF);border-radius:16px;padding:12px 14px;display:grid;gap:2px}
+.offer-msgs b{color:var(--c-olive,#2E5A3A)}
+.offer-msgs a{color:var(--c-olive,#2E5A3A);font-weight:700;text-decoration:underline;text-underline-offset:3px;min-height:24px}
+.catalog-idle{text-align:center;padding:26px 14px;color:#5E6B5F;background:var(--c-cream-deep,#F3ECDC);border-radius:16px;margin:0}
+.filters{overflow-x:auto;flex-wrap:nowrap;padding-bottom:6px}
+.filters button{flex:none;min-height:44px;padding-inline:16px;white-space:nowrap}
+@media (min-width:768px){.offer-msgs{grid-template-columns:repeat(3,1fr)}.filters{flex-wrap:wrap}}
+#offers{scroll-margin-top:80px}
