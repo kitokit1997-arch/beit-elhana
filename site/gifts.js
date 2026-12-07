@@ -28,6 +28,7 @@ window.giftBarUpdate = subtotal => {
     document.dispatchEvent(new CustomEvent("bh:gift", {detail: {gift, subtotal, final: !upcoming}}));
   }
   last = subtotal;
+  document.dispatchEvent(new CustomEvent("bh:cart", {detail: {subtotal}}));
 };
 bar.addEventListener("click", () => openCart());
 window.giftBarUpdate(currentLines().reduce((sum, line) => sum + line.price * line.quantity, 0));

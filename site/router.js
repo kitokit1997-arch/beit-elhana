@@ -1,6 +1,6 @@
 /* راوتر بسيط: الرئيسية (#home) والعروض/المتجر (#offers وكل روابط المتجر). باقي الأقسام بتظهر في الاتنين. */
 (() => {
-const SHOP_IDS = new Set(["offers","shop","honey-offers","swap-meter","swap","budget","why-swap","featured","categories"]);
+const SHOP_IDS = new Set(["offers","shop","honey-offers","swap-meter","swap","budget","why-swap","featured","categories","gift-picker"]);
 let view = null;
 const reduce = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const isProduct = h => h.startsWith("#product=") || h.startsWith("#sku=");

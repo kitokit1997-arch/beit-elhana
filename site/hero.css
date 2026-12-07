@@ -45,7 +45,7 @@
 .hero-dots button::before{content:"";width:8px;height:8px;border-radius:99px;background:#CFC8B6;transition:width 240ms,background 240ms}
 .hero-dots button[aria-current="true"]::before{width:20px;background:var(--c-olive)}
 .hero-pause{min-height:44px;padding-inline:12px;background:none;border:0;color:#6B6558;font:inherit;cursor:pointer}
-.hero-cta{margin-top:2px;display:flex;justify-content:center}
+.hero-cta{margin-top:2px;display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:4px 14px}
 .hero-cta .cta-honey{min-height:48px;padding-inline:28px}
 @keyframes hero-sway{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg)}}
 @keyframes hero-rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}

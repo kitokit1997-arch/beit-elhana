@@ -371,6 +371,7 @@ function renderCart() {
     "أهلًا، عايز أطلب من متجر بيت الهنا.",
     ...lines.map(line => `• ${number.format(line.quantity)} × ${line.name} (${line.label}${line.sku === null ? "" : " · كود " + number.format(line.sku)}) — ${money(line.price * line.quantity)}`),
     ...(gift ? [`🎁 هدية الباقة: ${gift.title} (${gift.note})`] : []),
+    ...(window.quizWinLine?.() ? [window.quizWinLine()] : []),
     "المنتجات: " + money(subtotal),
     "المنطقة: " + (zone?.[0] ?? "تتحدد عند التأكيد"),
     "الشحن: " + (shipping === null ? "يتأكد مع فريق بيت الهنا" : money(shipping) + " تقديريًا"),

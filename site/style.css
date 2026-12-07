@@ -810,3 +810,5 @@ body[data-view=home] .v-shop,body[data-view=shop] .v-home{display:none!important
 .filters button{flex:none;min-height:44px;padding-inline:16px;white-space:nowrap}
 @media (min-width:768px){.offer-msgs{grid-template-columns:repeat(3,1fr)}.filters{flex-wrap:wrap}}
 #offers{scroll-margin-top:80px}
+.offer-msgs a{display:inline-flex;align-items:center;min-height:44px}
+.offers-strip a{display:inline-flex;align-items:center;min-height:44px}
