@@ -377,3 +377,5 @@ updateSwapCounter();
 setupReveal();
 setupCounters();
 renderCart();
+// لو الصفحة اتفتحت على منتج، نعيد رسمه عشان يظهر جزء "بدّل بدل ما"
+if (get("product-dialog")?.open) syncProductFromUrl();
