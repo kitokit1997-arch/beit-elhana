@@ -219,11 +219,11 @@ function showProduct(product, selectedOption) {
     <div class="pp-price"><strong id="variant-price"></strong><s id="variant-old" hidden></s><span class="pp-save" id="variant-save" hidden></span></div>
     <div class="pp-unit" id="variant-unit"></div>
     ${product.content ? `<p class="product-intro">${product.content.intro}</p>` : (product.description ? `<p>${product.description}</p>` : "")}
-    ${window.swapNoteFor ? window.swapNoteFor(product.id, selectedOption) : ""}
     <div class="pp-sizes-label" id="sizes-label">${product.options.length > 1 ? "اختار حجم العبوة" : "العبوة"}</div>
     <div class="pp-sizes" role="radiogroup" aria-labelledby="sizes-label">${product.options.map(option => `<button type="button" class="pp-size" role="radio" aria-checked="false" data-sku="${skuFor(product, option)}"><span>${option[0]}</span><b>${money(option[1])}</b></button>`).join("")}</div>
     <div class="detail-actions"><button type="button" class="primary" id="add-product">أضف للسلة</button>
       <a class="pp-wa" href="${whatsappLink("عايز أسأل عن " + product.name)}" target="_blank" rel="noopener">اسأل على واتساب</a></div>
+    <div id="swap-slot" class="swap-slot"></div>
     <ul class="pp-trust">
       <li><b>الشحن</b><span>تعريفة حسب المنطقة، والفريق بيأكد المدة والتكلفة على واتساب قبل التأكيد.</span></li>
       <li><b>الضمان</b><span>لو المنتج وصل تالف أو مختلف عن الطلب، ابعت بيانات الطلب وصورة المنتج على واتساب والفريق يراجع الحالة ويبلغك بالخطوة المناسبة.</span></li>
@@ -252,6 +252,8 @@ function showProduct(product, selectedOption) {
   const updateVariant = () => {
     const option = variants.get(selectedSku).option;
     const [label, price, , sku, variantPhoto] = option;
+    const slot = get("swap-slot");
+    if (slot && window.swapNoteFor) { slot.innerHTML = window.swapNoteFor(product.id, option); slot.classList.remove("swap-in"); void slot.offsetWidth; slot.classList.add("swap-in"); }
     sizeButtons.forEach(button => {
       const on = button.dataset.sku === selectedSku;
       button.setAttribute("aria-checked", String(on));

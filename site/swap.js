@@ -27,10 +27,14 @@ for (const swap of swaps) {
 
 // الهدايا: عبوات موجودة في الكتالوج، والعدد بيتكتب في رسالة الطلب
 const gifts = [
-  {id: "olive", sku: "sku-2",  qty: 1, title: "زيت زيتون صغير", note: "زجاجة ٢٥٠ مل"},
-  {id: "honey", sku: "sku-29", qty: 1, title: "عسل صغير", note: "عسل البردقوش ٣٠٠ جم"},
-  {id: "tea",   sku: "sku-68", qty: 2, title: "علبتين شاي الأنوثة", note: "عبوتين شاي أعشاب"},
+  {id: "tea",   min: 500,  sku: "sku-68", qty: 1, title: "شاي الأنوثة",       note: "علبة شاي أعشاب هدية"},
+  {id: "honey", min: 1000, sku: "sku-29", qty: 1, title: "عسل صغير",          note: "عسل البردقوش ٣٠٠ جم"},
+  {id: "olive", min: 2000, sku: "sku-2",  qty: 1, title: "زيت زيتون صغير",    note: "زجاجة ٢٥٠ مل"},
 ].filter(gift => variants.has(gift.sku));
+const FIRST_GIFT = Math.min(...gifts.map(gift => gift.min));
+const unlockedGifts = subtotal => gifts.filter(gift => subtotal >= gift.min);
+const nextGift = subtotal => gifts.find(gift => subtotal < gift.min) ?? null;
+window.giftTiers = {gifts, unlocked: unlockedGifts, next: nextGift};
 
 // مراحل الوش: الحد الأدنى لكل مرحلة
 const moods = [
@@ -58,11 +62,10 @@ function saveGift(id) {
   try { id ? localStorage.setItem(giftKey, id) : localStorage.removeItem(giftKey); } catch {}
 }
 function giftLine(subtotal) {
-  const gift = gifts.find(item => item.id === loadGift());
-  if (!gift || subtotal < GIFT_MIN) return null;
-  return gift;
+  const open = unlockedGifts(subtotal);
+  if (!open.length) return null;
+  return open.find(item => item.id === loadGift()) ?? open[open.length - 1];
 }
-// تستخدمها shop.js في رسالة الواتساب والسلة
 window.swapGiftFor = giftLine;
 window.GIFT_MIN = GIFT_MIN;
 
@@ -152,7 +155,8 @@ let lastBasketTotal = 0;
 const cartSubtotal = () => currentLines().reduce((sum, line) => sum + line.price * line.quantity, 0);
 function syncGiftPicker() {
   const picker = get("gift-picker");
-  if (picker) picker.hidden = lastBasketTotal < GIFT_MIN && cartSubtotal() < GIFT_MIN;
+  const level = Math.max(lastBasketTotal, cartSubtotal());
+  if (picker) { picker.hidden = level < FIRST_GIFT; if (!picker.hidden) renderGiftPicker(level); }
 }
 function updateFace(value) {
   const t = Math.min(value / GIFT_MIN, 1);
@@ -194,13 +198,18 @@ function renderBasket(value) {
 }
 
 let giftToast;
-function renderGiftPicker() {
-  const chosen = loadGift();
-  get("gift-options").innerHTML = gifts.map(gift => `
-    <label class="gift-option">
-      <input type="radio" name="gift" value="${gift.id}" ${gift.id === chosen ? "checked" : ""}>
-      <span class="gift-card">${photo(imageOf(gift.sku), "gift-photo")}<b>${gift.title}</b><small>${gift.note}</small><em>قيمتها ${money(priceOf(gift.sku) * gift.qty)}</em></span>
-    </label>`).join("");
+function renderGiftPicker(level = Math.max(lastBasketTotal, cartSubtotal())) {
+  const chosen = giftLine(level)?.id;
+  const box = get("gift-options");
+  box.innerHTML = gifts.map(gift => {
+    const locked = level < gift.min;
+    return `<label class="gift-option${locked ? " locked" : ""}">
+      <input type="radio" name="gift" value="${gift.id}" ${gift.id === chosen ? "checked" : ""} ${locked ? "disabled" : ""}>
+      <span class="gift-card">${photo(imageOf(gift.sku), "gift-photo")}<b>${gift.title}</b><small>${locked ? "تتفتح من " + money(gift.min) : gift.note}</small><em>قيمتها ${money(priceOf(gift.sku) * gift.qty)}</em></span>
+    </label>`;
+  }).join("");
+}
+function setupGiftPicker() {
   get("gift-options").addEventListener("change", event => {
     if (event.target.name !== "gift") return;
     saveGift(event.target.value);
@@ -238,7 +247,7 @@ function setupMeter() {
     const picks = JSON.parse(get("basket-add").dataset.picks || "[]");
     const keys = picks.flatMap(([sku, qty]) => Array(qty).fill(sku));
     if (!keys.length || !addCartSelection(keys)) return;
-    toast("الباقة اتضافت للسلة " + (sumPicks(picks) >= GIFT_MIN && loadGift() ? "ومعاها هديتك 🎁" : ""));
+    toast("الباقة اتضافت للسلة " + (giftLine(sumPicks(picks)) ? "ومعاها هديتك 🎁" : ""));
     updateSwapCounter();
     openCart();
   });
@@ -344,24 +353,25 @@ function setupCounters() {
 // تستدعيها shop.js جوه صفحة المنتج
 window.swapNoteFor = (productId, option) => {
   const list = swapsByProduct.get(productId);
-  if (!list) return "";
   const optionSku = option && option[3] !== null ? "sku-" + option[3] : null;
-  const swap = list.find(item => item.sku === optionSku) ?? list[0];
-  const pairs = swap.pair.filter(sku => variants.has(sku)).map(sku => `
-    <button type="button" class="pair-chip" data-pair-add="${sku}">${photo(imageOf(sku), "pair-photo")}<span><b>${nameOf(sku)}</b><small>${money(priceOf(sku))}</small></span><i aria-hidden="true">+</i></button>`).join("");
-  return `<div class="swap-note"><span class="swap-icon" aria-hidden="true">${swap.icon}</span><p><b>بدّل بدل ما:</b> استخدمه بدل ${swap.from}. ${swap.why}</p></div>
-    ${pairs ? `<div class="pair-block"><h4>بيتاكل حلو مع</h4><div class="pair-list">${pairs}</div></div>` : ""}`;
+  const swap = list ? (list.find(item => item.sku === optionSku) ?? list[0]) : null;
+  const picks = window.complementsFor ? window.complementsFor(productId, option, swap ? swap.pair : []) : [];
+  const chips = picks.map(sku => `
+    <button type="button" class="pair-chip" data-pair-add="${sku}">${photo(imageOf(sku), "pair-photo")}<span><b>${nameOf(sku)}</b><small>${sizeOf(sku)} · ${money(priceOf(sku))}</small></span><i aria-hidden="true">+</i></button>`).join("");
+  return `${swap ? `<div class="swap-note"><span class="swap-icon" aria-hidden="true">${swap.icon}</span><p><b>بدّل بدل ما:</b> استخدمه بدل ${swap.from}. ${swap.why}</p></div>` : ""}
+    ${chips ? `<div class="pair-block"><h4>كمّل بيهم</h4><div class="pair-list">${chips}</div></div>` : ""}`;
 };
 
 // اقتراحات في السلة توصّل العميل للهدية
 window.cartUpsell = (lines, subtotal) => {
   queueMicrotask(syncGiftPicker);
+  window.giftBarUpdate?.(subtotal);
   const inCart = new Set(lines.map(line => line.key));
-  const remaining = GIFT_MIN - subtotal;
-  const progress = Math.min(subtotal / GIFT_MIN, 1);
-  const meter = `<div class="gift-progress" style="--p:${progress.toFixed(3)}">
-    <div class="gift-progress-bar"><i></i></div>
-    <p>${remaining > 0 ? `باقي <b>${money(remaining)}</b> وتكسب هدية من بيت الهنا 🎁` : (giftLine(subtotal) ? `هديتك: <b>${gifts.find(gift => gift.id === loadGift()).title}</b> 🎁 <a href="#gift-picker" data-goto-gift>غيّرها</a>` : `مبروك! كسبت هدية 🎁 <a href="#gift-picker" data-goto-gift>اختارها</a>`)}</p>
+  const upcoming = nextGift(subtotal);
+  const remaining = upcoming ? upcoming.min - subtotal : 0;
+  const got = giftLine(subtotal);
+  const meter = `<div class="gift-progress">
+    <p>${upcoming ? `باقي <b>${money(remaining)}</b> وتكسب <b>${upcoming.title}</b> هدية 🎁` : `إنت كسبت معانا! 🎉`}${got ? ` · هديتك: <b>${got.title}</b> <a href="#gift-picker" data-goto-gift>غيّرها</a>` : ""}</p>
   </div>`;
   if (!lines.length) return "";
   const ideas = swaps.filter(swap => !inCart.has(swap.sku))
@@ -404,6 +414,7 @@ function hideFloatOverMeter() {
 }
 
 renderSwaps();
+setupGiftPicker();
 setupMeter();
 hideFloatOverMeter();
 updateSwapCounter();

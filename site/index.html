@@ -28,13 +28,16 @@
 <link rel="stylesheet" href="style.css?v=21">
 <link rel="stylesheet" href="swap.css?v=21">
 <link rel="stylesheet" href="hero.css?v=1">
+<link rel="stylesheet" href="gifts.css?v=1">
 <script src="catalog.js?v=fresh-20" defer></script>
 <script src="product-images.js?v=white-catalog-19" defer></script>
 <script src="product-content.js" defer></script>
 <script src="shop.js?v=fresh-20" defer></script>
 <script src="budget.js" defer></script>
-<script src="swap.js?v=21" defer></script>
+<script src="complement.js?v=1" defer></script>
+<script src="swap.js?v=22" defer></script>
 <script src="hero.js?v=1" defer></script>
+<script src="gifts.js?v=1" defer></script>
 <script src="router.js?v=1" defer></script>
 </head>
 <body>
@@ -60,6 +63,10 @@
     <a class="brand" href="#home" aria-label="بيت الهنا، الرئيسية"><img class="brand-logo" src="assets/brand.webp" alt="" width="53" height="53"><span>بيت الهنا<small>BAYT EL HANA</small></span></a>
     <button id="open-cart" class="cart-trigger" type="button" aria-label="السلة"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2.500l2.200 10h9.800l2-7.500H6.600M9.500 19.500a1.200 1.200 0 1 0 .01 0M16.500 19.500a1.200 1.200 0 1 0 .01 0"/></svg><span id="cart-count">٠</span></button>
   </div>
+  <button type="button" class="gift-bar" id="gift-bar" aria-label="تقدّم الهدايا، افتح السلة">
+    <span class="gb-text" id="gb-text" aria-live="polite"></span>
+    <span class="gb-track"><i class="gb-fill" id="gb-fill"></i><b class="gb-mark" data-min="500" style="--at:25%"><em>٥٠٠</em></b><b class="gb-mark" data-min="1000" style="--at:50%"><em>١٠٠٠</em></b><b class="gb-mark" data-min="2000" style="--at:100%"><em>٢٠٠٠</em></b></span>
+  </button>
 </header>
 <div class="searchbar wrap" role="search"><label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="M15 15l6 6"/></svg><input type="search" id="search" placeholder="دوّر على منتج، عسل، زيت، مكسرات" aria-label="البحث عن منتج" autocomplete="off"></label><div id="search-sugg" role="listbox" aria-label="اقتراحات البحث" hidden></div></div>
 <main class="wrap">
