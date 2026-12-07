@@ -214,7 +214,7 @@ function showProduct(product, selectedOption) {
     <div class="pp-price"><strong id="variant-price"></strong><s id="variant-old" hidden></s><span class="pp-save" id="variant-save" hidden></span></div>
     <div class="pp-unit" id="variant-unit"></div>
     ${product.content ? `<p class="product-intro">${product.content.intro}</p>` : (product.description ? `<p>${product.description}</p>` : "")}
-    ${window.swapNoteFor ? window.swapNoteFor(product.id) : ""}
+    ${window.swapNoteFor ? window.swapNoteFor(product.id, selectedOption) : ""}
     <div class="pp-sizes-label" id="sizes-label">${product.options.length > 1 ? "اختار حجم العبوة" : "العبوة"}</div>
     <div class="pp-sizes" role="radiogroup" aria-labelledby="sizes-label">${product.options.map(option => `<button type="button" class="pp-size" role="radio" aria-checked="false" data-sku="${skuFor(product, option)}"><span>${option[0]}</span><b>${money(option[1])}</b></button>`).join("")}</div>
     <div class="detail-actions"><button type="button" class="primary" id="add-product">أضف للسلة</button>

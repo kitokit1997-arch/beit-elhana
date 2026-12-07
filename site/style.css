@@ -532,7 +532,7 @@ nav a:hover{background:var(--pale)}
 .product-copy .card-description{color:#7b846f}
 .product-action .secondary,.offer-copy .primary{background:#fff;border:1.5px solid var(--green);color:var(--green);font-weight:800}
 .offer-copy .primary{background:var(--green);color:#fff}
-.offer-price span{background:var(--cream);color:#8a6a10}
+.offer-price span{background:var(--cream);color:var(--c-honey-text)}
 .filters button[aria-pressed=true]{background:var(--green);border-color:var(--green)}
 .search{background:var(--pale);border-color:transparent}
 .catalog-filter-panel,.help,.shipping{background:#fff;border-color:var(--line)}
@@ -540,7 +540,7 @@ nav a:hover{background:var(--pale)}
 .price-filter,.catalog-toolbar select,.price-filter input,select{background:#fff;border-color:#ddd5bd;color:var(--ink)}
 .price-filter button{background:var(--cream);border-color:#e6d9ae;color:var(--dark)}
 #budget{background:var(--cream);border:1px solid #efe2b8}
-#budget .eyebrow,.budget .eyebrow{color:#8a6a10}
+#budget .eyebrow,.budget .eyebrow{color:var(--c-honey-text)}
 #budget p{color:#5d6a55}
 .budget-workspace .budget-choices label{background:#fff;border-color:#e6dfc9}
 .budget-workspace .budget-choices label:has(input:checked){background:var(--cream);color:var(--dark);border-color:var(--gold)}
@@ -616,7 +616,7 @@ nav a:hover{background:var(--cream);text-decoration:none}
 .locations-intro{color:#5d6a55;margin:-6px 0 16px}
 .branch-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
 .branch{display:flex;flex-direction:column;gap:6px;background:#fff;border:1px solid var(--line);border-radius:20px;padding:18px}
-.branch-area{color:#8a6a10;font-weight:700;font-size:.82rem}
+.branch-area{color:var(--c-honey-text);font-weight:700;font-size:.82rem}
 .branch h3{color:var(--dark);font-size:1.15rem;font-weight:800}
 .branch-addr{color:#5d6a55;font-size:.9rem;line-height:1.8}
 .branch-hours{margin-top:auto;padding-top:6px;font-size:.88rem;font-weight:700;color:var(--dark)}

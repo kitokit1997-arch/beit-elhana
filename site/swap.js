@@ -7,19 +7,23 @@ const giftKey = "bayt-elhana-gift-v1";
 
 // المنتجات العشرة: sku = مفتاح العبوة في الكتالوج
 const swaps = [
-  {sku: "sku-3",  from: "المارجرين والسمنة النباتية", icon: "🧈", why: "رشّة على الفطار والسلطة بطعم أغنى، ومكوّن واحد بس.", pair: ["sku-23", "sku-65"]},
-  {sku: "sku-4",  from: "زيت عباد الشمس والذرة المكرر", icon: "🌻", why: "للطبخة اليومية: زيت زيتون بدل الزيوت المكررة.", pair: ["sku-66", "sku-23"]},
-  {sku: "sku-20", from: "النوتيلا وسبريدات الشوكولاتة", icon: "🍫", why: "نفس متعة الشوكولاتة على العيش، باختيار أبسط.", pair: ["sku-65", "sku-39"]},
-  {sku: "sku-31", from: "المربى والسكر على الفطار", icon: "🍓", why: "حلاوة طبيعية للفطار والزبادي والشوفان.", pair: ["sku-65", "sku-48"]},
-  {sku: "sku-39", from: "الشوكولاتة والبارات", icon: "🍬", why: "سناك حلو تشيله في شنطتك أو اللانش بوكس.", pair: ["sku-48", "sku-23"]},
-  {sku: "sku-48", from: "الشيبسي والمقرمشات", icon: "🥔", why: "مقرمش ومشبّع، للفرجة والمذاكرة والضيوف.", pair: ["sku-39", "sku-31"]},
-  {sku: "sku-65", from: "الكورن فليكس السكري", icon: "🥣", why: "فطار دافي في ٥ دقايق، تحليه بالعسل أو التمر.", pair: ["sku-31", "sku-39"]},
-  {sku: "sku-66", from: "البقسماط الجاهز", icon: "🍞", why: "لتغطية الفراخ والكفتة وللعجين في البيت.", pair: ["sku-4", "sku-65"]},
-  {sku: "sku-23", from: "المايونيز والصوصات الجاهزة", icon: "🥫", why: "صوص طحينة في دقيقة: طحينة ولمون وميّة.", pair: ["sku-3", "sku-66"]},
-  {sku: "sku-76", from: "السكر الأبيض", icon: "🧂", why: "حلّي الشاي والقهوة والحلويات من غير سكر أبيض.", pair: ["sku-65", "sku-20"]},
+  {sku: "sku-3", short: "المارجرين",  from: "المارجرين والسمنة النباتية", icon: "🧈", why: "رشّة على الفطار والسلطة بطعم أغنى، ومكوّن واحد بس.", pair: ["sku-23", "sku-65"]},
+  {sku: "sku-4", short: "الزيت المكرر",  from: "زيت عباد الشمس والذرة المكرر", icon: "🌻", why: "للطبخة اليومية: زيت زيتون بدل الزيوت المكررة.", pair: ["sku-66", "sku-23"]},
+  {sku: "sku-20", short: "النوتيلا", from: "النوتيلا وسبريدات الشوكولاتة", icon: "🍫", why: "نفس متعة الشوكولاتة على العيش، باختيار أبسط.", pair: ["sku-65", "sku-39"]},
+  {sku: "sku-31", short: "المربى", from: "المربى والسكر على الفطار", icon: "🍓", why: "حلاوة طبيعية للفطار والزبادي والشوفان.", pair: ["sku-65", "sku-48"]},
+  {sku: "sku-39", short: "الشوكولاتة", from: "الشوكولاتة والبارات", icon: "🍬", why: "سناك حلو تشيله في شنطتك أو اللانش بوكس.", pair: ["sku-48", "sku-23"]},
+  {sku: "sku-48", short: "الشيبسي", from: "الشيبسي والمقرمشات", icon: "🥔", why: "مقرمش ومشبّع، للفرجة والمذاكرة والضيوف.", pair: ["sku-39", "sku-31"]},
+  {sku: "sku-65", short: "الكورن فليكس", from: "الكورن فليكس السكري", icon: "🥣", why: "فطار دافي في ٥ دقايق، تحليه بالعسل أو التمر.", pair: ["sku-31", "sku-39"]},
+  {sku: "sku-66", short: "البقسماط", from: "البقسماط الجاهز", icon: "🍞", why: "لتغطية الفراخ والكفتة وللعجين في البيت.", pair: ["sku-4", "sku-65"]},
+  {sku: "sku-23", short: "المايونيز", from: "المايونيز والصوصات الجاهزة", icon: "🥫", why: "صوص طحينة في دقيقة: طحينة ولمون وميّة.", pair: ["sku-3", "sku-66"]},
+  {sku: "sku-76", short: "السكر الأبيض", from: "السكر الأبيض", icon: "🧂", why: "حلّي الشاي والقهوة والحلويات من غير سكر أبيض.", pair: ["sku-65", "sku-20"]},
 ].filter(swap => variants.has(swap.sku));
 const swapBySku = new Map(swaps.map(swap => [swap.sku, swap]));
-const swapByProduct = new Map(swaps.map(swap => [variants.get(swap.sku).product.id, swap]));
+const swapsByProduct = new Map();
+for (const swap of swaps) {
+  const id = variants.get(swap.sku).product.id;
+  swapsByProduct.set(id, [...(swapsByProduct.get(id) ?? []), swap]);
+}
 
 // الهدايا: عبوات موجودة في الكتالوج، والعدد بيتكتب في رسالة الطلب
 const gifts = [
@@ -71,7 +75,7 @@ function swapCard(swap, index) {
     <div class="swap-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 12H5m6-6-6 6 6 6"/></svg></div>
     <a class="swap-to" data-product="${product.id}" href="#sku=${variants.get(sku).option[3] ?? ""}">
       ${photo(imageOf(sku), "swap-photo")}
-      <span class="swap-name"><small>خد</small><strong>${product.name}</strong><em>${sizeOf(sku)}</em></span>
+      <span class="swap-name"><strong>${product.name}</strong><em>${sizeOf(sku)}</em></span>
     </a>
     <p class="swap-why">${swap.why}</p>
     <div class="swap-foot"><strong>${money(priceOf(sku))}</strong><button type="button" class="swap-add" data-swap-add="${sku}">بدّل دلوقتي <span aria-hidden="true">↺</span></button></div>
@@ -144,6 +148,12 @@ function faceSVG() {
 }
 
 let lastMood = null;
+let lastBasketTotal = 0;
+const cartSubtotal = () => currentLines().reduce((sum, line) => sum + line.price * line.quantity, 0);
+function syncGiftPicker() {
+  const picker = get("gift-picker");
+  if (picker) picker.hidden = lastBasketTotal < GIFT_MIN && cartSubtotal() < GIFT_MIN;
+}
 function updateFace(value) {
   const t = Math.min(value / GIFT_MIN, 1);
   const mouth = document.querySelector("#swap-meter .face-mouth");
@@ -170,7 +180,7 @@ function updateFace(value) {
 
 function renderBasket(value) {
   const {picks, total} = suggestBasket(value);
-  const lines = [...picks].map(([sku, qty]) => `<li><span>${swapBySku.get(sku).icon}</span><b>${nameOf(sku)}</b><small>${sizeOf(sku)}${qty > 1 ? " × " + number.format(qty) : ""}</small><em>${money(priceOf(sku) * qty)}</em></li>`).join("");
+  const lines = [...picks].map(([sku, qty]) => `<li>${photo(imageOf(sku), "basket-photo")}<b>${nameOf(sku)}</b><small>${sizeOf(sku)}${qty > 1 ? " × " + number.format(qty) : ""}</small><em>${money(priceOf(sku) * qty)}</em></li>`).join("");
   get("basket-lines").innerHTML = lines || `<li class="empty">حرّك السهم وشوف الباقة بتتكوّن قدامك</li>`;
   get("basket-total").textContent = money(total);
   const remaining = Math.max(GIFT_MIN - total, 0);
@@ -179,9 +189,11 @@ function renderBasket(value) {
     : (total ? `باقي <b>${money(remaining)}</b> وتكسب هدية` : "");
   get("basket-add").disabled = !picks.size;
   get("basket-add").dataset.picks = JSON.stringify([...picks]);
-  get("gift-picker").hidden = total < GIFT_MIN;
+  lastBasketTotal = total;
+  syncGiftPicker();
 }
 
+let giftToast;
 function renderGiftPicker() {
   const chosen = loadGift();
   get("gift-options").innerHTML = gifts.map(gift => `
@@ -192,7 +204,8 @@ function renderGiftPicker() {
   get("gift-options").addEventListener("change", event => {
     if (event.target.name !== "gift") return;
     saveGift(event.target.value);
-    toast("اخترت هديتك: " + gifts.find(gift => gift.id === event.target.value).title);
+    clearTimeout(giftToast);
+    giftToast = setTimeout(() => toast("اخترت هديتك: " + gifts.find(gift => gift.id === loadGift()).title), 700);
     renderCart();
   });
 }
@@ -329,9 +342,11 @@ function setupCounters() {
 
 /* ---------- ٥) بيع متقاطع: بدّل في صفحة المنتج + كمّلها في السلة ---------- */
 // تستدعيها shop.js جوه صفحة المنتج
-window.swapNoteFor = productId => {
-  const swap = swapByProduct.get(productId);
-  if (!swap) return "";
+window.swapNoteFor = (productId, option) => {
+  const list = swapsByProduct.get(productId);
+  if (!list) return "";
+  const optionSku = option && option[3] !== null ? "sku-" + option[3] : null;
+  const swap = list.find(item => item.sku === optionSku) ?? list[0];
   const pairs = swap.pair.filter(sku => variants.has(sku)).map(sku => `
     <button type="button" class="pair-chip" data-pair-add="${sku}">${photo(imageOf(sku), "pair-photo")}<span><b>${nameOf(sku)}</b><small>${money(priceOf(sku))}</small></span><i aria-hidden="true">+</i></button>`).join("");
   return `<div class="swap-note"><span class="swap-icon" aria-hidden="true">${swap.icon}</span><p><b>بدّل بدل ما:</b> استخدمه بدل ${swap.from}. ${swap.why}</p></div>
@@ -340,19 +355,20 @@ window.swapNoteFor = productId => {
 
 // اقتراحات في السلة توصّل العميل للهدية
 window.cartUpsell = (lines, subtotal) => {
+  queueMicrotask(syncGiftPicker);
   const inCart = new Set(lines.map(line => line.key));
   const remaining = GIFT_MIN - subtotal;
   const progress = Math.min(subtotal / GIFT_MIN, 1);
   const meter = `<div class="gift-progress" style="--p:${progress.toFixed(3)}">
     <div class="gift-progress-bar"><i></i></div>
-    <p>${remaining > 0 ? `باقي <b>${money(remaining)}</b> وتكسب هدية من بيت الهنا 🎁` : (giftLine(subtotal) ? `هديتك: <b>${gifts.find(gift => gift.id === loadGift()).title}</b> 🎁 <a href="#swap-meter" data-close-cart>غيّرها</a>` : `مبروك! كسبت هدية 🎁 <a href="#swap-meter" data-close-cart>اختارها</a>`)}</p>
+    <p>${remaining > 0 ? `باقي <b>${money(remaining)}</b> وتكسب هدية من بيت الهنا 🎁` : (giftLine(subtotal) ? `هديتك: <b>${gifts.find(gift => gift.id === loadGift()).title}</b> 🎁 <a href="#gift-picker" data-goto-gift>غيّرها</a>` : `مبروك! كسبت هدية 🎁 <a href="#gift-picker" data-goto-gift>اختارها</a>`)}</p>
   </div>`;
   if (!lines.length) return "";
   const ideas = swaps.filter(swap => !inCart.has(swap.sku))
     .sort((a, b) => Math.abs(priceOf(a.sku) - Math.max(remaining, 0)) - Math.abs(priceOf(b.sku) - Math.max(remaining, 0)))
     .slice(0, 3);
   const list = ideas.length && remaining > 0 ? `<div class="pair-block"><h4>بدّل كمان حاجة</h4><div class="pair-list">${ideas.map(swap => `
-    <button type="button" class="pair-chip" data-pair-add="${swap.sku}">${photo(imageOf(swap.sku), "pair-photo")}<span><b>${nameOf(swap.sku)}</b><small>بدل ${swap.from.split(" ")[0]} · ${money(priceOf(swap.sku))}</small></span><i aria-hidden="true">+</i></button>`).join("")}</div></div>` : "";
+    <button type="button" class="pair-chip" data-pair-add="${swap.sku}">${photo(imageOf(swap.sku), "pair-photo")}<span><b>${nameOf(swap.sku)}</b><small>بدل ${swap.short} · ${money(priceOf(swap.sku))}</small></span><i aria-hidden="true">+</i></button>`).join("")}</div></div>` : "";
   return meter + list;
 };
 
@@ -361,18 +377,35 @@ document.addEventListener("click", event => {
   if (chip) {
     if (addCartSelection([chip.dataset.pairAdd])) {
       chip.classList.add("added");
+      const inCart = chip.closest("#cart-upsell");
+      if (inCart) requestAnimationFrame(() => (inCart.querySelector(".pair-chip") ?? get("cart-lines"))?.focus?.());
       toast("اتضاف: " + nameOf(chip.dataset.pairAdd));
       bumpCart();
       updateSwapCounter();
     }
     return;
   }
-  const close = event.target.closest("[data-close-cart]");
-  if (close) close.closest("dialog")?.close();
+  const goto = event.target.closest("[data-goto-gift]");
+  if (goto) {
+    event.preventDefault();
+    goto.closest("dialog")?.close();
+    syncGiftPicker();
+    const picker = get("gift-picker");
+    picker.scrollIntoView({behavior: reduceMotion() ? "auto" : "smooth", block: "center"});
+    setTimeout(() => (picker.querySelector("input:checked") ?? picker.querySelector("input"))?.focus({preventScroll: true}), 500);
+  }
 });
+
+function hideFloatOverMeter() {
+  const float = document.querySelector(".wa-float");
+  const meter = get("swap-meter");
+  if (!float || !meter || !("IntersectionObserver" in window)) return;
+  new IntersectionObserver(([entry]) => float.classList.toggle("float-hidden", entry.isIntersecting), {threshold: .15}).observe(meter);
+}
 
 renderSwaps();
 setupMeter();
+hideFloatOverMeter();
 updateSwapCounter();
 setupReveal();
 setupCounters();
