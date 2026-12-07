@@ -27,12 +27,14 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap">
 <link rel="stylesheet" href="style.css?v=21">
 <link rel="stylesheet" href="swap.css?v=21">
+<link rel="stylesheet" href="hero.css?v=1">
 <script src="catalog.js?v=fresh-20" defer></script>
 <script src="product-images.js?v=white-catalog-19" defer></script>
 <script src="product-content.js" defer></script>
 <script src="shop.js?v=fresh-20" defer></script>
 <script src="budget.js" defer></script>
 <script src="swap.js?v=21" defer></script>
+<script src="hero.js?v=1" defer></script>
 </head>
 <body>
 <div class="offers-strip" id="offers-strip"><span>الدفع عند الاستلام</span><i aria-hidden="true">·</i><span>شحن لكل المحافظات</span><i aria-hidden="true">·</i><a href="#honey-offers">شوف عروض العسل ←</a></div>
@@ -61,17 +63,12 @@
 </header>
 <div class="searchbar wrap" role="search"><label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="M15 15l6 6"/></svg><input type="search" id="search" placeholder="دوّر على منتج، عسل، زيت، مكسرات" aria-label="البحث عن منتج" autocomplete="off"></label><div id="search-sugg" role="listbox" aria-label="اقتراحات البحث" hidden></div></div>
 <main class="wrap">
-  <section class="hero" aria-labelledby="hero-title">
-    <div class="hero-copy">
-      <p class="eyebrow">من بيت الهنا… لبيتك</p>
-      <h1 id="hero-title">بدّل أكلك… <span class="hl">مش عاداتك</span></h1>
-        <p>نفس الفطار والسناك والطبخة اللي بتحبهم، بس ببدايل طبيعية من بيت الهنا: عسل بدل السكر، زيت زيتون بدل الزيوت المكررة، ومكسرات بدل الشيبسي. وكل ما تبدّل أكتر، تكسب أكتر.</p>
-      <div class="hero-actions">
-        <a class="cta-honey" href="#swap-meter">ابدأ بدّل واكسب 🎁</a>
-        <a class="secondary" href="#why-swap">ليه أبدّل؟</a>
-      </div>
-    </div>
-    <a class="hero-visual" data-product="breakfast" href="#product=breakfast" aria-label="شوف باكدج فطار الهنا"><img class="hero-image" src="assets/hero-circle.webp" alt="عسل البردقوش وعسل حبة البركة وزيت زيتون من بيت الهنا" width="1000" height="900" fetchpriority="high"></a>
+  <section class="swap-hero" id="swap-hero" aria-labelledby="hero-title">
+    <p class="eyebrow">من بيت الهنا… لبيتك</p>
+    <h1 id="hero-title">بدّل أكلك… <span class="hl">مش عاداتك</span></h1>
+    <div class="hero-stage-host" aria-live="off"></div>
+    <div class="hero-cta"><a class="cta-honey" href="#shop">شوف العروض</a></div>
+    <div class="hero-bar"><div class="hero-dots" role="group" aria-label="اختار منتج"></div><button type="button" class="hero-pause" aria-pressed="false">وقّف ❚❚</button></div>
   </section>
   <section class="trust" aria-label="مميزات بيت الهنا">
     <div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 3C9 3 4 9 4 15c0 2 .6 3.6 1.5 4.8C7 13.5 11 10.5 16 9c-4 2.500-7 6-8.500 11.200C9 20.700 10.500 21 12 21c6 0 8-6.500 8-18z"/></svg><span>طبيعي ١٠٠٪</span></div>
