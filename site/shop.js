@@ -214,6 +214,7 @@ function showProduct(product, selectedOption) {
     <div class="pp-price"><strong id="variant-price"></strong><s id="variant-old" hidden></s><span class="pp-save" id="variant-save" hidden></span></div>
     <div class="pp-unit" id="variant-unit"></div>
     ${product.content ? `<p class="product-intro">${product.content.intro}</p>` : (product.description ? `<p>${product.description}</p>` : "")}
+    ${window.swapNoteFor ? window.swapNoteFor(product.id) : ""}
     <div class="pp-sizes-label" id="sizes-label">${product.options.length > 1 ? "اختار حجم العبوة" : "العبوة"}</div>
     <div class="pp-sizes" role="radiogroup" aria-labelledby="sizes-label">${product.options.map(option => `<button type="button" class="pp-size" role="radio" aria-checked="false" data-sku="${skuFor(product, option)}"><span>${option[0]}</span><b>${money(option[1])}</b></button>`).join("")}</div>
     <div class="detail-actions"><button type="button" class="primary" id="add-product">أضف للسلة</button>
@@ -337,6 +338,9 @@ function renderCart() {
   get("cart-count").textContent = number.format(lines.reduce((sum, line) => sum + line.quantity, 0));
   get("bn-count").textContent = get("cart-count").textContent;
   updateFreeShip(subtotal);
+  const upsell = get("cart-upsell");
+  if (upsell) upsell.innerHTML = window.cartUpsell ? window.cartUpsell(lines, subtotal) : "";
+  const gift = window.swapGiftFor ? window.swapGiftFor(subtotal) : null;
   get("cart-lines").innerHTML = lines.map(line => `
     <div class="cart-line"><div><strong>${line.name}</strong><small>${line.label} · ${money(line.price * line.quantity)}</small></div>
     <div class="quantity"><button type="button" data-quantity="${line.key}" data-change="-1" aria-label="تقليل كمية ${line.name}">−</button><span>${number.format(line.quantity)}</span><button type="button" data-quantity="${line.key}" data-change="1" aria-label="زيادة كمية ${line.name}">+</button></div></div>`).join("") || "<p>السلة فاضية.</p>";
@@ -359,6 +363,7 @@ function renderCart() {
   const summary = [
     "أهلًا، عايز أطلب من متجر بيت الهنا.",
     ...lines.map(line => `• ${number.format(line.quantity)} × ${line.name} (${line.label}${line.sku === null ? "" : " · كود " + number.format(line.sku)}) — ${money(line.price * line.quantity)}`),
+    ...(gift ? [`🎁 هدية الباقة: ${gift.title} (${gift.note})`] : []),
     "المنتجات: " + money(subtotal),
     "المنطقة: " + (zone?.[0] ?? "تتحدد عند التأكيد"),
     "الشحن: " + (shipping === null ? "يتأكد مع فريق بيت الهنا" : money(shipping) + " تقديريًا"),

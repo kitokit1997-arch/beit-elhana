@@ -1,0 +1,379 @@
+// بدّل واكسب: بطاقات الاستبدال + شريط الباقة بالوش المتغيّر + هدية عند ٢٠٠٠ ج
+// يعتمد على متغيرات shop.js العامة: variants, cart, addCartSelection, money, number, get, photo, toast, openCart
+
+const GIFT_MIN = 2000;
+const SLIDER_MAX = 3000;
+const giftKey = "bayt-elhana-gift-v1";
+
+// المنتجات العشرة: sku = مفتاح العبوة في الكتالوج
+const swaps = [
+  {sku: "sku-3",  from: "المارجرين والسمنة النباتية", icon: "🧈", why: "رشّة على الفطار والسلطة بطعم أغنى، ومكوّن واحد بس.", pair: ["sku-23", "sku-65"]},
+  {sku: "sku-4",  from: "زيت عباد الشمس والذرة المكرر", icon: "🌻", why: "للطبخة اليومية: زيت زيتون بدل الزيوت المكررة.", pair: ["sku-66", "sku-23"]},
+  {sku: "sku-20", from: "النوتيلا وسبريدات الشوكولاتة", icon: "🍫", why: "نفس متعة الشوكولاتة على العيش، باختيار أبسط.", pair: ["sku-65", "sku-39"]},
+  {sku: "sku-31", from: "المربى والسكر على الفطار", icon: "🍓", why: "حلاوة طبيعية للفطار والزبادي والشوفان.", pair: ["sku-65", "sku-48"]},
+  {sku: "sku-39", from: "الشوكولاتة والبارات", icon: "🍬", why: "سناك حلو تشيله في شنطتك أو اللانش بوكس.", pair: ["sku-48", "sku-23"]},
+  {sku: "sku-48", from: "الشيبسي والمقرمشات", icon: "🥔", why: "مقرمش ومشبّع، للفرجة والمذاكرة والضيوف.", pair: ["sku-39", "sku-31"]},
+  {sku: "sku-65", from: "الكورن فليكس السكري", icon: "🥣", why: "فطار دافي في ٥ دقايق، تحليه بالعسل أو التمر.", pair: ["sku-31", "sku-39"]},
+  {sku: "sku-66", from: "البقسماط الجاهز", icon: "🍞", why: "لتغطية الفراخ والكفتة وللعجين في البيت.", pair: ["sku-4", "sku-65"]},
+  {sku: "sku-23", from: "المايونيز والصوصات الجاهزة", icon: "🥫", why: "صوص طحينة في دقيقة: طحينة ولمون وميّة.", pair: ["sku-3", "sku-66"]},
+  {sku: "sku-76", from: "السكر الأبيض", icon: "🧂", why: "حلّي الشاي والقهوة والحلويات من غير سكر أبيض.", pair: ["sku-65", "sku-20"]},
+].filter(swap => variants.has(swap.sku));
+const swapBySku = new Map(swaps.map(swap => [swap.sku, swap]));
+const swapByProduct = new Map(swaps.map(swap => [variants.get(swap.sku).product.id, swap]));
+
+// الهدايا: عبوات موجودة في الكتالوج، والعدد بيتكتب في رسالة الطلب
+const gifts = [
+  {id: "olive", sku: "sku-2",  qty: 1, title: "زيت زيتون صغير", note: "زجاجة ٢٥٠ مل"},
+  {id: "honey", sku: "sku-29", qty: 1, title: "عسل صغير", note: "عسل البردقوش ٣٠٠ جم"},
+  {id: "tea",   sku: "sku-68", qty: 2, title: "علبتين شاي الأنوثة", note: "عبوتين شاي أعشاب"},
+].filter(gift => variants.has(gift.sku));
+
+// مراحل الوش: الحد الأدنى لكل مرحلة
+const moods = [
+  {min: 0,    id: "sad",   title: "لسه البيت مستنيك…",   text: "حرّك السهم وابدأ بدّل أول حاجة."},
+  {min: 500,  id: "ok",    title: "حلو! بداية مبسوطة",  text: "كمّل شوية وهتفرّح البيت كله."},
+  {min: 1200, id: "happy", title: "الله! البيت بقى أهنى", text: "قرّبت جدًا من الهدية."},
+  {min: GIFT_MIN, id: "won", title: "إنت كسبت معانا! 🎉", text: "اختار هديتك ببلاش مع الباقة."},
+];
+const moodFor = value => [...moods].reverse().find(mood => value >= mood.min);
+
+const priceOf = sku => variants.get(sku).option[1];
+const nameOf = sku => variants.get(sku).product.name;
+const sizeOf = sku => variants.get(sku).option[0];
+const imageOf = sku => {
+  const {product, option} = variants.get(sku);
+  return option[4] ?? product.image ?? fallbackImages[product.id] ?? null;
+};
+const fallbackImages = {dates: "dates"};
+const reduceMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+function loadGift() {
+  try { return localStorage.getItem(giftKey); } catch { return null; }
+}
+function saveGift(id) {
+  try { id ? localStorage.setItem(giftKey, id) : localStorage.removeItem(giftKey); } catch {}
+}
+function giftLine(subtotal) {
+  const gift = gifts.find(item => item.id === loadGift());
+  if (!gift || subtotal < GIFT_MIN) return null;
+  return gift;
+}
+// تستخدمها shop.js في رسالة الواتساب والسلة
+window.swapGiftFor = giftLine;
+window.GIFT_MIN = GIFT_MIN;
+
+/* ---------- ١) بطاقات بدّل بدل ما ---------- */
+function swapCard(swap, index) {
+  const sku = swap.sku;
+  const {product} = variants.get(sku);
+  return `<article class="swap-card reveal" style="--i:${index}" data-swap="${sku}">
+    <div class="swap-from"><span class="swap-icon" aria-hidden="true">${swap.icon}</span><span><small>بدل</small><s>${swap.from}</s></span></div>
+    <div class="swap-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 12H5m6-6-6 6 6 6"/></svg></div>
+    <a class="swap-to" data-product="${product.id}" href="#sku=${variants.get(sku).option[3] ?? ""}">
+      ${photo(imageOf(sku), "swap-photo")}
+      <span class="swap-name"><small>خد</small><strong>${product.name}</strong><em>${sizeOf(sku)}</em></span>
+    </a>
+    <p class="swap-why">${swap.why}</p>
+    <div class="swap-foot"><strong>${money(priceOf(sku))}</strong><button type="button" class="swap-add" data-swap-add="${sku}">بدّل دلوقتي <span aria-hidden="true">↺</span></button></div>
+  </article>`;
+}
+
+function renderSwaps() {
+  const grid = get("swap-grid");
+  if (!grid) return;
+  grid.innerHTML = swaps.map(swapCard).join("");
+  grid.addEventListener("click", event => {
+    const button = event.target.closest("[data-swap-add]");
+    if (!button) return;
+    const sku = button.dataset.swapAdd;
+    if (!addCartSelection([sku])) return;
+    const card = button.closest(".swap-card");
+    card.classList.remove("swapped");
+    void card.offsetWidth;
+    card.classList.add("swapped");
+    button.innerHTML = "اتبدّل ✓";
+    setTimeout(() => { button.innerHTML = 'بدّل دلوقتي <span aria-hidden="true">↺</span>'; }, 1800);
+    flyToCart(card.querySelector(".swap-photo"));
+    toast("تمام! بدّلت " + swapBySku.get(sku).from + " بـ " + nameOf(sku));
+    updateSwapCounter();
+  });
+}
+
+function updateSwapCounter() {
+  const el = get("swap-count");
+  if (!el) return;
+  const count = swaps.filter(swap => cart[swap.sku]).length;
+  el.textContent = number.format(count) + " من " + number.format(swaps.length);
+  const bar = get("swap-count-bar");
+  if (bar) bar.style.setProperty("--p", (count / swaps.length).toFixed(3));
+}
+
+/* ---------- ٢) شريط الباقة والوش ---------- */
+// اقتراح باقة قريبة من القيمة من منتجات البدايل، بحد أقصى عبوتين من كل صنف
+function suggestBasket(target) {
+  const picks = new Map();
+  let total = 0;
+  for (let round = 0; round < 2; round++) {
+    for (const swap of swaps) {
+      const price = priceOf(swap.sku);
+      if (total + price <= target) {
+        picks.set(swap.sku, (picks.get(swap.sku) ?? 0) + 1);
+        total += price;
+      }
+    }
+  }
+  // لو العميل وصل ٢٠٠٠ بالسهم، نكمّل الباقة لحد ما توصل للهدية
+  if (target >= GIFT_MIN && total < GIFT_MIN) {
+    const filler = [...swaps].sort((a, b) => priceOf(a.sku) - priceOf(b.sku))
+      .find(swap => total + priceOf(swap.sku) >= GIFT_MIN) ?? swaps.reduce((a, b) => priceOf(a.sku) > priceOf(b.sku) ? a : b);
+    picks.set(filler.sku, (picks.get(filler.sku) ?? 0) + 1);
+    total += priceOf(filler.sku);
+  }
+  return {picks, total};
+}
+
+function faceSVG() {
+  return `<svg class="face" viewBox="0 0 120 120" aria-hidden="true">
+    <circle class="face-bg" cx="60" cy="60" r="54"/>
+    <g class="face-cheeks"><ellipse cx="32" cy="72" rx="9" ry="5"/><ellipse cx="88" cy="72" rx="9" ry="5"/></g>
+    <g class="face-eyes"><ellipse class="eye" cx="42" cy="50" rx="5.5" ry="7"/><ellipse class="eye" cx="78" cy="50" rx="5.5" ry="7"/></g>
+    <g class="face-stars"><path d="M42 41l3 6 6.5 1-4.7 4.6 1.1 6.4L42 56l-5.9 3 1.1-6.4-4.7-4.6 6.5-1z"/><path d="M78 41l3 6 6.5 1-4.7 4.6 1.1 6.4L78 56l-5.9 3 1.1-6.4-4.7-4.6 6.5-1z"/></g>
+    <path class="face-brow" d="M32 42 Q40 36 50 35 M88 42 Q80 36 70 35"/>
+    <path class="face-mouth" d="M38 82 Q60 74 82 82"/>
+  </svg>`;
+}
+
+let lastMood = null;
+function updateFace(value) {
+  const t = Math.min(value / GIFT_MIN, 1);
+  const mouth = document.querySelector("#swap-meter .face-mouth");
+  // الفم بيتحوّل تدريجيًا من مقلوب (زعلان) لابتسامة عريضة
+  const curve = -10 + t * 36;
+  const width = 22 + t * 6;
+  const y = 80 - t * 2;
+  mouth.setAttribute("d", `M${60 - width} ${y} Q60 ${y + curve} ${60 + width} ${y}`);
+  const meter = get("swap-meter");
+  meter.style.setProperty("--t", t.toFixed(3));
+  const mood = moodFor(value);
+  if (mood.id !== lastMood) {
+    meter.dataset.mood = mood.id;
+    get("mood-title").textContent = mood.title;
+    get("mood-text").textContent = mood.text;
+    const face = meter.querySelector(".face");
+    face.classList.remove("pop");
+    void face.getBoundingClientRect();
+    face.classList.add("pop");
+    if (mood.id === "won" && lastMood !== null) celebrate(meter);
+    lastMood = mood.id;
+  }
+}
+
+function renderBasket(value) {
+  const {picks, total} = suggestBasket(value);
+  const lines = [...picks].map(([sku, qty]) => `<li><span>${swapBySku.get(sku).icon}</span><b>${nameOf(sku)}</b><small>${sizeOf(sku)}${qty > 1 ? " × " + number.format(qty) : ""}</small><em>${money(priceOf(sku) * qty)}</em></li>`).join("");
+  get("basket-lines").innerHTML = lines || `<li class="empty">حرّك السهم وشوف الباقة بتتكوّن قدامك</li>`;
+  get("basket-total").textContent = money(total);
+  const remaining = Math.max(GIFT_MIN - total, 0);
+  get("basket-hint").innerHTML = total >= GIFT_MIN
+    ? "الباقة دي بتكسّبك <b>هدية ببلاش</b> 🎁"
+    : (total ? `باقي <b>${money(remaining)}</b> وتكسب هدية` : "");
+  get("basket-add").disabled = !picks.size;
+  get("basket-add").dataset.picks = JSON.stringify([...picks]);
+  get("gift-picker").hidden = total < GIFT_MIN;
+}
+
+function renderGiftPicker() {
+  const chosen = loadGift();
+  get("gift-options").innerHTML = gifts.map(gift => `
+    <label class="gift-option">
+      <input type="radio" name="gift" value="${gift.id}" ${gift.id === chosen ? "checked" : ""}>
+      <span class="gift-card">${photo(imageOf(gift.sku), "gift-photo")}<b>${gift.title}</b><small>${gift.note}</small><em>قيمتها ${money(priceOf(gift.sku) * gift.qty)}</em></span>
+    </label>`).join("");
+  get("gift-options").addEventListener("change", event => {
+    if (event.target.name !== "gift") return;
+    saveGift(event.target.value);
+    toast("اخترت هديتك: " + gifts.find(gift => gift.id === event.target.value).title);
+    renderCart();
+  });
+}
+
+function setupMeter() {
+  const meter = get("swap-meter");
+  if (!meter) return;
+  meter.querySelector(".face-slot").innerHTML = faceSVG();
+  const range = get("swap-range");
+  range.max = SLIDER_MAX;
+  const ticks = get("swap-ticks");
+  ticks.innerHTML = moods.map(mood => `<span style="--at:${(mood.min / SLIDER_MAX).toFixed(3)}">${number.format(mood.min)}</span>`).join("");
+  let frame;
+  const onInput = () => {
+    cancelAnimationFrame(frame);
+    frame = requestAnimationFrame(() => {
+      const value = Number(range.value);
+      range.style.setProperty("--p", (value / SLIDER_MAX).toFixed(4));
+      get("swap-value").textContent = money(value);
+      range.setAttribute("aria-valuetext", money(value) + "، " + moodFor(value).title);
+      updateFace(value);
+      renderBasket(value);
+    });
+  };
+  range.addEventListener("input", onInput);
+  meter.querySelectorAll("[data-jump]").forEach(button => button.addEventListener("click", () => {
+    animateRange(range, Number(button.dataset.jump), onInput);
+  }));
+  get("basket-add").addEventListener("click", () => {
+    const picks = JSON.parse(get("basket-add").dataset.picks || "[]");
+    const keys = picks.flatMap(([sku, qty]) => Array(qty).fill(sku));
+    if (!keys.length || !addCartSelection(keys)) return;
+    toast("الباقة اتضافت للسلة " + (sumPicks(picks) >= GIFT_MIN && loadGift() ? "ومعاها هديتك 🎁" : ""));
+    updateSwapCounter();
+    openCart();
+  });
+  renderGiftPicker();
+  onInput();
+}
+const sumPicks = picks => picks.reduce((sum, [sku, qty]) => sum + priceOf(sku) * qty, 0);
+
+// حركة الشريط لقيمة معيّنة في حوالي ثانية
+function animateRange(range, target, onStep) {
+  const start = Number(range.value);
+  if (reduceMotion()) { range.value = target; onStep(); return; }
+  const begin = performance.now();
+  const step = now => {
+    const k = Math.min((now - begin) / 900, 1);
+    const eased = 1 - Math.pow(1 - k, 3);
+    range.value = Math.round(start + (target - start) * eased);
+    onStep();
+    if (k < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
+/* ---------- ٣) احتفال + طيران للسلة ---------- */
+function celebrate(host) {
+  if (reduceMotion()) return;
+  const layer = document.createElement("div");
+  layer.className = "confetti";
+  layer.setAttribute("aria-hidden", "true");
+  const colors = ["var(--c-honey)", "var(--c-olive)", "var(--c-cream-deep)", "#fff"];
+  for (let i = 0; i < 36; i++) {
+    const bit = document.createElement("i");
+    bit.style.setProperty("--x", (Math.random() * 2 - 1).toFixed(2));
+    bit.style.setProperty("--r", Math.round(Math.random() * 720 - 360) + "deg");
+    bit.style.setProperty("--d", (Math.random() * 0.25).toFixed(2) + "s");
+    bit.style.background = colors[i % colors.length];
+    layer.append(bit);
+  }
+  host.append(layer);
+  setTimeout(() => layer.remove(), 1600);
+}
+
+function flyToCart(source) {
+  const target = get("open-cart");
+  if (!source || !target || reduceMotion()) return bumpCart();
+  const from = source.getBoundingClientRect();
+  const to = target.getBoundingClientRect();
+  const ghost = source.cloneNode(true);
+  ghost.className = "fly-ghost";
+  Object.assign(ghost.style, {left: from.left + "px", top: from.top + "px", width: from.width + "px", height: from.height + "px"});
+  document.body.append(ghost);
+  const dx = to.left + to.width / 2 - (from.left + from.width / 2);
+  const dy = to.top + to.height / 2 - (from.top + from.height / 2);
+  ghost.animate([
+    {transform: "translate(0,0) scale(1)", opacity: 1},
+    {transform: `translate(${dx}px,${dy}px) scale(.12)`, opacity: .4},
+  ], {duration: 800, easing: "cubic-bezier(.5,0,.2,1)"}).finished.then(() => { ghost.remove(); bumpCart(); });
+}
+function bumpCart() {
+  const target = get("open-cart");
+  target.classList.remove("bump");
+  void target.offsetWidth;
+  target.classList.add("bump");
+}
+
+/* ---------- ٤) ظهور عند التمرير ---------- */
+function setupReveal() {
+  const items = document.querySelectorAll(".reveal");
+  if (!("IntersectionObserver" in window) || reduceMotion()) {
+    items.forEach(item => item.classList.add("in"));
+    return;
+  }
+  const observer = new IntersectionObserver(entries => entries.forEach(entry => {
+    if (!entry.isIntersecting) return;
+    entry.target.classList.add("in");
+    observer.unobserve(entry.target);
+  }), {rootMargin: "0px 0px -8% 0px"});
+  items.forEach(item => observer.observe(item));
+}
+
+// عدّاد يتحرك لقيمته لما يظهر
+function setupCounters() {
+  document.querySelectorAll("[data-count]").forEach(el => {
+    const target = Number(el.dataset.count);
+    const run = () => {
+      if (reduceMotion()) { el.textContent = number.format(target); return; }
+      const begin = performance.now();
+      const step = now => {
+        const k = Math.min((now - begin) / 1000, 1);
+        el.textContent = number.format(Math.round(target * (1 - Math.pow(1 - k, 3))));
+        if (k < 1) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    };
+    const observer = new IntersectionObserver(entries => {
+      if (entries.some(entry => entry.isIntersecting)) { run(); observer.disconnect(); }
+    });
+    observer.observe(el);
+  });
+}
+
+/* ---------- ٥) بيع متقاطع: بدّل في صفحة المنتج + كمّلها في السلة ---------- */
+// تستدعيها shop.js جوه صفحة المنتج
+window.swapNoteFor = productId => {
+  const swap = swapByProduct.get(productId);
+  if (!swap) return "";
+  const pairs = swap.pair.filter(sku => variants.has(sku)).map(sku => `
+    <button type="button" class="pair-chip" data-pair-add="${sku}">${photo(imageOf(sku), "pair-photo")}<span><b>${nameOf(sku)}</b><small>${money(priceOf(sku))}</small></span><i aria-hidden="true">+</i></button>`).join("");
+  return `<div class="swap-note"><span class="swap-icon" aria-hidden="true">${swap.icon}</span><p><b>بدّل بدل ما:</b> استخدمه بدل ${swap.from}. ${swap.why}</p></div>
+    ${pairs ? `<div class="pair-block"><h4>بيتاكل حلو مع</h4><div class="pair-list">${pairs}</div></div>` : ""}`;
+};
+
+// اقتراحات في السلة توصّل العميل للهدية
+window.cartUpsell = (lines, subtotal) => {
+  const inCart = new Set(lines.map(line => line.key));
+  const remaining = GIFT_MIN - subtotal;
+  const progress = Math.min(subtotal / GIFT_MIN, 1);
+  const meter = `<div class="gift-progress" style="--p:${progress.toFixed(3)}">
+    <div class="gift-progress-bar"><i></i></div>
+    <p>${remaining > 0 ? `باقي <b>${money(remaining)}</b> وتكسب هدية من بيت الهنا 🎁` : (giftLine(subtotal) ? `هديتك: <b>${gifts.find(gift => gift.id === loadGift()).title}</b> 🎁 <a href="#swap-meter" data-close-cart>غيّرها</a>` : `مبروك! كسبت هدية 🎁 <a href="#swap-meter" data-close-cart>اختارها</a>`)}</p>
+  </div>`;
+  if (!lines.length) return "";
+  const ideas = swaps.filter(swap => !inCart.has(swap.sku))
+    .sort((a, b) => Math.abs(priceOf(a.sku) - Math.max(remaining, 0)) - Math.abs(priceOf(b.sku) - Math.max(remaining, 0)))
+    .slice(0, 3);
+  const list = ideas.length && remaining > 0 ? `<div class="pair-block"><h4>بدّل كمان حاجة</h4><div class="pair-list">${ideas.map(swap => `
+    <button type="button" class="pair-chip" data-pair-add="${swap.sku}">${photo(imageOf(swap.sku), "pair-photo")}<span><b>${nameOf(swap.sku)}</b><small>بدل ${swap.from.split(" ")[0]} · ${money(priceOf(swap.sku))}</small></span><i aria-hidden="true">+</i></button>`).join("")}</div></div>` : "";
+  return meter + list;
+};
+
+document.addEventListener("click", event => {
+  const chip = event.target.closest("[data-pair-add]");
+  if (chip) {
+    if (addCartSelection([chip.dataset.pairAdd])) {
+      chip.classList.add("added");
+      toast("اتضاف: " + nameOf(chip.dataset.pairAdd));
+      bumpCart();
+      updateSwapCounter();
+    }
+    return;
+  }
+  const close = event.target.closest("[data-close-cart]");
+  if (close) close.closest("dialog")?.close();
+});
+
+renderSwaps();
+setupMeter();
+updateSwapCounter();
+setupReveal();
+setupCounters();
+renderCart();
