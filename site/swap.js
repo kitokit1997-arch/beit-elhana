@@ -38,10 +38,10 @@ window.giftTiers = {gifts, unlocked: unlockedGifts, next: nextGift};
 
 // مراحل الوش: الحد الأدنى لكل مرحلة
 const moods = [
-  {min: 0,    id: "sad",   title: "لسه البيت مستنيك…",   text: "حرّك السهم وابدأ بدّل أول حاجة."},
-  {min: 500,  id: "ok",    title: "حلو! بداية مبسوطة",  text: "كمّل شوية وهتفرّح البيت كله."},
-  {min: 1200, id: "happy", title: "الله! البيت بقى أهنى", text: "قرّبت جدًا من الهدية."},
-  {min: GIFT_MIN, id: "won", title: "إنت كسبت معانا! 🎉", text: "اختار هديتك ببلاش مع الباقة."},
+  {min: 0,        id: "start", gift: null,    title: "يلا نبدأ! 👋",            text: "حرّك السهم: كل ما باقتك تكبر، بتكسب هدية أكبر."},
+  {min: 500,      id: "tea",   gift: "tea",   title: "كسبت علبة شاي الأنوثة! 🎁", text: "كمّل لحد ١٠٠٠ ج.م. وتفتح هدية العسل."},
+  {min: 1000,     id: "honey", gift: "honey", title: "الله! كسبت عسل كمان 🍯",    text: "فاضل لحد ٢٠٠٠ ج.م. وتكسب زيت زيتون."},
+  {min: GIFT_MIN, id: "won",   gift: "olive", title: "إنت كسبت معانا! 🎉",       text: "زيت الزيتون اتفتح لك. اختار هديتك من تحت."},
 ];
 const moodFor = value => [...moods].reverse().find(mood => value >= mood.min);
 
@@ -156,30 +156,29 @@ const cartSubtotal = () => currentLines().reduce((sum, line) => sum + line.price
 function syncGiftPicker() {
   const picker = get("gift-picker");
   const level = Math.max(lastBasketTotal, cartSubtotal());
-  if (picker) { picker.hidden = level < FIRST_GIFT; if (!picker.hidden) renderGiftPicker(level); }
+  if (picker) { picker.hidden = false; renderGiftPicker(level); }
 }
 function updateFace(value) {
-  const t = Math.min(value / GIFT_MIN, 1);
-  const mouth = document.querySelector("#swap-meter .face-mouth");
-  // الفم بيتحوّل تدريجيًا من مقلوب (زعلان) لابتسامة عريضة
-  const curve = -10 + t * 36;
-  const width = 22 + t * 6;
-  const y = 80 - t * 2;
-  mouth.setAttribute("d", `M${60 - width} ${y} Q60 ${y + curve} ${60 + width} ${y}`);
   const meter = get("swap-meter");
+  const t = Math.min(value / GIFT_MIN, 1);
   meter.style.setProperty("--t", t.toFixed(3));
   const mood = moodFor(value);
-  if (mood.id !== lastMood) {
-    meter.dataset.mood = mood.id;
-    get("mood-title").textContent = mood.title;
-    get("mood-text").textContent = mood.text;
-    const face = meter.querySelector(".face");
-    face.classList.remove("pop");
-    void face.getBoundingClientRect();
-    face.classList.add("pop");
-    if (mood.id === "won" && lastMood !== null) celebrate(meter);
-    lastMood = mood.id;
-  }
+  if (mood.id === lastMood) return;
+  const rising = lastMood !== null && moods.findIndex(m => m.id === mood.id) > moods.findIndex(m => m.id === lastMood);
+  meter.dataset.mood = mood.id;
+  get("mood-title").textContent = mood.title;
+  get("mood-text").textContent = mood.text;
+  const say = meter.querySelector(".hanno-say");
+  say.classList.remove("in"); void say.offsetWidth; say.classList.add("in");
+  const pop = get("gift-pop");
+  const gift = mood.gift && gifts.find(g => g.id === mood.gift);
+  pop.innerHTML = gift ? `${photo(imageOf(gift.sku), "gift-pop-photo")}<b>${gift.title}</b>` : "";
+  pop.classList.remove("in"); void pop.offsetWidth; if (gift) pop.classList.add("in");
+  const stage = meter.querySelector(".meter-stage");
+  stage.classList.remove("hop", "cheer"); void stage.offsetWidth;
+  stage.classList.add(rising ? "cheer" : "hop");
+  if (mood.id === "won" && rising) celebrate(meter);
+  lastMood = mood.id;
 }
 
 function renderBasket(value) {
@@ -188,9 +187,10 @@ function renderBasket(value) {
   get("basket-lines").innerHTML = lines || `<li class="empty">حرّك السهم وشوف الباقة بتتكوّن قدامك</li>`;
   get("basket-total").textContent = money(total);
   const remaining = Math.max(GIFT_MIN - total, 0);
-  get("basket-hint").innerHTML = total >= GIFT_MIN
-    ? "الباقة دي بتكسّبك <b>هدية ببلاش</b> 🎁"
-    : (total ? `باقي <b>${money(remaining)}</b> وتكسب هدية` : "");
+  const up = nextGift(total), got = unlockedGifts(total);
+  get("basket-hint").innerHTML = !total ? "" : up
+    ? `${got.length ? `معاها <b>${got[got.length - 1].title}</b> هدية · ` : ""}باقي <b>${money(up.min - total)}</b> على <b>${up.title}</b>`
+    : "الباقة دي بتكسّبك <b>زيت زيتون هدية</b> 🎁";
   get("basket-add").disabled = !picks.size;
   get("basket-add").dataset.picks = JSON.stringify([...picks]);
   lastBasketTotal = total;
@@ -222,7 +222,7 @@ function setupGiftPicker() {
 function setupMeter() {
   const meter = get("swap-meter");
   if (!meter) return;
-  meter.querySelector(".face-slot").innerHTML = faceSVG();
+  meter.querySelector(".hanno-wrap").innerHTML = window.hannoSVG();
   const range = get("swap-range");
   range.max = SLIDER_MAX;
   const ticks = get("swap-ticks");
