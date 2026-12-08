@@ -97,11 +97,11 @@ td.cell:hover{background:var(--wash)}
 <div id="root"></div>
 <div class="toast" id="toast"></div>
 <script>
-const SUPABASE_URL="https://opbhdcrnmbrkdlioamen.supabase.co", SUPABASE_KEY="sb_publishable_Rv-hklO-afWz43uoWcFyRw_QMo1dIuZ";
+const SUPABASE_URL="https://atxcnutbggsxbvnkzicr.supabase.co", SUPABASE_KEY="sb_publishable_ovnqRMF2YpsZA0P3N2uNmA_5iLqA74O";
 const IMG_BASE="https://beit-elhana-preview.vercel.app/assets/";
 const EMAIL_DOMAIN="@pos.beitelhana.app";
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
-const S={me:null,locs:[],prods:[],byId:new Map(),stock:new Map(),staff:[],emp:{},view:null,loc:null,cart:new Map(),q:"",cat:"",sheet:null};
+const S={me:null,locs:[],prods:[],byId:new Map(),stock:new Map(),staff:[],emp:{},ods:[],odStock:new Map(),od:null,view:null,loc:null,cart:new Map(),q:"",cat:"",sheet:null};
 const $=s=>document.querySelector(s);
 const nf=new Intl.NumberFormat("ar-EG");
 const num=n=>nf.format(n);
@@ -111,7 +111,10 @@ const norm=s=>String(s||"").toLowerCase().replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦�
 const isDigits=s=>/^[0-9]+$/.test(s);
 function toast(m,bad){const t=$("#toast");t.innerHTML=`<div class="${bad?"bad":""}">${esc(m)}</div>`;clearTimeout(toast.t);toast.t=setTimeout(()=>t.innerHTML="",bad?4500:2200)}
 const img=(p,cls="")=>p.image?`<img src="${IMG_BASE}${esc(p.image)}.webp" alt="" loading="lazy">`:`<span class="none">لسه مفيش صورة</span>`;
-const locName=id=>S.locs.find(l=>l.id===id)?.name||id;
+const locName=id=>String(id||"").startsWith("od:")?("أوبن داي: "+((S.ods||[]).find(o=>o.id===String(id).slice(3))?.name||"")):(S.locs.find(l=>l.id===id)?.name||id);
+const odId=()=>String(S.loc||"").startsWith("od:")?String(S.loc).slice(3):null;
+const sellHas=pid=>odId()?S.odStock.has(odId()+"|"+pid):hasRow(S.loc,pid);
+const sellQty=pid=>odId()?(S.odStock.get(odId()+"|"+pid)||0):getQty(S.loc,pid);
 const getQty=(loc,pid)=>S.stock.get(loc+"|"+pid)||0;
 const hasRow=(loc,pid)=>S.stock.has(loc+"|"+pid);
 const qtxt=(loc,pid)=>hasRow(loc,pid)?num(getQty(loc,pid)):"—";
@@ -126,7 +129,8 @@ const ic={
  rep:'<svg viewBox="0 0 24 24"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>',
  log:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
  exp:'<svg viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6 9.5v.01M18 14.5v.01"/></svg>',
- staff:'<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.4"/><path d="M5.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/></svg>'
+ staff:'<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.4"/><path d="M5.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/></svg>',
+ od:'<svg viewBox="0 0 24 24"><path d="M3 10.5 12 4l9 6.5"/><path d="M5.5 10.5V20h13v-9.5"/><path d="M9.5 20v-5h5v5"/></svg>'
 };
 
 /* ---------- data ---------- */
@@ -141,6 +145,7 @@ async function loadData(){
   S.locs=locs.data;S.prods=prods;S.byId=new Map(prods.map(p=>[p.id,p]));
   S.stock=new Map(stock.map(r=>[r.location_id+"|"+r.product_id,r.qty]));
   S.staff=staff;
+  await refreshOD();
 }
 async function boot(){
   const {data:{session}}=await sb.auth.getSession();
@@ -167,7 +172,7 @@ function renderLogin(msg){
 /* ---------- shell ---------- */
 function tabsFor(){
   const r=S.me.role;
-  if(r==="manager")return[["all","كل المخازن",ic.all],["sell","بيع",ic.sell],["issue","إذن صرف",ic.issue],["recv","استلام",ic.recv],["exp","المصروفات",ic.exp],["prod","الأصناف",ic.prod],["staff","الموظفون",ic.staff],["rep","التقرير",ic.rep],["log","الحركة",ic.log]];
+  if(r==="manager")return[["all","كل المخازن",ic.all],["sell","بيع",ic.sell],["issue","إذن صرف",ic.issue],["recv","استلام",ic.recv],["od","أوبن داي",ic.od],["exp","المصروفات",ic.exp],["prod","الأصناف",ic.prod],["staff","الموظفون",ic.staff],["rep","التقرير",ic.rep],["log","الحركة",ic.log]];
   if(r==="main")return[["sell","بيع",ic.sell],["stock","مخزوني",ic.box],["issue","إذن صرف",ic.issue],["recv","استلام",ic.recv],["exp","المصروفات",ic.exp],["rep","التقرير",ic.rep],["log","الحركة",ic.log]];
   return[["sell","بيع",ic.sell],["stock","مخزوني",ic.box],["exp","المصروفات",ic.exp],["rep","التقرير",ic.rep],["log","الحركة",ic.log]];
 }
@@ -176,12 +181,13 @@ function render(){
   $("#root").innerHTML=`<div class="app"><div class="top"><span class="brand">بيت الهنا</span><span class="where">${esc(roleTxt)}</span><button id="out">خروج</button></div>
   <nav class="tabs">${tabsFor().map(([k,t,i])=>`<button data-v="${k}" class="${S.view===k?"on":""}">${i}<span>${t}</span></button>`).join("")}</nav><main id="main"></main><div id="cartbar"></div></div>`;
   $("#out").onclick=async()=>{await sb.auth.signOut();S.me=null;S.view=null;S.cart.clear();S.emp={};renderLogin()};
-  document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{S.view=b.dataset.v;S.q="";S.cat="";render()});
-  ({sell:vSell,stock:vStock,all:vAll,issue:vIssue,recv:vRecv,exp:vExp,prod:vProd,staff:vStaff,rep:vRep,log:vLog})[S.view]();
+  document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{S.view=b.dataset.v;S.q="";S.cat="";S.od=null;render()});
+  ({sell:vSell,stock:vStock,all:vAll,issue:vIssue,recv:vRecv,od:vOpenDay,exp:vExp,prod:vProd,staff:vStaff,rep:vRep,log:vLog})[S.view]();
 }
 function locPicker(id,onchange){
   if(S.me.role!=="manager")return"";
-  return `<select id="${id}" style="max-width:260px">${S.locs.map(l=>`<option value="${l.id}" ${l.id===S.loc?"selected":""}>${esc(l.name)}</option>`).join("")}</select>`;
+  const ods=(S.ods||[]).filter(o=>o.status==="open");
+  return `<select id="${id}" style="max-width:260px">${S.locs.map(l=>`<option value="${l.id}" ${l.id===S.loc?"selected":""}>${esc(l.name)}</option>`).join("")}${ods.map(o=>`<option value="od:${o.id}" ${("od:"+o.id)===S.loc?"selected":""}>أوبن داي: ${esc(o.name)}</option>`).join("")}</select>`;
 }
 const cats=()=>[...new Set(S.prods.map(p=>p.category).filter(Boolean))];
 function matchP(p,q){
@@ -193,12 +199,15 @@ function exactCode(q){const n=norm(q);if(!isDigits(n))return null;return S.prods
 /* ---------- sell ---------- */
 function vSell(){
   const loc=S.loc;
+  const od=odId();
   const emps=S.staff.filter(s=>s.active&&s.location_id===loc);
+  const empBox=od?`<input type="text" id="empn" placeholder="اسم البائع (اختياري)" value="${esc(S.emp[loc]||"")}" style="width:100%;margin-top:4px">`:`<select id="emp" style="width:100%;margin-top:4px">${emps.length?`<option value="">اختار اسمك</option>`+emps.map(s=>`<option value="${esc(s.name)}" ${S.emp[loc]===s.name?"selected":""}>${esc(s.name)}</option>`).join(""):`<option value="">لسه مفيش أسماء - المنيجر يضيفها من تبويب الموظفون</option>`}</select>`;
   $("#main").innerHTML=`<div class="row"><h2 class="sp">بيع${S.me.role==="manager"?"":" - "+esc(locName(loc))}</h2>${locPicker("lp")}</div>
-  <div class="row" style="margin-bottom:8px"><label style="flex:1;max-width:360px">مين اللي بيبيع؟ <select id="emp" style="width:100%;margin-top:4px">${emps.length?`<option value="">اختار اسمك</option>`+emps.map(s=>`<option value="${esc(s.name)}" ${S.emp[loc]===s.name?"selected":""}>${esc(s.name)}</option>`).join(""):`<option value="">لسه مفيش أسماء - المنيجر يضيفها من تبويب الموظفون</option>`}</select></label></div>
+  <div class="row" style="margin-bottom:8px"><label style="flex:1;max-width:360px">مين اللي بيبيع؟ ${empBox}</label></div>
   <div class="search"><input type="search" id="q" placeholder="اكتب كود الصنف أو اسمه" value="${esc(S.q)}" autocomplete="off" enterkeyhint="done"></div>
   <div class="chips" id="chips"></div><div class="grid" id="grid"></div>`;
   if($("#emp"))$("#emp").onchange=e=>{S.emp[S.loc]=e.target.value};
+  if($("#empn"))$("#empn").oninput=e=>{S.emp[S.loc]=e.target.value};
   if($("#lp"))$("#lp").onchange=e=>{S.loc=e.target.value;S.cart.clear();render()};
   const draw=()=>{
     $("#chips").innerHTML=[["","الكل"],...cats().map(c=>[c,c])].map(([v,t])=>`<button class="chip ${S.cat===v?"on":""}" data-c="${esc(v)}">${esc(t)}</button>`).join("");
@@ -206,7 +215,7 @@ function vSell(){
     const ex=exactCode(S.q);
     let list=S.prods.filter(p=>(!S.cat||p.category===S.cat)&&matchP(p,S.q));
     if(ex)list=norm(S.q).length>=3?[ex]:[ex,...list.filter(p=>p!==ex)];
-    $("#grid").innerHTML=list.map(p=>{const q=getQty(loc,p.id);return `<button class="pcard ${q<=0?"out":""} ${ex===p?"hit":""}" data-id="${p.id}"><span class="code">${esc(p.code)}</span><span class="qty ${q<=0?"zero":""}">${!hasRow(loc,p.id)?"غير مسجل":q<=0?"خلص":num(q)}</span><div class="pimg">${img(p)}</div><div class="pinfo"><div class="pname">${esc(p.name)}</div><div class="psize">${esc(p.size_label||"")}</div><div class="pprice">${p.price==null?"—":money(p.price)}</div></div></button>`}).join("")||`<div class="muted">مفيش صنف بالكود ده</div>`;
+    $("#grid").innerHTML=list.map(p=>{const q=sellQty(p.id);return `<button class="pcard ${q<=0?"out":""} ${ex===p?"hit":""}" data-id="${p.id}"><span class="code">${esc(p.code)}</span><span class="qty ${q<=0?"zero":""}">${!sellHas(p.id)?"غير مسجل":q<=0?"خلص":num(q)}</span><div class="pimg">${img(p)}</div><div class="pinfo"><div class="pname">${esc(p.name)}</div><div class="psize">${esc(p.size_label||"")}</div><div class="pprice">${p.price==null?"—":money(p.price)}</div></div></button>`}).join("")||`<div class="muted">مفيش صنف بالكود ده</div>`;
     document.querySelectorAll(".pcard").forEach(b=>b.onclick=()=>addCart(b.dataset.id));
   };
   $("#q").oninput=e=>{S.q=e.target.value;draw()};
@@ -214,8 +223,8 @@ function vSell(){
   draw();drawCart();if(matchMedia("(pointer:fine)").matches)$("#q").focus();
 }
 function addCart(id){
-  const p=S.byId.get(id),have=getQty(S.loc,id),cur=S.cart.get(id)||0;
-  if(!hasRow(S.loc,id)){toast("رصيد "+p.name+" لسه ما اتسجلش في المكان ده",true);return}
+  const p=S.byId.get(id),have=sellQty(id),cur=S.cart.get(id)||0;
+  if(!sellHas(id)){toast("رصيد "+p.name+" لسه ما اتسجلش في المكان ده",true);return}
   if(have<=cur){toast("مفيش رصيد كفاية من "+p.name,true);return}
   S.saleReq=null;S.cart.set(id,cur+1);drawCart();toast("اتضاف: "+p.name+" "+(p.size_label||""));
 }
@@ -236,16 +245,19 @@ function openCart(){
     const sh=$("#sh");
     sh.onclick=e=>{if(e.target===sh){closeSheet();drawCart()}};
     $("#cc").onclick=()=>{closeSheet();drawCart()};
-    sh.querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>{S.saleReq=null;const id=b.dataset.p;if(getQty(S.loc,id)>(S.cart.get(id)||0))S.cart.set(id,S.cart.get(id)+1);else toast("ده كل الرصيد",true);closeSheet();draw()});
+    sh.querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>{S.saleReq=null;const id=b.dataset.p;if(sellQty(id)>(S.cart.get(id)||0))S.cart.set(id,S.cart.get(id)+1);else toast("ده كل الرصيد",true);closeSheet();draw()});
     sh.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{S.saleReq=null;const id=b.dataset.m,q=S.cart.get(id)-1;q<=0?S.cart.delete(id):S.cart.set(id,q);closeSheet();draw()});
     $("#ok").onclick=async e=>{e.target.disabled=true;
       const emp=S.emp[S.loc]||"";
-      if(!emp&&S.staff.some(s=>s.active&&s.location_id===S.loc)){toast("اختار اسمك من قايمة مين اللي بيبيع الأول",true);e.target.disabled=false;return}
+      const od=odId();
+      if(!od&&!emp&&S.staff.some(s=>s.active&&s.location_id===S.loc)){toast("اختار اسمك من قايمة مين اللي بيبيع الأول",true);e.target.disabled=false;return}
       const items=[...S.cart].map(([product_id,qty])=>({product_id,qty}));
       S.saleReq=S.saleReq||uid();
-      const {error}=await sb.rpc("app_sell",{p_location:S.loc,p_items:items,p_request:S.saleReq,p_employee:emp||null});
+      const {error}=od
+        ? await sb.rpc("app_od_sell",{p_od:od,p_items:items,p_request:S.saleReq,p_employee:emp||null})
+        : await sb.rpc("app_sell",{p_location:S.loc,p_items:items,p_request:S.saleReq,p_employee:emp||null});
       if(error){toast(error.message,true);e.target.disabled=false;return}
-      S.saleReq=null;S.cart.clear();closeSheet();await refreshStock();toast("تم البيع وخصم المخزون");render()};
+      S.saleReq=null;S.cart.clear();closeSheet();await refreshStock();await refreshOD();toast(od?"تم البيع وخصم من الأوبن داي":"تم البيع وخصم المخزون");render()};
   };
   draw();
 }
@@ -431,6 +443,93 @@ function vStaff(){
     if(error){toast(error.message,true);e.target.disabled=false;return}
     $("#sn").value="";await refreshStaff();draw();e.target.disabled=false;toast("اتضاف")};
   draw();
+}
+/* ---------- open day (temporary bazaar) ---------- */
+const odState={name:"",days:1,start:""};
+const fdate=d=>{if(!d)return "";const[a,b,c]=String(d).split("-").map(Number);return new Date(Date.UTC(a,b-1,c)).toLocaleDateString("ar-EG",{day:"numeric",month:"short",timeZone:"UTC"})};
+async function refreshOD(){
+  try{
+    const [ods,st]=await Promise.all([fetchAll(()=>sb.from("open_days").select("*").order("start_date",{ascending:false})),fetchAll(()=>sb.from("open_day_stock").select("*"))]);
+    S.ods=ods;S.odStock=new Map(st.map(r=>[r.open_day_id+"|"+r.product_id,r.qty]));
+  }catch(e){S.ods=[];S.odStock=new Map()}
+}
+async function vOpenDay(){
+  if(S.me.role!=="manager"){S.view="sell";render();return}
+  if(S.od)return odDetail();
+  const today=new Date().toLocaleDateString("en-CA",{timeZone:"Africa/Cairo"});
+  odState.start=odState.start||today;
+  $("#main").innerHTML=`<h2>أوبن داي</h2><div class="muted" style="margin-bottom:10px">بازار مؤقت يوم أو ٣ أيام، منفصل عن الفروع. بتصرف له بضاعة من المخزن الرئيسي بإذن صرف، والبيع بيتخصم منه هو بس، وعند الإقفال الباقي بيرجع للمخزون الرئيسي بالكمية اللي تتأكد منها فعليًا.</div>
+  <div class="card"><label>الاسم<input type="text" id="odn" placeholder="مثلا: أوبن داي المعادي" value="${esc(odState.name)}"></label>
+  <div class="chips" id="odd" style="margin-top:10px">${[[1,"يوم واحد"],[3,"٣ أيام"]].map(([d,x])=>`<button class="chip ${odState.days===d?"on":""}" data-d="${d}">${x}</button>`).join("")}</div>
+  <label style="margin-top:10px">يبدأ<input type="date" id="ods" value="${esc(odState.start)}"></label>
+  <button class="btn cta" id="odc" style="width:100%;margin-top:10px">إنشاء أوبن داي</button></div>
+  <h2 style="margin-top:22px">الأوبن داي</h2><div id="odl"></div>`;
+  document.querySelectorAll("#odd .chip").forEach(b=>b.onclick=()=>{odState.days=+b.dataset.d;document.querySelectorAll("#odd .chip").forEach(x=>x.classList.toggle("on",x===b))});
+  $("#odn").oninput=e=>odState.name=e.target.value;
+  $("#ods").onchange=e=>odState.start=e.target.value;
+  $("#odc").onclick=async e=>{
+    const nm=$("#odn").value.trim();
+    if(!nm){toast("اكتب اسم الأوبن داي",true);return}
+    e.target.disabled=true;
+    const {data,error}=await sb.rpc("app_od_create",{p_name:nm,p_days:odState.days,p_start:odState.start||null});
+    if(error){toast(error.message,true);e.target.disabled=false;return}
+    await refreshOD();odState.name="";S.od=data;toast("اتعمل الأوبن داي");vOpenDay()};
+  const list=S.ods||[];
+  $("#odl").innerHTML=list.length?`<div class="table-wrap"><table><thead><tr><th class="l">الاسم</th><th>المدة</th><th>الحالة</th></tr></thead><tbody>${list.map(o=>`<tr data-od="${o.id}" style="cursor:pointer"><td class="l">${esc(o.name)}<div class="muted">${fdate(o.start_date)} ← ${fdate(o.end_date)}</div></td><td>${o.days===1?"يوم":"٣ أيام"}</td><td><span class="tag ${o.status==="closed"?"":"out"}">${o.status==="closed"?"مقفول":"مفتوح"}</span></td></tr>`).join("")}</tbody></table></div>`:`<div class="muted">لسه مفيش أوبن داي</div>`;
+  document.querySelectorAll("[data-od]").forEach(r=>r.onclick=()=>{S.od=r.dataset.od;vOpenDay()});
+}
+async function odDetail(){
+  const od=(S.ods||[]).find(x=>x.id===S.od);
+  if(!od){S.od=null;return vOpenDay()}
+  const rep=await sb.rpc("app_od_report",{p_od:od.id});
+  const rows=((rep.data)||[]).filter(r=>S.byId.has(r.product_id));
+  const iss=rows.reduce((a,r)=>a+(+r.issued||0),0), sld=rows.reduce((a,r)=>a+(+r.sold||0),0),
+        rev=rows.reduce((a,r)=>a+(+r.revenue||0),0), rem=rows.reduce((a,r)=>a+(+r.remaining||0),0),
+        mis=rows.reduce((a,r)=>a+(+r.missing||0),0), ret=rows.reduce((a,r)=>a+(+r.returned||0),0);
+  const today=new Date().toLocaleDateString("en-CA",{timeZone:"Africa/Cairo"});
+  const late=od.status==="open"&&today>od.end_date;
+  $("#main").innerHTML=`<div class="row"><h2 class="sp">${esc(od.name)}</h2><button class="btn ghost" id="odback">رجوع</button></div>
+  <div class="muted" style="margin-bottom:8px">${fdate(od.start_date)} ← ${fdate(od.end_date)} · ${od.days===1?"يوم واحد":"٣ أيام"} · <span class="tag ${od.status==="closed"?"":"out"}">${od.status==="closed"?"مقفول":"مفتوح"}</span>${late?" · المدة خلصت، محتاج إقفال يدوي":""}</div>
+  <div class="cards"><div class="card stat"><div class="muted">اتصرف</div><b>${num(iss)}</b></div><div class="card stat"><div class="muted">اتباع</div><b>${num(sld)}</b></div><div class="card stat"><div class="muted">الإيراد</div><b>${money(rev)}</b></div><div class="card stat"><div class="muted">الباقي</div><b>${num(rem)}</b></div></div>
+  ${od.status==="open"?`<div class="row" style="flex-wrap:wrap;margin:10px 0"><button class="btn" id="odissue">إذن صرف من المخزون</button><button class="btn ghost" id="odsell">بيع في الأوبن داي</button><button class="btn cta" id="odclose">إقفال وإرجاع الباقي</button></div>`
+   :`<div class="card stat" style="margin:10px 0"><div class="muted">اتقفل · رجع للمخزن ${num(ret)} · فرق ناقص ${num(mis)}</div><b>${mis>0?"في فرق محتاج مراجعة":"كل حاجة رجعت"}</b></div>`}
+  <div class="table-wrap" style="max-height:60vh"><table><thead><tr><th class="l">الصنف</th><th>اتصرف</th><th>اتباع</th><th>الباقي</th>${od.status==="closed"?"<th>رجع</th><th>فرق</th>":""}</tr></thead><tbody>${rows.length?rows.slice().sort((a,b)=>(+b.issued)-(+a.issued)).map(r=>{const p=S.byId.get(r.product_id);return `<tr><td class="l">${esc(p.name)} <span class="muted">${esc(p.size_label||"")}</span></td><td>${num(r.issued)}</td><td>${num(r.sold)}</td><td>${num(r.remaining)}</td>${od.status==="closed"?`<td>${num(r.returned)}</td><td class="${+r.missing>0?"z":""}">${+r.missing>0?num(r.missing):"—"}</td>`:""}</tr>`}).join(""):`<tr><td colspan="6" class="muted">لسه ما اتصرفش بضاعة</td></tr>`}</tbody></table></div>`;
+  $("#odback").onclick=()=>{S.od=null;vOpenDay()};
+  if($("#odissue"))$("#odissue").onclick=()=>odIssueSheet(od);
+  if($("#odsell"))$("#odsell").onclick=()=>{S.view="sell";S.loc="od:"+od.id;S.cart.clear();render()};
+  if($("#odclose"))$("#odclose").onclick=()=>odCloseSheet(od,rows);
+}
+function odIssueSheet(od){
+  const st={lines:new Map(),q:""};
+  document.body.insertAdjacentHTML("beforeend",`<div class="sheet" id="sh"><div class="box"><h2>إذن صرف ← ${esc(od.name)}</h2><div class="muted">البضاعة بتخرج من المخزن الرئيسي وتتحول على الأوبن داي.</div><div id="ied" style="margin-top:8px"></div><input type="text" id="int" placeholder="ملاحظة (اختياري)" style="margin:10px 0"><div class="row"><button class="btn ghost" id="cc">إلغاء</button><button class="btn cta" id="ok">تأكيد الإذن</button></div></div></div>`);
+  $("#cc").onclick=closeSheet;
+  lineEditor($("#ied"),st,()=>"main");
+  $("#ok").onclick=async e=>{
+    if(!st.lines.size){toast("ضيف أصناف الأول",true);return}
+    e.target.disabled=true;
+    const items=[...st.lines].map(([product_id,qty])=>({product_id,qty}));
+    st.req=st.req||uid();
+    const {error}=await sb.rpc("app_od_issue",{p_od:od.id,p_items:items,p_note:$("#int").value||null,p_request:st.req});
+    if(error){toast(error.message,true);e.target.disabled=false;return}
+    st.req=null;closeSheet();await refreshStock();await refreshOD();toast("اتسجل الإذن");vOpenDay()};
+}
+function odCloseSheet(od,rows){
+  const pend=rows.filter(r=>+r.remaining>0);
+  const val={};pend.forEach(r=>{val[r.product_id]=String(r.remaining)});
+  document.body.insertAdjacentHTML("beforeend",`<div class="sheet" id="sh"><div class="box"><h2>إقفال ${esc(od.name)}</h2><div class="muted">اكتب اللي رجع فعليًا لكل صنف. اللي مش رجع مش بيتحسب مرتجع ولا بيع، بيتسجل فرق (ناقص أو تالف).</div><div id="cl" style="margin-top:10px"></div><div class="row" style="margin-top:10px"><button class="btn ghost" id="cc">إلغاء</button><button class="btn cta" id="ok">تأكيد الإقفال</button></div></div></div>`);
+  const draw=()=>{
+    $("#cl").innerHTML=pend.map(r=>{const p=S.byId.get(r.product_id);const v=parseInt(val[r.product_id]||"0",10)||0;const diff=(+r.remaining)-v;
+      return `<div class="line"><div class="nm">${esc(p.name)} <span class="muted">${esc(p.size_label||"")}</span><div class="muted">الباقي ${num(r.remaining)}${diff>0?` · فرق ${num(diff)}`:""}</div></div><input type="number" min="0" max="${r.remaining}" value="${v}" data-r="${r.product_id}" style="width:90px;text-align:center"></div>`}).join("")||`<div class="muted">مفيش بضاعة باقية</div>`;
+    document.querySelectorAll("[data-r]").forEach(i=>i.onchange=()=>{val[i.dataset.r]=i.value;draw()});
+  };
+  draw();
+  $("#cc").onclick=closeSheet;
+  $("#ok").onclick=async e=>{
+    e.target.disabled=true;
+    const items=rows.map(r=>({product_id:r.product_id,returned:parseInt(val[r.product_id]||"0",10)||0}));
+    const {error}=await sb.rpc("app_od_close",{p_od:od.id,p_items:items,p_request:uid(),p_note:null});
+    if(error){toast(error.message,true);e.target.disabled=false;return}
+    closeSheet();await refreshStock();await refreshOD();toast("اتقفل الأوبن داي ورجع الباقي للمخزن");vOpenDay()};
 }
 /* ---------- report ---------- */
 const repState={y:new Date().getFullYear(),m:new Date().getMonth()+1,loc:""};
