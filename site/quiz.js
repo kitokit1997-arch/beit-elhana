@@ -69,6 +69,9 @@ function form() {
       <p class="quiz-err" id="quiz-err" role="alert"></p>
       <button class="cta-honey" type="submit">استلم هديتي</button>
     </form>`);
+  /* لو العميل مسجّل دخول (auth.js) نملا الاسم والموبايل */
+  const user = window.bhUser?.();
+  if (user) { dlg.querySelector("input[name=name]").value = user.name; dlg.querySelector("input[name=phone]").value = user.phone; }
   dlg.querySelector("input[name=name]").focus({preventScroll: true});
 }
 async function submit(formEl) {
