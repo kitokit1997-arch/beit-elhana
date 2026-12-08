@@ -1,15 +1,15 @@
-.gift-bar{display:grid;gap:6px;width:100%;border:0;border-top:1px solid var(--c-line,#E4DECF);background:var(--c-cream,#FBF7EE);padding:4px 16px 20px;font:inherit;color:var(--c-olive-deep,#1F3D28);cursor:pointer;text-align:start;min-height:44px}
+.gift-bar{display:grid;gap:6px;width:100%;border:0;border-top:1px solid var(--c-line,#E8E0C8);background:var(--c-cream,#FFFBF0);padding:4px 16px 20px;font:inherit;color:var(--c-olive-deep,#143F22);cursor:pointer;text-align:start;min-height:44px}
 .gb-text{font-size:.84rem;line-height:1.4;text-align:center}
-.gb-text b{color:var(--c-olive,#2E5A3A)}
-.gb-track{position:relative;height:10px;border-radius:99px;background:var(--c-olive-wash,#E4EDE3);margin-inline:14px}
-.gb-fill{position:absolute;inset-block:0;inset-inline-start:0;width:var(--p,0%);border-radius:99px;background:var(--c-olive,#2E5A3A);transition:width 900ms var(--ease-out,cubic-bezier(.16,1,.3,1))}
-.gift-bar[data-state=won] .gb-fill{background:var(--c-honey,#E9A825)}
-.gb-mark{position:absolute;top:50%;inset-inline-start:var(--at);width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;background:#fff;border:2px solid var(--c-line,#E4DECF);display:grid;place-items:center;transition:background 240ms,border-color 240ms,transform 240ms}
+.gb-text b{color:var(--c-olive,#1F7A33)}
+.gb-track{position:relative;height:10px;border-radius:99px;background:var(--c-olive-wash,#E3F2E4);margin-inline:14px}
+.gb-fill{position:absolute;inset-block:0;inset-inline-start:0;width:var(--p,0%);border-radius:99px;background:var(--c-olive,#1F7A33);transition:width 900ms var(--ease-out,cubic-bezier(.16,1,.3,1))}
+.gift-bar[data-state=won] .gb-fill{background:var(--c-honey,#F2B01E)}
+.gb-mark{position:absolute;top:50%;inset-inline-start:var(--at);width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;background:#fff;border:2px solid var(--c-line,#E8E0C8);display:grid;place-items:center;transition:background 240ms,border-color 240ms,transform 240ms}
 [dir=rtl] .gb-mark{margin:-11px -11px 0 0}
 .gb-mark::before{content:"🎁";font-size:11px;filter:grayscale(1);opacity:.55}
-.gb-mark.on{background:var(--c-honey-wash,#FFF3D6);border-color:var(--c-honey,#E9A825)}
+.gb-mark.on{background:var(--c-honey-wash,#FFF1CC);border-color:var(--c-honey,#F2B01E)}
 .gb-mark.on::before{filter:none;opacity:1}
-.gb-mark em{position:absolute;top:100%;margin-top:1px;font-style:normal;font-size:.68rem;color:var(--c-muted,#5E6B5F);white-space:nowrap}
+.gb-mark em{position:absolute;top:100%;margin-top:1px;font-style:normal;font-size:.68rem;color:var(--c-muted,#566657);white-space:nowrap}
 .gift-bar.pop .gb-track{animation:gb-pop 900ms var(--ease-out,ease) both}
 @keyframes gb-pop{0%{transform:scaleY(1)}30%{transform:scaleY(1.9)}100%{transform:scaleY(1)}}
 .gift-option.locked{opacity:.55}

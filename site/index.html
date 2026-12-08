@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <meta name="description" content="بيت الهنا: اختيارات طبيعية للفطار والسناك والمطبخ. عسل، زيوت، مكسرات وأكتر. اطلب أونلاين والدفع عند الاستلام.">
-<meta name="theme-color" content="#FBF7EE">
+<meta name="theme-color" content="#FFFBF0">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="assets/favicon-192.png">
@@ -27,7 +27,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap">
 <link rel="stylesheet" href="style.css?v=21">
 <link rel="stylesheet" href="swap.css?v=21">
-<link rel="stylesheet" href="hero.css?v=1">
+<link rel="stylesheet" href="hero.css?v=2">
 <link rel="stylesheet" href="gifts.css?v=1">
 <link rel="stylesheet" href="quiz.css?v=1">
 <link rel="stylesheet" href="mascot.css?v=1">
@@ -38,7 +38,7 @@
 <script src="budget.js" defer></script>
 <script src="complement.js?v=1" defer></script>
 <script src="swap.js?v=22" defer></script>
-<script src="hero.js?v=1" defer></script>
+<script src="hero.js?v=2" defer></script>
 <script src="data.js?v=1" defer></script>
 <script src="gifts.js?v=1" defer></script>
 <script src="quiz.js?v=1" defer></script>
@@ -46,7 +46,6 @@
 <script src="router.js?v=1" defer></script>
 </head>
 <body>
-<div class="offers-strip" id="offers-strip"><span>الدفع عند الاستلام</span><i aria-hidden="true">·</i><span>شحن لكل المحافظات</span><i aria-hidden="true">·</i><a href="#honey-offers">شوف عروض العسل ←</a></div>
 <header>
   <div class="wrap top">
     <div class="menu-wrap">
@@ -75,6 +74,7 @@
 </header>
 <div class="searchbar wrap" role="search"><label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="M15 15l6 6"/></svg><input type="search" id="search" placeholder="دوّر على منتج، عسل، زيت، مكسرات" aria-label="البحث عن منتج" autocomplete="off"></label><div id="search-sugg" role="listbox" aria-label="اقتراحات البحث" hidden></div></div>
 <main class="wrap">
+  <section class="brand-hero v-home" aria-label="بيت الهنا"><img src="assets/brand.webp" width="400" height="368" alt="بيت الهنا" fetchpriority="high"><p>اختيارات تطمئن لها.. وطعم يحبه أهل البيت</p></section>
   <section class="swap-hero v-home" id="swap-hero" aria-labelledby="hero-title">
     <p class="eyebrow">من بيت الهنا… لبيتك</p>
     <h1 id="hero-title">بدّل أكلك… <span class="hl">مش عاداتك</span></h1>
@@ -184,6 +184,10 @@
     <div class="section-head"><h2 id="category-title">تسوّق حسب القسم</h2></div>
     <div class="category-grid" id="category-grid"></div>
   </section>
+  <section class="home-products v-home" id="home-products" aria-labelledby="hp-title">
+    <div class="section-head"><h2 id="hp-title">منتجاتنا</h2><a href="#offers">كل المنتجات ←</a></div>
+    <div class="hp-scroll" id="hp-scroll" tabindex="0" role="region" aria-label="قائمة المنتجات، اسحب لليمين"></div>
+  </section>
   <section class="shipping" id="shipping"><div><h2>الشحن والتوصيل</h2><p>اختار منطقة التوصيل في السلة. الشحنات حتى ٢ كجم لها تعريفة حسب المنطقة، ومنها الشروق بـ٨١ جنيه. الفريق بيأكد تكلفة الشحن والمدة بعد مراجعة الوزن بالتغليف والعنوان على واتساب.</p></div><button class="secondary" type="button" id="shipping-cart">احسب الشحن في السلة</button></section>
   <section class="help" id="help" aria-labelledby="help-title">
     <h2 id="help-title">خدمة العملاء</h2>
@@ -216,7 +220,7 @@
       </details>
   </section>
 </main>
-<footer><div class="wrap footer"><a class="brand" href="#">بيت الهنا</a><p>اختيارات تطمئن لها.. وطعم يحبه أهل البيت</p><a href="#locations">فروعنا</a><a href="#help">خدمة العملاء</a><div class="pay-badges footer-pay" aria-label="طرق الدفع"><span class="pay-chip"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.500" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.800"/></svg>الدفع عند الاستلام</span></div></div></footer>
+<footer><div class="wrap footer"><a class="brand" href="#">بيت الهنا</a><p>اختيارات تطمئن لها.. وطعم يحبه أهل البيت</p><a href="#locations">فروعنا</a><a href="#help">خدمة العملاء</a><div class="pay-badges footer-pay" aria-label="طرق الدفع"><span class="pay-chip"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.500" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.800"/></svg>الدفع عند الاستلام</span><span class="pay-chip">شحن لكل المحافظات</span></div></div></footer>
 <dialog id="budget-dialog" aria-labelledby="budget-dialog-title"><div class="dialog-head"><p>كوّن طلبك</p><button type="button" data-close="budget-dialog" aria-label="إغلاق تكوين الطلب">×</button></div><div class="budget-workspace">    <div class="budget-settings">
       <p class="eyebrow">اختيارات على قد احتياجك</p>
       <h2 id="budget-dialog-title">كوّن طلبك على ميزانيتك</h2>
@@ -282,7 +286,7 @@
     <select id="shipping-zone"><option value="">اختار منطقة التوصيل</option></select>
     <p id="shipping-info"></p>
     <dl id="cart-totals"></dl>
-    <div class="pay-badges" aria-label="طرق الدفع"><span class="pay-chip"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.500" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.800"/></svg>الدفع عند الاستلام</span></div>
+    <div class="pay-badges" aria-label="طرق الدفع"><span class="pay-chip"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.500" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.800"/></svg>الدفع عند الاستلام</span><span class="pay-chip">شحن لكل المحافظات</span></div>
     <a class="primary" id="send-order" target="_self" rel="noopener" hidden>كمّل الطلب على واتساب</a>
     <p id="order-note" hidden>هيفتح واتساب برسالة جاهزة. اضغط إرسال هناك عشان الفريق يراجع الطلب؛ فتح واتساب وحده مش تأكيد للطلب.</p>
     <div id="order-fallback" hidden>

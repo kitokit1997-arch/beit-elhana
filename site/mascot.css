@@ -1,18 +1,18 @@
 .mascot{position:fixed;z-index:30;inset-inline-end:14px;bottom:86px;display:flex;flex-direction:column;align-items:flex-end;gap:8px;pointer-events:none;max-width:min(210px,62vw)}
 @media (min-width:768px){.mascot{bottom:24px}}
 .mascot>*{pointer-events:auto}
-.mascot-face{width:56px;height:56px;border-radius:50%;padding:0;border:0;background:transparent;cursor:pointer;transform:rotate(var(--tilt,0deg));transition:transform 240ms var(--ease-out,ease);filter:drop-shadow(0 4px 8px #1F3D2830)}
+.mascot-face{width:56px;height:56px;border-radius:50%;padding:0;border:0;background:transparent;cursor:pointer;transform:rotate(var(--tilt,0deg));transition:transform 240ms var(--ease-out,ease);filter:drop-shadow(0 4px 8px #143F2230)}
 .mascot-face .face{display:block}
-.mascot-face:focus-visible{outline:3px solid var(--c-honey,#E9A825);outline-offset:3px}
-.mascot[data-mood=won] .face-bg{fill:var(--c-honey-wash,#FFF3D6)}
+.mascot-face:focus-visible{outline:3px solid var(--c-honey,#F2B01E);outline-offset:3px}
+.mascot[data-mood=won] .face-bg{fill:var(--c-honey-wash,#FFF1CC)}
 .mascot[data-mood=won] .face-stars{opacity:1}
 .mascot:not(.cheer) .mascot-face{animation:mascot-bob 4s ease-in-out infinite}
 .mascot.cheer .mascot-face{animation:mascot-cheer 900ms var(--ease-out,ease)}
-.mascot-bubble{position:relative;background:#fff;border:2px solid var(--c-olive,#2E5A3A);border-radius:16px 16px 4px 16px;padding:10px 12px;font-size:.9rem;line-height:1.5;color:var(--c-olive-deep,#1F3D28);box-shadow:0 6px 18px #1F3D2820}
+.mascot-bubble{position:relative;background:#fff;border:2px solid var(--c-olive,#1F7A33);border-radius:16px 16px 4px 16px;padding:10px 12px;font-size:.9rem;line-height:1.5;color:var(--c-olive-deep,#143F22);box-shadow:0 6px 18px #143F2220}
 .mascot-bubble.in{animation:rise 360ms var(--ease-out,ease) both}
 .m-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
-.m-actions a,.m-actions button{min-height:44px;padding-inline:12px;border-radius:12px;border:1.5px solid var(--c-olive,#2E5A3A);background:var(--c-olive-wash,#E4EDE3);color:var(--c-olive,#2E5A3A);font:inherit;font-weight:700;display:inline-flex;align-items:center;cursor:pointer;text-decoration:none}
-.m-actions [data-mascot-hide]{border-color:transparent;background:none;color:var(--c-muted,#5E6B5F);font-weight:400}
+.m-actions a,.m-actions button{min-height:44px;padding-inline:12px;border-radius:12px;border:1.5px solid var(--c-olive,#1F7A33);background:var(--c-olive-wash,#E3F2E4);color:var(--c-olive,#1F7A33);font:inherit;font-weight:700;display:inline-flex;align-items:center;cursor:pointer;text-decoration:none}
+.m-actions [data-mascot-hide]{border-color:transparent;background:none;color:var(--c-muted,#566657);font-weight:400}
 @keyframes mascot-bob{0%,100%{translate:0 0}50%{translate:0 -4px}}
 @keyframes mascot-cheer{0%{scale:1}30%{scale:1.35;translate:0 -10px}60%{scale:.95}100%{scale:1}}
 @media (prefers-reduced-motion:reduce){.mascot-face,.mascot-bubble.in,.mascot.cheer .mascot-face,.mascot:not(.cheer) .mascot-face{animation:none;transition:none}}

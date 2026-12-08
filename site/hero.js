@@ -3,7 +3,7 @@
 const root = document.getElementById("swap-hero");
 if (!root || typeof variants === "undefined") return;
 
-const SWAP_MS = 5200;
+const SWAP_MS = 2600;
 const motionOK = !matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /* رسومات عامة بدون ماركات، رمادي باهت علشان تبان "قبل" */
@@ -104,4 +104,11 @@ document.addEventListener("visibilitychange", () => document.hidden ? stop() : s
 
 paint();
 if (motionOK) start();
+
+/* شريط منتجات أفقي في آخر الصفحة الرئيسية */
+const strip = document.getElementById("hp-scroll");
+if (strip) strip.innerHTML = items.map(item => {
+  const v = variants.get(item.sku);
+  return `<a class="hp-card" href="#sku=${v.option[3]}">${photo(imageOf(item.sku), "hp-photo")}<b>${v.product.name}</b><small>${money(priceOf(item.sku))}</small></a>`;
+}).join("");
 })();
