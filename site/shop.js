@@ -161,6 +161,8 @@ function selectCategory(id, scroll) {
     button.setAttribute("aria-pressed", String(button.dataset.filter === id));
   });
   renderCatalog();
+  const pressed = get("filters").querySelector('[aria-pressed="true"]');
+  if (pressed && pressed.offsetParent) pressed.scrollIntoView({block: "nearest", inline: "center"});
   if (scroll) {
     get("shop").scrollIntoView();
     get("filters").querySelector('[aria-pressed="true"]')?.focus({preventScroll: true});
@@ -411,8 +413,11 @@ window.addEventListener("hashchange", syncProductFromUrl);
 
 get("category-grid").innerHTML = categories.map(([id, label, image]) =>
   `<button type="button" class="category" data-category="${id}"><div class="cat-circle">${(image ? photo(image) : `<div class="category-placeholder" aria-hidden="true"></div>`)}</div><span>${label}</span></button>`).join("");
-get("filters").innerHTML = [["all","كل المنتجات"], ...categories].map(([id,label]) =>
-  `<button type="button" data-filter="${id}" aria-pressed="false">${label}</button>`).join("");
+/* أقسام المتجر: كروت بصور، وأول واحد "كل المنتجات" */
+get("filters").innerHTML = [["all","كل المنتجات",null], ...categories].map(([id,label,image]) =>
+  `<button type="button" class="cat-chip" data-filter="${id}" aria-pressed="false"><span class="cc-ph">${id === "all"
+    ? `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg>`
+    : photo(image)}</span><span class="cc-label">${label}</span></button>`).join("");
 get("catalog-category").replaceChildren(...[["all", "كل الأقسام"], ...categories].map(([id, label]) => new Option(label, id)));
 get("catalog-category").addEventListener("change", event => selectCategory(event.target.value, false, true));
 for (const [id, [label]] of Object.entries(zones)) get("shipping-zone").add(new Option(label,id));

@@ -16,10 +16,20 @@
 .rx-home{margin-top:30px}
 .rx-home .section-head{display:flex;justify-content:space-between;align-items:baseline}
 .rx-home .section-head a{color:var(--c-olive);font-weight:700;min-height:44px;display:inline-flex;align-items:center}
-.rx-teaser{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 12px;scrollbar-width:none}
-.rx-tcard{flex:0 0 160px;scroll-snap-align:start;display:grid;gap:6px;padding:0;border:0;background:none;font:inherit;color:inherit;text-align:start;cursor:pointer}
-.rx-tcard img{width:160px;height:120px;object-fit:cover;border-radius:24px 24px 24px 6px}
-.rx-tcard b{font-size:.86rem;line-height:1.35}
+.rxh-lead{margin:-4px 0 12px;color:var(--c-muted)}
+/* وصفات كبيرة في الرئيسية */
+.rx-big{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 14px;scrollbar-width:none;overscroll-behavior-x:contain}
+.rxb-card{position:relative;flex:0 0 85%;scroll-snap-align:center;aspect-ratio:4/5;max-height:460px;padding:0;border:0;border-radius:36px 36px 36px 12px;overflow:hidden;background:var(--c-olive-deep);font:inherit;color:#fff;text-align:start;cursor:pointer;box-shadow:0 18px 36px -22px #07292A99;isolation:isolate}
+.rxb-card img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-1;transition:transform 600ms cubic-bezier(.16,1,.3,1)}
+.rxb-card::after{content:"";position:absolute;inset:40% 0 0;background:linear-gradient(180deg,#07292A00 0%,#07292Acc 62%,#07292Af2 100%);z-index:-1}
+.rxb-card:hover img{transform:scale(1.04)}
+.rxb-card:active{transform:scale(.985)}
+.rxb-txt{position:absolute;inset-inline:18px;bottom:64px;display:grid;gap:4px}
+.rxb-txt b{font-size:clamp(1.2rem,5.4vw,1.5rem);line-height:1.35;text-wrap:balance}
+.rxb-txt small{font-size:.86rem;color:#DCEAE9}
+.rxb-go{position:absolute;bottom:16px;inset-inline-start:18px;min-height:40px;display:inline-flex;align-items:center;padding-inline:16px;border-radius:999px;background:var(--c-honey,#C9822F);color:#2A1806;font-weight:700;font-size:.9rem}
+@media (min-width:768px){.rx-big{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));overflow:visible}.rxb-card{aspect-ratio:4/3}}
+@media (min-width:1100px){.rx-big{grid-template-columns:repeat(3,minmax(0,1fr))}.rxb-card{aspect-ratio:4/5}}
 /* داخل صفحة المنتج */
 .pp-recipes{margin-top:12px}
 .pp-recipes h4{margin:0 0 6px;font-size:.9rem;color:var(--c-olive)}

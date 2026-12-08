@@ -1,7 +1,7 @@
 /* راوتر بسيط: الرئيسية (#home) والعروض/المتجر (#offers وكل روابط المتجر). باقي الأقسام بتظهر في الاتنين. */
 (() => {
 const SHOP_IDS = new Set(["offers","shop","honey-offers","swap-meter","swap","budget","why-swap","featured","categories","gift-picker"]);
-let view = null;
+let view = null, shopTab = "#offers";
 const reduce = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const isProduct = h => h.startsWith("#product=") || h.startsWith("#sku=");
 
@@ -20,9 +20,12 @@ function apply(scroll) {
   const changed = next !== view;
   view = next;
   document.body.dataset.view = view;
+  /* المتجر (#shop) والعروض (#offers) نفس الـ view، فبنفرّق بينهم بآخر رابط اتداس */
+  if (view === "shop" && !isProduct(location.hash)) shopTab = location.hash === "#shop" ? "#shop" : "#offers";
   document.querySelectorAll(".bottom-nav a").forEach(a => {
     const h = a.getAttribute("href");
-    a.toggleAttribute("aria-current", (h === "#home" && view === "home") || (h === "#offers" && view === "shop"));
+    const on = (h === "#home" && view === "home") || (h === "#recipes" && view === "recipes") || (view === "shop" && h === shopTab);
+    if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
   });
   if (!scroll || isProduct(location.hash)) return;
   const id = decodeURIComponent(location.hash.slice(1));
@@ -34,8 +37,5 @@ function apply(scroll) {
 }
 window.addEventListener("hashchange", () => apply(true));
 apply(!!location.hash && !isProduct(location.hash));
-/* بحث من الصفحة الرئيسية يودّي للمتجر */
-const search = document.getElementById("search");
-search?.addEventListener("input", () => { if (view === "home" && search.value.trim()) { location.hash = "#shop"; } });
 window.bhView = () => view;
 })();

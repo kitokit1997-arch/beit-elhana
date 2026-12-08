@@ -33,13 +33,13 @@ function show(html, {menu = false, once = ""} = {}) {
 }
 function close() { open = false; bubble.hidden = true; btn.setAttribute("aria-expanded", "false"); }
 /* تلميح قصير: لو داس عليه يفتح القايمة */
-const hint = text => show(`<button type="button" class="m-hint" data-open-menu>${text}<small>اضغط وشوف تقدر تعمل إيه</small></button>`);
+const hint = text => show(`<button type="button" class="m-hint" data-open-menu>${text}<small>دوس عليّا</small></button>`);
 function menu() {
   show(`<b class="m-title">أهلًا! أنا هنّو 👋 تحب نعمل إيه؟</b>
     <span class="m-actions m-three">
       <a href="#recipes"><span>🍯</span>وصفات الهنا</a>
+      <a href="#offers"><span>🏷️</span>العروض</a>
       <button type="button" data-open-quiz><span>🎮</span>لعبة الهنا</button>
-      <a href="#gift-picker"><span>🎁</span>اختار هديتك</a>
     </span>`, {menu: true});
   bubble.querySelector("a,button")?.focus({preventScroll: true});
 }
@@ -70,10 +70,10 @@ addEventListener("scroll", () => {
 }, {passive: true});
 
 const lines = {
-  "offers": "دي عروضنا، وكل ما تطلب أكتر تكسب هدية 🎁",
+  "offers": "كل ما طلبك يكبر، تكسب هدية 🎁",
   "shop": "اختار قسم وهتظهر لك المنتجات",
-  "swap-meter": "حرّك السهم وشوف هتكسب إيه 😊",
-  "recipes": "اختار وصفة، وكل مكوّناتها عندنا 🍯"
+  "swap-meter": "حرّك السهم وشوف هديتك 😊",
+  "recipes": "اختار وصفة ومكوّناتها عندنا 🍯"
 };
 const io = new IntersectionObserver(entries => {
   for (const entry of entries) if (entry.isIntersecting && lines[entry.target.id] && entry.target.offsetParent && !seen.has("sec-" + entry.target.id)) hint(lines[entry.target.id]), seen.add("sec-" + entry.target.id);
@@ -94,5 +94,5 @@ document.addEventListener("bh:quiz", e => {
 });
 setMood(typeof currentLines === "function" ? currentLines().reduce((s, l) => s + l.price * l.quantity, 0) : 0);
 /* أول تلميح بعد ما المقدمة تخلص */
-setTimeout(() => hint("محتاج مساعدة؟ أنا هنّو 👋"), document.documentElement.classList.contains("intro-on") ? 5200 : 2600);
+setTimeout(() => hint("أهلًا! أنا هنّو 👋"), document.documentElement.classList.contains("intro-on") ? 5200 : 2600);
 })();

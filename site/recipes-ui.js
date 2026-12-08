@@ -45,7 +45,12 @@ if (page) {
   render();
   /* شريط وصفات صغير في الرئيسية */
   const teaser = document.getElementById("rx-teaser");
-  if (teaser) teaser.innerHTML = recipes.slice(0, 8).map(r => `<button type="button" class="rx-tcard" data-recipe="${r.id}"><img src="${r.photo}" alt="" loading="lazy" width="200" height="150"><b>${esc(r.title)}</b></button>`).join("");
+  /* وصفات كبيرة في الرئيسية: كارت صورة بعرض الشاشة تقريبًا */
+  const pick = [...recipeCategories.filter(([id]) => id !== "all").map(([id]) => recipes.find(r => r.cat === id)).filter(Boolean), ...recipes].filter((r, i, a) => a.indexOf(r) === i).slice(0, 6);
+  if (teaser) teaser.innerHTML = pick.map(r => `<button type="button" class="rxb-card" data-recipe="${r.id}">
+    <img src="${r.photo}" alt="" loading="lazy" width="640" height="480">
+    <span class="rxb-txt"><b>${esc(r.title)}</b><small>⏱ ${esc(cleanTime(r.time))} · ${r.products.length === 1 ? "منتج واحد" : r.products.length === 2 ? "منتجين" : new Intl.NumberFormat("ar-EG").format(r.products.length) + " منتجات"} من عندنا</small></span>
+    <span class="rxb-go" aria-hidden="true">شوف الوصفة</span></button>`).join("");
 }
 
 /* نافذة الوصفة */
