@@ -28,7 +28,7 @@ function show(html, {menu = false, once = ""} = {}) {
   bubble.hidden = false; bubble.classList.remove("in"); void bubble.offsetWidth; bubble.classList.add("in");
   btn.setAttribute("aria-expanded", String(menu));
   clearTimeout(timer);
-  if (!menu) timer = setTimeout(close, 5500);
+  if (!menu) timer = setTimeout(close, 3500);
   root.classList.add("talk"); setTimeout(() => root.classList.remove("talk"), 900);
 }
 function close() { open = false; bubble.hidden = true; btn.setAttribute("aria-expanded", "false"); }

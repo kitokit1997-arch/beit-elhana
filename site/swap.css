@@ -149,7 +149,7 @@ header,.searchbar{background:var(--c-cream)}
 @keyframes fall{from{transform:translate(0,0) rotate(0)}to{transform:translate(calc(var(--x) * 46vw),110%) rotate(var(--r));opacity:0}}
 
 /* ---------- بطاقات بدّل بدل ما ---------- */
-#swap{scroll-margin-top:12px}
+
 .swap-progress{display:flex;align-items:center;gap:10px;font-size:.92rem;color:var(--c-muted);white-space:nowrap}
 .swap-progress b{color:var(--c-olive)}
 #swap-count-bar{--p:0;display:block;width:110px;height:8px;border-radius:999px;background:var(--c-line);overflow:hidden;position:relative}

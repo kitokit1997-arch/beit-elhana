@@ -30,3 +30,19 @@ main>section+section{position:relative}
 .hp-card{border:0!important;border-radius:28px 28px 28px 8px;box-shadow:0 10px 26px -18px #07292A50}
 .hp-photo{border-radius:50%!important;background:#F4F8F7;padding:8px}
 .gift-bar{border-top:0!important;box-shadow:0 8px 16px -14px #07292A40}
+
+/* من المراجعة */
+html{scroll-padding-top:calc(var(--header-h,132px) + 12px)}
+.pp>*{min-width:0}
+.hero-dots button{width:44px}
+#catalog-sort,.filters button,.help summary,.offer-msgs a,footer a{min-height:44px;display:inline-flex;align-items:center}
+.help summary{display:list-item;padding-block:10px}
+.gb-mark em{font-size:.75rem}
+.gift-bar{max-width:1180px;margin-inline:auto}
+.swap-card em,.swap-card small{color:var(--c-muted)}
+#cart-count[data-zero],.bottom-nav [data-zero]{display:none}
+.gift-option{position:relative}
+.gift-option .gift-check,.gift-option [class*=check]{position:absolute;top:8px;inset-inline-end:8px}
+.rx-sheet .rx-buy{position:sticky;bottom:0;box-shadow:0 -12px 24px -16px #07292A55;z-index:1}
+.offer-msgs bdi{white-space:nowrap}
+#bn-count[data-zero]{display:none}

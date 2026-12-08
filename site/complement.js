@@ -21,7 +21,8 @@ window.complementsFor = (productId, option, preferred = []) => {
   const optionIndex = self ? Math.max(self.options.indexOf(option), 0) : 0;
   const seed = hash(productId) + optionIndex * 7919;
   const out = [];
-  const ok = key => variants.has(key) && variants.get(key).product.id !== productId && !out.includes(key);
+  const hasPhoto = key => { try { return !!imageOf(key); } catch { return true; } };
+  const ok = key => variants.has(key) && variants.get(key).product.id !== productId && !out.includes(key) && hasPhoto(key);
   /* ١) البدايل المقترحة للمنتج (لو هو منتج بديل) */
   for (const key of preferred) if (out.length < 2 && ok(key)) out.push(key);
   /* ٢) واحد من كل قسم مكمّل، والاختيار جوه القسم بيدور مع العبوة */

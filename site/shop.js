@@ -146,7 +146,7 @@ function renderCatalog() {
   const visibleSkuCount = visible.reduce((count, {options}) => count + options.filter(option => option[3] !== null).length, 0);
   get("catalog-count").textContent = !hasFilter ? "" : activeCategory === "all" && !terms.length
     ? `${number.format(catalogSize)} عبوة في ${number.format(categories.length)} أقسام، بالإضافة للباكدجات`
-    : `${number.format(visible.length)} نتيجة${visibleSkuCount ? " · " + number.format(visibleSkuCount) + " عبوة" : ""}`;
+    : `${visible.length === 1 ? "نتيجة واحدة" : visible.length === 2 ? "نتيجتين" : number.format(visible.length) + (visible.length <= 10 ? " نتايج" : " نتيجة")}${visibleSkuCount ? " · " + number.format(visibleSkuCount) + " عبوة" : ""}`;
   get("no-results").hidden = !!visible.length || !hasFilter;
 }
 
@@ -342,8 +342,12 @@ function summarize(lines) {
 function renderCart() {
   const lines = currentLines();
   const {subtotal, zone, needsConfirmation, shipping} = summarize(lines);
-  get("cart-count").textContent = number.format(lines.reduce((sum, line) => sum + line.quantity, 0));
+  const totalQty = lines.reduce((sum, line) => sum + line.quantity, 0);
+  get("cart-count").textContent = number.format(totalQty);
+  get("cart-count").toggleAttribute("data-zero", !totalQty);
+  document.querySelectorAll(".bottom-nav .nav-count, .bottom-nav [id*=count]").forEach(el => el.toggleAttribute("data-zero", !totalQty));
   get("bn-count").textContent = get("cart-count").textContent;
+  get("bn-count").toggleAttribute("data-zero", !totalQty);
   updateFreeShip(subtotal);
   const upsell = get("cart-upsell");
   if (upsell) upsell.innerHTML = window.cartUpsell ? window.cartUpsell(lines, subtotal) : "";

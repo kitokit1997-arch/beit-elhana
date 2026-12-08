@@ -10,7 +10,8 @@ const resolve = key => {
   const option = product.options[0];
   return {key: skuFor(product, option), product, option};
 };
-const cleanTime = t => String(t || "").replace(/\.$/, "");
+const cleanTime = t => String(t || "").replace(/\.$/, "").replace(/\d/g, d => "٠١٢٣٤٥٦٧٨٩"[d]);
+const recipeCount = n => n === 1 ? "وصفة واحدة" : n === 2 ? "وصفتين" : new Intl.NumberFormat("ar-EG").format(n) + (n <= 10 ? " وصفات" : " وصفة");
 const byId = new Map(recipes.map(r => [r.id, r]));
 
 /* المنتج + الوصفات اللي بيدخل فيها */
@@ -18,7 +19,7 @@ window.recipesFor = productId => recipes.filter(r => r.products.some(k => resolv
 window.recipeStrip = productId => {
   const list = window.recipesFor(productId).slice(0, 6);
   if (!list.length) return "";
-  return `<div class="pp-recipes"><h4>بيدخل في ${new Intl.NumberFormat("ar-EG").format(list.length)} ${list.length > 2 ? "وصفات" : "وصفة"}</h4>
+  return `<div class="pp-recipes"><h4>بيدخل في ${recipeCount(list.length)}</h4>
     <div class="rx-mini">${list.map(r => `<button type="button" class="rx-chip" data-recipe="${r.id}"><img src="${r.photo}" alt="" loading="lazy" width="56" height="56"><span><b>${esc(r.title)}</b><small>${esc(cleanTime(r.time))}</small></span></button>`).join("")}</div></div>`;
 };
 
@@ -32,7 +33,7 @@ if (page) {
     grid.innerHTML = recipes.filter(r => cat === "all" || r.cat === cat).map(r => `
       <button type="button" class="rx-card" data-recipe="${r.id}">
         <img src="${r.photo}" alt="" loading="lazy" width="320" height="240">
-        <span class="rx-body"><b>${esc(r.title)}</b><small>⏱ ${esc(cleanTime(r.time))} · ${new Intl.NumberFormat("ar-EG").format(r.products.length)} من منتجاتنا</small></span>
+        <span class="rx-body"><b>${esc(r.title)}</b><small>⏱ ${esc(cleanTime(r.time))} · ${r.products.length === 1 ? "منتج واحد" : r.products.length === 2 ? "منتجين" : new Intl.NumberFormat("ar-EG").format(r.products.length) + " منتجات"} من عندنا</small></span>
       </button>`).join("");
   };
   chips.addEventListener("click", e => {
@@ -63,7 +64,7 @@ function openRecipe(id) {
       <h3>المكونات</h3>
       <ul class="rx-ings">${r.ings.map(i => {
         const it = i.sku ? resolve(i.sku) : null;
-        return `<li>${esc(i.t.replace(/\.$/, ""))}${it ? ` <button type="button" class="rx-prod" data-rx-open="${it.key}">من بيت الهنا: ${esc(it.product.name)}</button>` : ""}</li>`;
+        return `<li>${esc(cleanTime(i.t))}${it ? ` <button type="button" class="rx-prod" data-rx-open="${it.key}">من بيت الهنا: ${esc(it.product.name)}</button>` : ""}</li>`;
       }).join("")}</ul>
       <h3>الطريقة</h3>
       <p class="rx-method">${esc(r.method)}</p>

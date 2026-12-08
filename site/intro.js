@@ -25,7 +25,7 @@ function reveal() {
 async function run() {
   await (logo.decode?.().catch(() => {}) ?? Promise.resolve());
   requestAnimationFrame(() => intro.classList.add("play"));
-  await wait(1700);
+  await wait(1250);
   if (done) return;
   /* FLIP: اللوجو يصغر ويطير لمكانه في الصفحة */
   const to = target();
@@ -35,12 +35,12 @@ async function run() {
     const dx = (b.left + b.width / 2) - (a.left + a.width / 2), dy = (b.top + b.height / 2) - (a.top + a.height / 2);
     to.style.visibility = "hidden";
     intro.classList.add("fly");
-    logo.style.transition = "transform 900ms cubic-bezier(.65,0,.35,1), filter 600ms ease";
+    logo.style.transition = "transform 750ms cubic-bezier(.65,0,.35,1), filter 600ms ease";
     logo.style.transform = `translate(${dx}px, ${dy}px) scale(${scale})`;
     logo.style.filter = "none";
     html.classList.add("intro-reveal");
     if (to.closest("header")) to.closest("header").style.opacity = "1";
-    await wait(900);
+    await wait(750);
     to.style.visibility = "";
   }
   reveal();
@@ -50,3 +50,5 @@ addEventListener("keydown", reveal, {once: true});
 setTimeout(reveal, 5000);
 run();
 })();
+
+(() => { const set = () => { const h = document.querySelector("body>header"); if (h) document.documentElement.style.setProperty("--header-h", h.offsetHeight + "px"); }; set(); addEventListener("resize", set); })();

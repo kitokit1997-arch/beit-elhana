@@ -26,33 +26,33 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap">
 <link rel="preload" as="image" href="assets/brand.webp">
-<link rel="stylesheet" href="style.css?v=21">
-<link rel="stylesheet" href="swap.css?v=21">
+<link rel="stylesheet" href="style.css?v=22">
+<link rel="stylesheet" href="swap.css?v=22">
 <link rel="stylesheet" href="hero.css?v=3">
 <link rel="stylesheet" href="gifts.css?v=1">
 <link rel="stylesheet" href="quiz.css?v=1">
 <link rel="stylesheet" href="mascot.css?v=3">
 <link rel="stylesheet" href="intro.css?v=1">
-<link rel="stylesheet" href="flow.css?v=1">
-<link rel="stylesheet" href="recipes.css?v=1">
+<link rel="stylesheet" href="flow.css?v=2">
+<link rel="stylesheet" href="recipes.css?v=2">
 <link rel="stylesheet" href="challenge.css?v=1">
 <script src="catalog.js?v=fresh-20" defer></script>
 <script src="product-images.js?v=white-catalog-19" defer></script>
 <script src="product-content.js" defer></script>
-<script src="shop.js?v=fresh-20" defer></script>
+<script src="shop.js?v=fresh-21" defer></script>
 <script src="budget.js" defer></script>
 <script src="hanno.js?v=1" defer></script>
-<script src="complement.js?v=1" defer></script>
-<script src="swap.js?v=23" defer></script>
+<script src="complement.js?v=2" defer></script>
+<script src="swap.js?v=24" defer></script>
 <script src="hero.js?v=3" defer></script>
 <script src="data.js?v=1" defer></script>
 <script src="gifts.js?v=1" defer></script>
 <script src="quiz.js?v=1" defer></script>
-<script src="mascot.js?v=3" defer></script>
+<script src="mascot.js?v=4" defer></script>
 <script src="recipes.js?v=1" defer></script>
-<script src="recipes-ui.js?v=1" defer></script>
+<script src="recipes-ui.js?v=2" defer></script>
 <script src="router.js?v=2" defer></script>
-<script src="intro.js?v=1" defer></script>
+<script src="intro.js?v=2" defer></script>
 </head>
 <body>
 <div class="intro" id="intro" aria-hidden="true"><div class="intro-glow"></div><img class="intro-logo" src="assets/brand.webp" alt="" width="400" height="368"><p class="intro-line">اختيارات تطمئن لها.. وطعم يحبه أهل البيت</p></div>
@@ -105,7 +105,7 @@
     <p class="eyebrow">العروض</p>
     <h2 id="offers-title">عروض بيت الهنا</h2>
     <ul class="offer-msgs">
-      <li><b>هدايا مع طلبك</b><span>٥٠٠ ج.م: شاي الأنوثة · ١٠٠٠ ج.م: عسل · ٢٠٠٠ ج.م: زيت زيتون.</span></li>
+      <li><b>هدايا مع طلبك</b><span><bdi>٥٠٠ ج.م.</bdi> شاي الأنوثة<br><bdi>١٠٠٠ ج.م.</bdi> عسل<br><bdi>٢٠٠٠ ج.م.</bdi> زيت زيتون</span></li>
       <li><b>عروض العسل</b><span>باكدجات جاهزة بسعر أحسن. <a href="#honey-offers">شوفها ↓</a></span></li>
       <li><b>بدّل واكسب</b><span>بدّل أكلك العادي بالبديل الصحي، وكوّن باقتك على ميزانيتك. <a href="#swap-meter">ابدأ ↓</a></span></li>
     </ul>
@@ -149,7 +149,7 @@
         <label class="meter-label" for="swap-range">قيمة الباقة <output id="swap-value" class="price">٠ ج.م.</output></label>
         <input type="range" id="swap-range" min="0" max="3000" step="50" value="300">
         <div class="ticks" id="swap-ticks" aria-hidden="true"></div>
-        <div class="jumps"><span>جرّب:</span><button type="button" data-jump="500">٥٠٠ 🍵</button><button type="button" data-jump="1000">١٠٠٠ 🍯</button><button type="button" data-jump="2000">٢٠٠٠ 🫒</button></div>
+        <div class="jumps"><span>جرّب:</span><button type="button" data-jump="500">٥٠٠ 🍵</button><button type="button" data-jump="1000">١٬٠٠٠ 🍯</button><button type="button" data-jump="2000">٢٬٠٠٠ 🫒</button></div>
         <div class="basket">
           <h3>باقتك المقترحة</h3>
           <ul id="basket-lines"></ul>
@@ -160,7 +160,7 @@
     </div>
     <div class="gift-picker" id="gift-picker">
       <h3>🎁 اختار هديتك</h3>
-      <p>واحدة من دول ببلاش مع أي طلب من ٢٠٠٠ ج.م.، وهتتكتب في رسالة الطلب.</p>
+      <p>كل هدية بتتفتح لما طلبك يوصل قيمتها، واختار واحدة منهم وهتتكتب في رسالة الطلب.</p>
       <div class="gift-options" id="gift-options" role="radiogroup" aria-label="الهدايا"></div>
     </div>
   </section>

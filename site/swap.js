@@ -199,7 +199,8 @@ function renderBasket(value) {
 
 let giftToast;
 function renderGiftPicker(level = Math.max(lastBasketTotal, cartSubtotal())) {
-  const chosen = giftLine(level)?.id;
+  const saved = loadGift();
+  const chosen = saved && unlockedGifts(level).some(g => g.id === saved) ? saved : null;
   const box = get("gift-options");
   box.innerHTML = gifts.map(gift => {
     const locked = level < gift.min;
