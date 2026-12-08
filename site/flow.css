@@ -1,21 +1,7 @@
 /* انسيابية: أقل مربعات وحدود، أشكال عضوية، وتدرّجات هادية بدل الصناديق */
-.product-card,.swap-card,.help,.shipping,.steps,.offer-msgs li,.branch,.online-order,.gift-card,.pp-trust li{border:0!important;box-shadow:none}
+.product-card,.gift-card,.pp-trust li{border:0!important;box-shadow:none}
 .product-card{border-radius:30px 30px 30px 10px;background:#fff;box-shadow:0 10px 30px -18px #07292A40}
 .product-card img{border-radius:24px 24px 0 0}
-.swap-card{border-radius:32px 32px 32px 10px;background:linear-gradient(160deg,#fff 0%,var(--c-sand) 100%)}
-.shipping{border-radius:40px 40px 40px 12px;background:linear-gradient(135deg,var(--c-olive-wash),#EEF5F4)!important}
-.help{border-radius:40px 12px 40px 40px;background:#fff}
-.help details{border-bottom:1px dashed #0F3D3E22}
-.steps{border-radius:40px;background:linear-gradient(180deg,var(--c-sand),#fff)!important}
-.branch{border-radius:28px;background:#F4F8F7}
-/* رسائل العروض: شريط بتسحبه بدل ٣ صناديق */
-.offer-msgs{display:flex!important;overflow-x:auto;scroll-snap-type:x mandatory;gap:12px;padding:4px 2px 12px;scrollbar-width:none}
-.offer-msgs li{flex:0 0 min(78vw,300px);scroll-snap-align:start;border-radius:30px 30px 30px 8px;padding:16px 18px;background:linear-gradient(140deg,var(--c-olive) 0%,#1B5A5B 100%);color:#EAF4F3}
-.offer-msgs li:nth-child(2){background:linear-gradient(140deg,#C9822F,#E0A85C);color:#2A1806}
-.offer-msgs li:nth-child(3){background:linear-gradient(140deg,#405C40,#5D7D5D);color:#EEF5EE}
-.offer-msgs b{color:inherit!important;font-size:1.05rem}
-.offer-msgs a{color:inherit!important}
-@media(min-width:768px){.offer-msgs li{flex-basis:calc((100% - 24px)/3)}}
 /* شريط الهدايا والبحث: كبسولات */
 .search input,#search{border-radius:999px}
 /* فواصل الأقسام: موجة بدل خط */
@@ -29,14 +15,11 @@ main>section+section{position:relative}
 html{scroll-padding-top:calc(var(--header-h,132px) + 12px)}
 .pp>*{min-width:0}
 
-#catalog-sort,.filters button,.help summary,.offer-msgs a,footer a{min-height:44px;display:inline-flex;align-items:center}
-.help summary{display:list-item;padding-block:10px}
-.swap-card em,.swap-card small{color:var(--c-muted)}
+#catalog-sort,.filters button,footer a{min-height:44px;display:inline-flex;align-items:center}
 #cart-count[data-zero],.bottom-nav [data-zero]{display:none}
 .gift-option{position:relative}
 .gift-option .gift-check,.gift-option [class*=check]{position:absolute;top:8px;inset-inline-end:8px}
 .rx-sheet .rx-buy{position:sticky;bottom:0;box-shadow:0 -12px 24px -16px #07292A55;z-index:1}
-.offer-msgs bdi{white-space:nowrap}
 #bn-count[data-zero]{display:none}
 
 /* ===== شريط التنقل السفلي: ٥ عناصر، والوصفات زرار مرفوع في النص ===== */
@@ -72,4 +55,4 @@ html{scroll-padding-top:calc(var(--header-h,132px) + 12px)}
 .cat-chip:active{transform:scale(.95)}
 @media (min-width:768px){.cat-chips{flex-wrap:wrap;overflow:visible;justify-content:flex-start}.filters .cat-chip{flex-basis:104px}}
 /* فوكس واضح للكيبورد على العناصر الجديدة */
-.cat-tile:focus-visible,.filters .cat-chip:focus-visible,.rxb-card:focus-visible,.bottom-nav a:focus-visible,.coin:focus-visible{outline:3px solid var(--c-honey,#C9822F);outline-offset:3px}
+.filters .cat-chip:focus-visible,.rxb-card:focus-visible,.bottom-nav a:focus-visible,.coin:focus-visible{outline:3px solid var(--c-honey,#C9822F);outline-offset:3px}

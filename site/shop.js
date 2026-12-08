@@ -93,19 +93,19 @@ function renderFeatured() {
   }).join("");
 }
 
+/* عروض العسل: كارت كبير لكل عرض (صورة بعرض الكارت + اسم العرض فوقها + السعر) */
 function renderHoneyOffers() {
-  get("offer-grid").innerHTML = honeyOffers.map(offer => {
+  get("offer-grid").innerHTML = honeyOffers.map((offer, index) => {
     const price = offer.options[0][1];
     const original = offerOriginal(offer);
     const href = productHash(offer.id);
     return `
-    <article class="product-card offer-card">
-      <a class="offer-photo" data-product="${offer.id}" href="${href}" aria-label="تفاصيل ${offer.name}">${photo(offer.image)}</a>
-      <div class="offer-copy">
-        <h3>${offer.name}</h3>
-        <p>${offer.description}</p>
-        <div class="offer-price"><strong>${money(price)}</strong><del aria-label="سعر العبوات منفردة">${money(original)}</del><span>وفر ${money(original - price)}</span></div>
-        <a class="primary" data-product="${offer.id}" href="${href}">شوف العرض</a>
+    <article class="offer-big" style="--i:${index}">
+      <a class="ob-photo" data-product="${offer.id}" href="${href}" tabindex="-1" aria-hidden="true">${photo(offer.image)}</a>
+      <div class="ob-over"><span class="ob-tag">عروض العسل</span><h3>${offer.name}</h3></div>
+      <div class="ob-foot">
+        <div class="ob-price"><strong class="price">${money(price)}</strong>${original > price ? `<del aria-label="سعر العبوات منفردة">${money(original)}</del><span class="ob-save">وفّر ${money(original - price)}</span>` : ""}</div>
+        <a class="cta-honey ob-cta" data-product="${offer.id}" href="${href}">ادخل شوف العرض</a>
       </div>
     </article>`;
   }).join("");
@@ -354,9 +354,17 @@ function renderCart() {
   const upsell = get("cart-upsell");
   if (upsell) upsell.innerHTML = window.cartUpsell ? window.cartUpsell(lines, subtotal) : "";
   const gift = window.swapGiftFor ? window.swapGiftFor(subtotal) : null;
+  const thumb = key => { const v = variants.get(key); return v ? (v.option[4] ?? v.product.image ?? null) : null; };
   get("cart-lines").innerHTML = lines.map(line => `
-    <div class="cart-line"><div><strong>${line.name}</strong><small>${line.label} · ${money(line.price * line.quantity)}</small></div>
-    <div class="quantity"><button type="button" data-quantity="${line.key}" data-change="-1" aria-label="تقليل كمية ${line.name}">−</button><span>${number.format(line.quantity)}</span><button type="button" data-quantity="${line.key}" data-change="1" aria-label="زيادة كمية ${line.name}">+</button></div></div>`).join("") || "<p>السلة فاضية.</p>";
+    <div class="cart-line">${photo(thumb(line.key), "cl-thumb")}
+    <div class="cl-info"><strong>${line.name}</strong><small>${line.label}</small>
+    <div class="quantity"><button type="button" data-quantity="${line.key}" data-change="-1" aria-label="${line.quantity === 1 ? "شيل" : "تقليل كمية"} ${line.name}">${line.quantity === 1 ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"/></svg>' : "−"}</button><span aria-live="polite">${number.format(line.quantity)}</span><button type="button" data-quantity="${line.key}" data-change="1" aria-label="زيادة كمية ${line.name}">+</button></div></div>
+    <b class="cl-total price">${money(line.price * line.quantity)}</b></div>`).join("") || `<div class="cart-empty"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M10 14h7l6 28h26l5-20H20" fill="none" stroke="#0F3D3E" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="26" cy="50" r="3.5" fill="#C9822F"/><circle cx="45" cy="50" r="3.5" fill="#C9822F"/></svg><p>سلتك فاضية لسه.</p><a class="cta-honey" href="#shop" data-close-cart>ابدأ التسوق</a></div>`;
+  const csCount = get("cs-count");
+  if (csCount) csCount.textContent = totalQty ? number.format(totalQty) : "";
+  const csTotal = get("cs-total");
+  if (csTotal) csTotal.textContent = money(subtotal + (shipping ?? 0));
+  get("cart-dialog").classList.toggle("is-empty", !lines.length);
   get("shipping-info").textContent = zone && lines.length
     ? (needsConfirmation ? "هنأكد سعر الشحن على واتساب بعد مراجعة الوزن بالتغليف." : "مدة التوصيل: " + zone[2] + " · التقدير بيتأكد بعد وزن الشحنة بالتغليف.")
     : (lines.length ? "اختار المنطقة عشان تشوف تقدير الشحن." : "");
@@ -444,12 +452,12 @@ document.addEventListener("click", event => {
   }
 });
 
+document.addEventListener("click", event => { if (event.target.closest("[data-close-cart]")) get("cart-dialog").close(); });
 function openCart() {
   renderCart();
   get("cart-dialog").showModal();
 }
 get("open-cart").addEventListener("click", openCart);
-get("shipping-cart").addEventListener("click", openCart);
 get("shipping-zone").addEventListener("change", renderCart);
 get("search").addEventListener("input", renderCatalog);
 get("catalog-sort").addEventListener("change", renderCatalog);
@@ -474,7 +482,7 @@ function openBudget() {
   get("budget-dialog").showModal();
   get("budget-amount").focus();
 }
-get("open-budget").addEventListener("click", openBudget);
+get("open-budget")?.addEventListener("click", openBudget);
 document.querySelectorAll('a[href="#budget"]').forEach(link => link.addEventListener("click", event => {
   event.preventDefault();
   openBudget();

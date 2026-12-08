@@ -265,8 +265,21 @@ window.heroStep = step;
 
 /* ===== منتجاتنا في الرئيسية: الأصناف بصورها، والدوسة تفتح المتجر على الصنف ===== */
 const strip = document.getElementById("hp-scroll");
-if (strip && typeof categories !== "undefined") strip.innerHTML = categories.map(([id, label, image]) =>
-  `<a class="cat-tile" href="#shop" data-home-cat="${id}"><span class="ct-ph">${photo(image, "ct-photo")}</span><b>${label}</b></a>`).join("");
+/* كل قسم: كولاج من ٣–٤ صور منتجات من نفس القسم، بنفس مقاس كروت الوصفات الكبيرة */
+const countLabel = n => n === 1 ? "منتج واحد" : n === 2 ? "منتجين" : number.format(n) + (n <= 10 ? " منتجات" : " منتج");
+const catImages = (id, fallback) => {
+  const list = products.filter(p => p.category === id)
+    .flatMap(p => [p.options.find(o => o[4])?.[4] ?? p.image]).filter(Boolean);
+  return [...new Set([...list, fallback].filter(Boolean))].slice(0, 4);
+};
+if (strip && typeof categories !== "undefined") strip.innerHTML = categories.map(([id, label, image], index) => {
+  const pics = catImages(id, image);
+  const count = products.filter(p => p.category === id).length;
+  return `<a class="cat-card" href="#shop" data-home-cat="${id}" style="--tone:${index % 3}">
+    <span class="cc-collage" data-n="${pics.length}">${pics.map((pic, i) => `<span class="cc-pic" style="--k:${i}">${photo(pic, "cc-img")}</span>`).join("")}</span>
+    <span class="cc-txt"><b>${label}</b><small>${countLabel(count)}</small></span>
+  </a>`;
+}).join("");
 document.addEventListener("click", e => {
   const a = e.target.closest("[data-home-cat]");
   if (!a || e.ctrlKey || e.metaKey || e.shiftKey) return;
