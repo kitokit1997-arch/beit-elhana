@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <meta name="description" content="بيت الهنا: اختيارات طبيعية للفطار والسناك والمطبخ. عسل، زيوت، مكسرات وأكتر. اطلب أونلاين والدفع عند الاستلام.">
-<meta name="theme-color" content="#FFFBF0">
+<meta name="theme-color" content="#FBFDFD">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="assets/favicon-192.png">
@@ -25,12 +25,16 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap">
+<link rel="preload" as="image" href="assets/brand.webp">
 <link rel="stylesheet" href="style.css?v=21">
 <link rel="stylesheet" href="swap.css?v=21">
-<link rel="stylesheet" href="hero.css?v=2">
+<link rel="stylesheet" href="hero.css?v=3">
 <link rel="stylesheet" href="gifts.css?v=1">
 <link rel="stylesheet" href="quiz.css?v=1">
-<link rel="stylesheet" href="mascot.css?v=1">
+<link rel="stylesheet" href="mascot.css?v=2">
+<link rel="stylesheet" href="intro.css?v=1">
+<link rel="stylesheet" href="flow.css?v=1">
+<link rel="stylesheet" href="recipes.css?v=1">
 <script src="catalog.js?v=fresh-20" defer></script>
 <script src="product-images.js?v=white-catalog-19" defer></script>
 <script src="product-content.js" defer></script>
@@ -38,14 +42,19 @@
 <script src="budget.js" defer></script>
 <script src="complement.js?v=1" defer></script>
 <script src="swap.js?v=22" defer></script>
-<script src="hero.js?v=2" defer></script>
+<script src="hero.js?v=3" defer></script>
 <script src="data.js?v=1" defer></script>
 <script src="gifts.js?v=1" defer></script>
 <script src="quiz.js?v=1" defer></script>
-<script src="mascot.js?v=1" defer></script>
-<script src="router.js?v=1" defer></script>
+<script src="mascot.js?v=2" defer></script>
+<script src="recipes.js?v=1" defer></script>
+<script src="recipes-ui.js?v=1" defer></script>
+<script src="router.js?v=2" defer></script>
+<script src="intro.js?v=1" defer></script>
 </head>
 <body>
+<div class="intro" id="intro" aria-hidden="true"><div class="intro-glow"></div><img class="intro-logo" src="assets/brand.webp" alt="" width="400" height="368"><p class="intro-line">اختيارات تطمئن لها.. وطعم يحبه أهل البيت</p></div>
+<script>try{if(sessionStorage.getItem("bh-intro")||matchMedia("(prefers-reduced-motion: reduce)").matches||/#(sku|product)=/.test(location.hash))document.documentElement.classList.add("no-intro");else document.documentElement.classList.add("intro-on")}catch(e){document.documentElement.classList.add("no-intro")}</script>
 <header>
   <div class="wrap top">
     <div class="menu-wrap">
@@ -56,6 +65,7 @@
         <a href="#home">الرئيسية</a>
         <a href="#swap-meter">بدّل واكسب 🎁</a>
         <a href="#offers">العروض والمنتجات</a>
+        <a href="#recipes">وصفات بيت الهنا 🍯</a>
         <a href="#honey-offers">عروض العسل</a>
         <a href="#budget">كوّن طلبك على ميزانيتك</a>
         <a href="#locations">فروعنا ومواعيد العمل</a>
@@ -187,6 +197,16 @@
   <section class="home-products v-home" id="home-products" aria-labelledby="hp-title">
     <div class="section-head"><h2 id="hp-title">منتجاتنا</h2><a href="#offers">كل المنتجات ←</a></div>
     <div class="hp-scroll" id="hp-scroll" tabindex="0" role="region" aria-label="قائمة المنتجات، اسحب لليمين"></div>
+  </section>
+  <section class="rx-home v-home" aria-labelledby="rxh-title">
+    <div class="section-head"><h2 id="rxh-title">وصفات بيت الهنا</h2><a href="#recipes">كل الوصفات ←</a></div>
+    <div class="rx-teaser" id="rx-teaser" tabindex="0" role="region" aria-label="وصفات، اسحب لليمين"></div>
+  </section>
+  <section class="recipes-page v-recipes" id="recipes" aria-labelledby="rx-page-title">
+    <h2 id="rx-page-title">وصفات بيت الهنا</h2>
+    <p class="rx-lead">٣٢ وصفة سهلة للفطار والغدا والحلو، وكل وصفة بتقولك تستخدم أنهي منتج من عندنا.</p>
+    <div class="rx-cats" role="group" aria-label="نوع الوصفة"></div>
+    <div class="rx-grid"></div>
   </section>
   <section class="shipping" id="shipping"><div><h2>الشحن والتوصيل</h2><p>اختار منطقة التوصيل في السلة. الشحنات حتى ٢ كجم لها تعريفة حسب المنطقة، ومنها الشروق بـ٨١ جنيه. الفريق بيأكد تكلفة الشحن والمدة بعد مراجعة الوزن بالتغليف والعنوان على واتساب.</p></div><button class="secondary" type="button" id="shipping-cart">احسب الشحن في السلة</button></section>
   <section class="help" id="help" aria-labelledby="help-title">

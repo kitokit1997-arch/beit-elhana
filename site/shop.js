@@ -212,7 +212,7 @@ function showProduct(product, selectedOption) {
   const badge = badgeFor(product);
   get("product-details").innerHTML = `
     <div class="pp">
-    <div class="pp-media"><div id="variant-photo"></div>${badge ? `<span class="pp-badge">${badge}</span>` : ""}</div>
+    <div class="pp-media"><div id="variant-photo"></div>${badge ? `<span class="pp-badge">${badge}</span>` : ""}${window.recipeStrip ? window.recipeStrip(product.id) : ""}</div>
     <div class="pp-main">
     <h2 id="product-title">${product.name}</h2>
     ${product.reviews?.length ? `<div class="pp-rating">${starRow(product.reviews.reduce((x, r) => x + r.stars, 0) / product.reviews.length)}<a href="#pp-reviews-anchor" class="pp-rating-link">${number.format(product.reviews.length)} تقييم</a></div>` : `<div class="pp-rating pp-rating-none">لسه مفيش تقييمات</div>`}

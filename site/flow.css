@@ -1,0 +1,32 @@
+/* انسيابية: أقل مربعات وحدود، أشكال عضوية، وتدرّجات هادية بدل الصناديق */
+.product-card,.swap-card,.help,.shipping,.steps,.offer-msgs li,.branch,.online-order,.gift-card,.pp-trust li{border:0!important;box-shadow:none}
+.product-card{border-radius:30px 30px 30px 10px;background:#fff;box-shadow:0 10px 30px -18px #07292A40}
+.product-card img{border-radius:24px 24px 0 0}
+.swap-card{border-radius:32px 32px 32px 10px;background:linear-gradient(160deg,#fff 0%,var(--c-sand) 100%)}
+.shipping{border-radius:40px 40px 40px 12px;background:linear-gradient(135deg,var(--c-olive-wash),#EEF5F4)!important}
+.help{border-radius:40px 12px 40px 40px;background:#fff}
+.help details{border-bottom:1px dashed #0F3D3E22}
+.steps{border-radius:40px;background:linear-gradient(180deg,var(--c-sand),#fff)!important}
+.branch{border-radius:28px;background:#F4F8F7}
+/* رسائل العروض: شريط بتسحبه بدل ٣ صناديق */
+.offer-msgs{display:flex!important;overflow-x:auto;scroll-snap-type:x mandatory;gap:12px;padding:4px 2px 12px;scrollbar-width:none}
+.offer-msgs li{flex:0 0 min(78vw,300px);scroll-snap-align:start;border-radius:30px 30px 30px 8px;padding:16px 18px;background:linear-gradient(140deg,var(--c-olive) 0%,#1B5A5B 100%);color:#EAF4F3}
+.offer-msgs li:nth-child(2){background:linear-gradient(140deg,#C9822F,#E0A85C);color:#2A1806}
+.offer-msgs li:nth-child(3){background:linear-gradient(140deg,#405C40,#5D7D5D);color:#EEF5EE}
+.offer-msgs b{color:inherit!important;font-size:1.05rem}
+.offer-msgs a{color:inherit!important}
+@media(min-width:768px){.offer-msgs li{flex-basis:calc((100% - 24px)/3)}}
+/* شريط الهدايا والبحث: كبسولات */
+.search input,#search{border-radius:999px}
+/* فواصل الأقسام: موجة بدل خط */
+main>section+section{position:relative}
+.home-products,.rx-home{padding-top:6px}
+/* الصورة الكبيرة في الهيرو: هالة عضوية بدل مربع */
+.coin-front{border:0!important;background:radial-gradient(circle at 50% 40%,#fff 0%,#F3EDE0 70%)!important;border-radius:46% 54% 50% 50%/52% 48% 52% 48%!important;box-shadow:inset 0 -10px 24px #07292A10}
+.coin-back{border:0!important;border-radius:50% 46% 52% 48%/48% 52% 48% 52%!important;background:radial-gradient(circle at 50% 40%,#fff 0%,#E3EFEE 75%)!important;box-shadow:0 18px 40px -20px #0F3D3E66}
+.co{border:0!important;border-radius:999px!important;box-shadow:0 6px 18px -10px #07292A40}
+.bad .co{background:#fff!important;color:#7A3B1E!important}
+.good .co{background:var(--c-olive)!important;color:#fff!important}
+.hp-card{border:0!important;border-radius:28px 28px 28px 8px;box-shadow:0 10px 26px -18px #07292A50}
+.hp-photo{border-radius:50%!important;background:#F4F8F7;padding:8px}
+.gift-bar{border-top:0!important;box-shadow:0 8px 16px -14px #07292A40}

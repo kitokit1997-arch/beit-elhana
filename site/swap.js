@@ -359,7 +359,7 @@ window.swapNoteFor = (productId, option) => {
   const chips = picks.map(sku => `
     <button type="button" class="pair-chip" data-pair-add="${sku}">${photo(imageOf(sku), "pair-photo")}<span><b>${nameOf(sku)}</b><small>${sizeOf(sku)} · ${money(priceOf(sku))}</small></span><i aria-hidden="true">+</i></button>`).join("");
   return `${swap ? `<div class="swap-note"><span class="swap-icon" aria-hidden="true">${swap.icon}</span><p><b>بدّل بدل ما:</b> استخدمه بدل ${swap.from}. ${swap.why}</p></div>` : ""}
-    ${chips ? `<div class="pair-block"><h4>كمّل بيهم</h4><div class="pair-list">${chips}</div></div>` : ""}`;
+    ${chips ? `<div class="pair-block"><h4>منتجات بتكمّل معاه</h4><div class="pair-list">${chips}</div></div>` : ""}`;
 };
 
 // اقتراحات في السلة توصّل العميل للهدية

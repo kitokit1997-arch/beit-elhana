@@ -8,7 +8,7 @@
 .stage{display:grid;grid-template-columns:1fr minmax(120px,40%) 1fr;align-items:center;gap:6px;min-height:0}
 .coin{grid-column:2;grid-row:1;position:relative;aspect-ratio:1;perspective:900px}
 .coin-face{position:absolute;inset:0;border-radius:28px;display:grid;place-items:center;backface-visibility:hidden;transition:transform var(--flip) var(--ease-io),box-shadow var(--dur-state)}
-.coin-front{background:var(--c-cream-deep);border:2px dashed #CFC8B6;transform:rotateY(0)}
+.coin-front{background:var(--c-cream-deep);border:2px dashed #C5D6D4;transform:rotateY(0)}
 .coin-back{background:#fff;border:2px solid var(--c-olive);transform:rotateY(180deg);overflow:hidden}
 .is-flipped .coin-front{transform:rotateY(-180deg)}
 .is-flipped .coin-back{transform:rotateY(0)}
@@ -22,7 +22,7 @@
 .co-end{grid-column:1}
 .co{font-size:.82rem;line-height:1.35;font-weight:600;padding:7px 10px;border-radius:14px;opacity:0;transform:translateX(0) scale(.92);transition:opacity 220ms ease,transform 220ms ease;transition-delay:calc(var(--k)*60ms + 80ms)}
 .co.co{background:#fff}
-.bad .co{border:1.5px solid #CFC8B6;color:#6B6558}
+.bad .co{border:1.5px solid #C5D6D4;color:#546E6B}
 .good .co{background:var(--c-olive-wash);border:1.5px solid var(--c-olive);color:var(--c-olive)}
 /* قبل: تظهر ملاحظات المنتج العادي. بعد: ملاحظات البديل */
 .hero-slide:not(.is-flipped) .bad .co{opacity:1;transform:none}
@@ -31,8 +31,8 @@
 .hero-slide.is-flipped .bad{display:none}
 .hero-slide:not(.is-flipped) .good{display:none}
 .caption{margin-top:8px;min-height:104px}
-.cap-before small,.cap-after small{display:block;font-size:.78rem;color:#6B6558}
-.cap-before b{display:block;font-size:1.25rem;color:#6B6558;text-decoration:line-through;text-decoration-thickness:2px}
+.cap-before small,.cap-after small{display:block;font-size:.78rem;color:#546E6B}
+.cap-before b{display:block;font-size:1.25rem;color:#546E6B;text-decoration:line-through;text-decoration-thickness:2px}
 .cap-after{display:none}
 .is-flipped .cap-before{display:none}
 .is-flipped .cap-after{display:block;animation:hero-rise 260ms ease both}
@@ -42,9 +42,9 @@
 .hero-bar{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;margin-top:6px}
 .hero-dots{display:flex;gap:2px;flex-wrap:wrap;justify-content:center}
 .hero-dots button{width:24px;height:44px;background:none;border:0;padding:0;display:grid;place-items:center;cursor:pointer}
-.hero-dots button::before{content:"";width:8px;height:8px;border-radius:99px;background:#CFC8B6;transition:width 240ms,background 240ms}
+.hero-dots button::before{content:"";width:8px;height:8px;border-radius:99px;background:#C5D6D4;transition:width 240ms,background 240ms}
 .hero-dots button[aria-current="true"]::before{width:20px;background:var(--c-olive)}
-.hero-pause{min-height:44px;padding-inline:12px;background:none;border:0;color:#6B6558;font:inherit;cursor:pointer}
+.hero-pause{min-height:44px;padding-inline:12px;background:none;border:0;color:#546E6B;font:inherit;cursor:pointer}
 .hero-cta{margin-top:2px;display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:4px 14px}
 .hero-cta .cta-honey{min-height:48px;padding-inline:28px}
 @keyframes hero-sway{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg)}}
@@ -67,3 +67,4 @@
 .hp-card b{font-size:.84rem;line-height:1.35;min-height:2.7em}
 .hp-card small{color:var(--c-olive);font-weight:700}
 .footer-pay{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-inline-start:auto}
+.hero-real{width:80%;height:80%;object-fit:contain}

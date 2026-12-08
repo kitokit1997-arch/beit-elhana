@@ -2,10 +2,10 @@
    ٦٠٪ كريمي · ٣٠٪ زيتوني · ١٠٪ عسلي (للأكشن الرئيسي واللحظة الاحتفالية فقط) */
 
 :root{
-  --c-cream:#FFFBF0; --c-cream-deep:#F6EFD9; --c-surface:#FFFDF8;
-  --c-olive:#1F7A33; --c-olive-deep:#143F22; --c-olive-wash:#E3F2E4;
-  --c-honey:#F2B01E; --c-honey-wash:#FFF1CC; --c-honey-text:#7A4A00;
-  --c-muted:#566657; --c-line:#E8E0C8;
+  --c-cream:#FBFDFD; --c-cream-deep:#F7F4E9; --c-surface:#FFFFFF;
+  --c-olive:#0F3D3E; --c-olive-deep:#07292A; --c-olive-wash:#DCEAE9;
+  --c-honey:#C9822F; --c-honey-wash:#F9F1DF; --c-honey-text:#7E4A12;
+  --c-muted:#546E6B; --c-line:#CFE2E1; --c-gold:#E0A85C; --c-sand:#F9F1DF; --c-leaf:#405C40;
   /* ربط متغيرات الموقع القديمة بالهوية الجديدة */
   --green:var(--c-olive); --dark:var(--c-olive-deep); --olive:var(--c-olive);
   --gold:var(--c-honey); --cream:var(--c-cream); --pale:var(--c-cream-deep);
@@ -30,13 +30,13 @@ header,.searchbar{background:var(--c-cream)}
 .primary:active,.secondary:active,.cta-honey:active,.card-add:active,.swap-add:active,.pair-chip:active,.jumps button:active{transform:scale(.96)}
 .product-card{transition:transform var(--dur-state) var(--ease-out),box-shadow var(--dur-state)}
 @media (hover:hover){
-  .product-card:hover,.category:hover{transform:translateY(-3px);box-shadow:0 12px 28px #143F2214}
+  .product-card:hover,.category:hover{transform:translateY(-3px);box-shadow:0 12px 28px #07292A14}
   .cta-honey:hover{transform:translateY(-1px)}
 }
 
 /* الزر العسلي: الأكشن الأساسي (نص أخضر غامق للتباين) */
-.cta-honey{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;border:0;border-radius:999px;padding:10px 24px;background:var(--c-honey);color:var(--c-olive-deep);font-weight:700;font-size:1rem;box-shadow:0 5px 0 #b8801433;text-decoration:none}
-.cta-honey:hover{text-decoration:none;background:#F2B01E}
+.cta-honey{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;border:0;border-radius:999px;padding:10px 24px;background:var(--c-honey);color:var(--c-olive-deep);font-weight:700;font-size:1rem;box-shadow:0 5px 0 #9a5f1c40;text-decoration:none}
+.cta-honey:hover{text-decoration:none;background:#B8742A}
 .cta-honey:disabled{opacity:.45;box-shadow:none}
 .hero .hl{color:var(--c-olive);background:linear-gradient(transparent 62%,var(--c-honey-wash) 62%);padding-inline:4px}
 .hero-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
@@ -94,7 +94,7 @@ header,.searchbar{background:var(--c-cream)}
 @keyframes blink{0%,94%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
 @keyframes twinkle{0%,100%{transform:scale(1)}50%{transform:scale(1.2)}}
 
-.meter-controls{background:var(--c-surface);border-radius:var(--r-card);padding:clamp(16px,3vw,26px);box-shadow:0 10px 30px #143F2212}
+.meter-controls{background:var(--c-surface);border-radius:var(--r-card);padding:clamp(16px,3vw,26px);box-shadow:0 10px 30px #07292A12}
 .meter-label{display:flex;justify-content:space-between;align-items:baseline;font-weight:600;color:var(--c-olive-deep)}
 .meter-label output{font-size:1.6rem;font-weight:700;color:var(--c-olive);min-width:7.5ch;text-align:end}
 /* الشريط: بيتملى من اليمين للشمال في RTL */
@@ -102,8 +102,8 @@ header,.searchbar{background:var(--c-cream)}
 #swap-range::-webkit-slider-runnable-track{height:14px;border-radius:999px;background:linear-gradient(to left,var(--c-olive) calc(var(--p) * 100%),var(--c-line) calc(var(--p) * 100%))}
 #swap-range::-moz-range-track{height:14px;border-radius:999px;background:var(--c-line)}
 #swap-range::-moz-range-progress{height:14px;border-radius:999px;background:var(--c-olive)}
-#swap-range::-webkit-slider-thumb{-webkit-appearance:none;width:34px;height:34px;margin-top:-10px;border-radius:50%;background:var(--c-honey);border:4px solid #fff;box-shadow:0 3px 0 #b8801455,0 4px 12px #143F2230;transition:transform var(--dur-tap)}
-#swap-range::-moz-range-thumb{width:28px;height:28px;border-radius:50%;background:var(--c-honey);border:4px solid #fff;box-shadow:0 4px 12px #143F2230}
+#swap-range::-webkit-slider-thumb{-webkit-appearance:none;width:34px;height:34px;margin-top:-10px;border-radius:50%;background:var(--c-honey);border:4px solid #fff;box-shadow:0 3px 0 #b8801455,0 4px 12px #07292A30;transition:transform var(--dur-tap)}
+#swap-range::-moz-range-thumb{width:28px;height:28px;border-radius:50%;background:var(--c-honey);border:4px solid #fff;box-shadow:0 4px 12px #07292A30}
 #swap-range:active::-webkit-slider-thumb{transform:scale(1.15)}
 #swap-range:focus-visible{outline:none}
 #swap-range:focus-visible::-webkit-slider-thumb{outline:3px solid var(--c-olive-deep);outline-offset:2px}
@@ -138,7 +138,7 @@ header,.searchbar{background:var(--c-cream)}
 .gift-photo{width:100%;aspect-ratio:1.2;border-radius:10px;object-fit:contain;background:#fff}
 .gift-card small{color:var(--c-muted)}
 .gift-card em{font-style:normal;font-size:.82rem;color:var(--c-honey-text)}
-.gift-option input:checked+.gift-card{border-color:var(--c-olive);transform:translateY(-4px);box-shadow:0 10px 24px #143F2218}
+.gift-option input:checked+.gift-card{border-color:var(--c-olive);transform:translateY(-4px);box-shadow:0 10px 24px #07292A18}
 .gift-option input:checked+.gift-card::after{content:"✓ هديتك";position:absolute;top:8px;inset-inline-end:8px;background:var(--c-olive);color:#fff;font-size:.78rem;font-weight:700;border-radius:999px;padding:2px 10px}
 .gift-option input:focus-visible+.gift-card{outline:3px solid var(--c-honey);outline-offset:2px}
 @keyframes rise{from{opacity:0;transform:translateY(16px) scale(.98)}to{opacity:1;transform:none}}
@@ -156,10 +156,10 @@ header,.searchbar{background:var(--c-cream)}
 #swap-count-bar::after{content:"";position:absolute;inset:0;background:var(--c-olive);transform-origin:right;transform:scaleX(var(--p));transition:transform var(--dur-focal) var(--ease-out)}
 .swap-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
 .swap-card{position:relative;display:flex;flex-direction:column;gap:10px;background:var(--c-surface);border:1px solid var(--c-line);border-radius:var(--r-card);padding:14px;transition:transform var(--dur-state) var(--ease-out),box-shadow var(--dur-state)}
-@media (hover:hover){.swap-card:hover{transform:translateY(-3px);box-shadow:0 12px 28px #143F2214}}
+@media (hover:hover){.swap-card:hover{transform:translateY(-3px);box-shadow:0 12px 28px #07292A14}}
 .swap-from{display:flex;align-items:center;gap:10px;color:var(--c-muted)}
 .swap-from small,.swap-name small{display:block;font-size:.75rem;font-weight:600}
-.swap-from s{color:var(--c-muted);text-decoration-color:#56665780;text-decoration-thickness:1px;font-size:.9rem;line-height:1.5}
+.swap-from s{color:var(--c-muted);text-decoration-color:#546E6B80;text-decoration-thickness:1px;font-size:.9rem;line-height:1.5}
 .swap-icon{flex:0 0 auto;width:44px;height:44px;display:grid;place-items:center;font-size:1.5rem;background:var(--c-cream-deep);border-radius:12px;filter:grayscale(.6)}
 .swap-arrow{display:flex;justify-content:center;margin:-6px 0}
 .swap-arrow svg{width:22px;height:22px;stroke:var(--c-olive);stroke-width:2.4;fill:none;stroke-linecap:round;stroke-linejoin:round;transform:rotate(-90deg)}
@@ -178,7 +178,7 @@ header,.searchbar{background:var(--c-cream)}
 .swap-card.swapped .swap-to{animation:swap-in .9s var(--ease-out)}
 .swap-card.swapped .swap-arrow svg{animation:arrow-nudge .9s var(--ease-out)}
 @keyframes swap-out{0%{transform:none}40%{transform:scale(.6) rotate(-20deg);opacity:.2}100%{transform:none}}
-@keyframes swap-in{0%{box-shadow:0 0 0 0 #1F7A3355}50%{transform:scale(1.03);box-shadow:0 0 0 8px #1F7A3300}100%{transform:none}}
+@keyframes swap-in{0%{box-shadow:0 0 0 0 #0F3D3E55}50%{transform:scale(1.03);box-shadow:0 0 0 8px #0F3D3E00}100%{transform:none}}
 @keyframes arrow-nudge{0%,100%{transform:rotate(-90deg) translateX(0)}50%{transform:rotate(-90deg) translateX(-6px)}}
 
 /* ظهور البطاقات (المحتوى ظاهر افتراضيًا؛ الإخفاء بس لما JS شغّال) */
@@ -186,7 +186,7 @@ header,.searchbar{background:var(--c-cream)}
 .js .reveal.in{opacity:1;transform:none}
 
 /* طيران المنتج للسلة + نبضة */
-.fly-ghost{position:fixed;z-index:60;pointer-events:none;border-radius:12px;object-fit:contain;background:#fff;box-shadow:0 8px 20px #143F2230}
+.fly-ghost{position:fixed;z-index:60;pointer-events:none;border-radius:12px;object-fit:contain;background:#fff;box-shadow:0 8px 20px #07292A30}
 .cart-trigger.bump{animation:bump .5s var(--ease-out)}
 @keyframes bump{0%{transform:scale(1)}40%{transform:scale(1.18)}100%{transform:scale(1)}}
 

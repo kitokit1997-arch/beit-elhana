@@ -1,0 +1,54 @@
+.recipes-page{padding-top:18px}
+.recipes-page h2{font-size:clamp(1.6rem,6vw,2.3rem);color:var(--c-olive);margin:0}
+.rx-lead{color:var(--c-muted);margin:4px 0 14px;max-width:48ch}
+.rx-cats{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 10px;scrollbar-width:none}
+.rx-cats button{flex:none;min-height:44px;padding-inline:16px;border-radius:999px;border:0;background:var(--c-olive-wash);color:var(--c-olive-deep);font:inherit;font-weight:700;cursor:pointer;transition:background 240ms,color 240ms,transform 120ms}
+.rx-cats button[aria-pressed=true]{background:var(--c-olive);color:#fff}
+.rx-cats button:active{transform:scale(.95)}
+.rx-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+@media(min-width:768px){.rx-grid{grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:20px}}
+.rx-card{display:grid;padding:0;border:0;background:none;text-align:start;font:inherit;color:inherit;cursor:pointer}
+.rx-card img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:28px 28px 28px 8px;transition:transform 360ms cubic-bezier(.16,1,.3,1),border-radius 360ms}
+.rx-card:hover img{transform:scale(1.03);border-radius:8px 28px 28px 28px}
+.rx-body{display:grid;gap:2px;padding:8px 4px 0}
+.rx-body b{line-height:1.4}
+.rx-body small{color:var(--c-muted);font-size:.8rem}
+.rx-home{margin-top:30px}
+.rx-home .section-head{display:flex;justify-content:space-between;align-items:baseline}
+.rx-home .section-head a{color:var(--c-olive);font-weight:700;min-height:44px;display:inline-flex;align-items:center}
+.rx-teaser{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 12px;scrollbar-width:none}
+.rx-tcard{flex:0 0 160px;scroll-snap-align:start;display:grid;gap:6px;padding:0;border:0;background:none;font:inherit;color:inherit;text-align:start;cursor:pointer}
+.rx-tcard img{width:160px;height:120px;object-fit:cover;border-radius:24px 24px 24px 6px}
+.rx-tcard b{font-size:.86rem;line-height:1.35}
+/* داخل صفحة المنتج */
+.pp-recipes{margin-top:12px}
+.pp-recipes h4{margin:0 0 6px;font-size:.9rem;color:var(--c-olive)}
+.rx-mini{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+.rx-chip{flex:none;display:flex;align-items:center;gap:8px;padding:5px 12px 5px 5px;border:0;border-radius:999px;background:var(--c-sand);font:inherit;color:inherit;cursor:pointer;max-width:230px;text-align:start;transition:transform 120ms}
+.rx-chip:active{transform:scale(.96)}
+.rx-chip img{width:44px;height:44px;border-radius:50%;object-fit:cover;flex:none}
+.rx-chip b{display:block;font-size:.8rem;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:150px}
+.rx-chip small{font-size:.72rem;color:var(--c-muted)}
+/* نافذة الوصفة */
+.rx-dialog{border:0;padding:0;background:transparent;width:min(560px,100vw);max-width:100vw;max-height:100dvh;margin:auto auto 0}
+@media(min-width:768px){.rx-dialog{margin:auto}}
+.rx-dialog::backdrop{background:#07292A80}
+.rx-sheet{position:relative;background:var(--c-cream);border-radius:28px 28px 0 0;max-height:92dvh;overflow:auto;animation:rx-up 420ms cubic-bezier(.16,1,.3,1) both}
+@media(min-width:768px){.rx-sheet{border-radius:28px}}
+.rx-hero{width:100%;aspect-ratio:16/10;object-fit:cover;display:block}
+.rx-x{position:absolute;top:10px;inset-inline-start:10px;width:44px;height:44px;border-radius:50%;border:0;background:#ffffffe6;font-size:1rem;cursor:pointer;z-index:1}
+.rx-in{padding:16px 18px 22px}
+.rx-in h2{margin:0;font-size:1.4rem;color:var(--c-olive)}
+.rx-meta{margin:2px 0 8px;color:var(--c-muted)}
+.rx-in h3{font-size:1rem;margin:14px 0 6px;color:var(--c-olive-deep)}
+.rx-ings{margin:0;padding-inline-start:20px;display:grid;gap:6px;line-height:1.6}
+.rx-prod{display:inline-flex;align-items:center;min-height:32px;padding:2px 10px;margin-inline-start:4px;border-radius:999px;border:0;background:var(--c-olive-wash);color:var(--c-olive);font:inherit;font-size:.78rem;font-weight:700;cursor:pointer}
+.rx-method{line-height:1.8;margin:0}
+.rx-buy{margin-top:16px;padding:14px;border-radius:24px;background:var(--c-sand);display:grid;gap:12px}
+.rx-buy-list{display:flex;gap:10px;overflow-x:auto}
+.rx-buy-list span{flex:0 0 76px;display:grid;gap:4px;text-align:center}
+.rx-buy-ph{width:76px;height:76px;object-fit:contain;background:#fff;border-radius:50%;padding:6px}
+.rx-buy-list small{font-size:.7rem;line-height:1.3}
+.rx-buy .cta-honey{width:100%}
+@keyframes rx-up{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.rx-sheet,.rx-card img{animation:none;transition:none}}

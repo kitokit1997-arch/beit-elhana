@@ -1,0 +1,19 @@
+/* مقدمة سينمائية: اللوجو بيملا الشاشة، بعدين يصغر ويطير لمكانه، وبعدين الصفحة تتحرك */
+.intro{display:none}
+.intro-on .intro{display:grid;place-items:center;align-content:center;position:fixed;inset:0;z-index:100;background:radial-gradient(120% 80% at 50% 45%,#FFFFFF 0%,#F9F1DF 55%,#EADFC4 100%);overflow:hidden;cursor:pointer}
+.intro-glow{position:absolute;width:140vmax;height:140vmax;left:50%;top:50%;translate:-50% -50%;background:conic-gradient(from 0deg,#E0A85C00,#E0A85C33,#0F3D3E1A,#E0A85C00 60%);border-radius:50%;animation:intro-spin 6s linear infinite;opacity:0;transition:opacity 700ms ease}
+.intro-on .intro.play .intro-glow{opacity:1}
+.intro-logo{width:min(72vw,440px);height:auto;opacity:0;transform:scale(.55) translateY(24px);filter:drop-shadow(0 18px 30px #07292A33) blur(6px);transition:opacity 900ms cubic-bezier(.16,1,.3,1),transform 1100ms cubic-bezier(.16,1,.3,1),filter 900ms ease;will-change:transform}
+.intro.play .intro-logo{opacity:1;transform:none;filter:drop-shadow(0 18px 30px #07292A33) blur(0)}
+.intro-line{margin:14px 0 0;font-size:clamp(1rem,4.2vw,1.35rem);font-weight:700;color:#0F3D3E;opacity:0;translate:0 10px;transition:opacity 500ms ease 650ms,translate 500ms ease 650ms;text-align:center;padding-inline:20px}
+.intro.play .intro-line{opacity:1;translate:0 0}
+.intro.fly .intro-line{opacity:0;transition-delay:0s;transition-duration:200ms}
+.intro.fly .intro-glow{opacity:0}
+.intro.fly{background:transparent;transition:background-color 400ms ease;pointer-events:none}
+.intro.fly::before{content:"";position:absolute;inset:0;background:inherit}
+.intro.out{opacity:0;transition:opacity 300ms ease}
+/* الصفحة مستنية لحد ما المقدمة تخلص، وبعدين تدخل مرة واحدة متتابعة */
+.intro-on body>header,.intro-on main>section:not([hidden]),.intro-on .bottom-nav,.intro-on .wa-float,.intro-on .mascot{opacity:0}
+.intro-reveal body>header,.intro-reveal main>section:not([hidden]),.intro-reveal .bottom-nav,.intro-reveal .wa-float,.intro-reveal .mascot{animation:intro-enter 700ms cubic-bezier(.16,1,.3,1) both;animation-delay:calc(var(--i,0) * 90ms)}
+@keyframes intro-enter{from{opacity:0;transform:translateY(28px)}to{opacity:1;transform:none}}
+@keyframes intro-spin{to{rotate:360deg}}

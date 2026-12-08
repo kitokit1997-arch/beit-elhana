@@ -10,6 +10,7 @@ function viewFor(hash) {
   if (isProduct(hash)) return view || "shop";
   if (!id || id === "home") return "home";
   if (SHOP_IDS.has(id)) return "shop";
+  if (id === "recipes") return "recipes";
   const el = document.getElementById(id);
   if (el) return view || "home";
   return view || "home";
