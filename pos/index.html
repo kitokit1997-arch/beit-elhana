@@ -461,8 +461,70 @@ async function vRep(){
     else if(!sr.length)html+=`<div class="muted">مفيش مبيعات مسجلة باسم موظف في الشهر ده</div>`;
     else html+=`<div class="table-wrap" style="max-height:50vh"><table><thead><tr>${repState.loc?"":"<th>المكان</th>"}<th class="l">الموظف</th><th>اليوم</th><th>الفواتير</th><th>القطع</th><th>الإيراد</th></tr></thead><tbody>${sr.sort((a,b)=>b.day<a.day?-1:b.day>a.day?1:a.employee<b.employee?-1:a.employee>b.employee?1:0).map(r=>`<tr>${repState.loc?"":`<td>${esc(locName(r.location_id))}</td>`}<td class="l">${esc(r.employee)}</td><td>${fday(r.day)}</td><td>${num(r.bills)}</td><td>${num(r.qty)}</td><td>${money(r.revenue)}</td></tr>`).join("")}</tbody></table></div>`;
   }
+  html+=dayBoxHtml();
   $("#rb").outerHTML=html;
+  wireDayBox();
 }
+
+/* ---------- day list + sale edit (manager) ---------- */
+let dayState={d:new Intl.DateTimeFormat("en-CA",{timeZone:"Africa/Cairo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date())};
+function dayBoxHtml(){return `<h2 style="margin-top:22px">حركة اليوم</h2><div class="row" style="margin-bottom:10px;flex-wrap:wrap;align-items:center"><input type="date" id="dd" value="${dayState.d}" style="max-width:180px"><span class="muted">${repState.loc?esc(locName(repState.loc)):"كل الأماكن"}</span></div><div id="db" class="muted">جاري التحميل...</div>`}
+function wireDayBox(){const d=$("#dd");if(!d)return;d.onchange=()=>{dayState.d=d.value;loadDay()};loadDay()}
+async function loadDay(){
+  const el=$("#db");if(!el)return;el.className="muted";el.textContent="جاري التحميل...";
+  const loc=repState.loc||null;
+  const {data,error}=await sb.rpc("app_day_sales",{p_location:loc,p_date:dayState.d});
+  if(error){el.textContent=error.message;return}
+  const rows=data||[];const mgr=S.me.role==="manager";
+  const tq=rows.reduce((a,r)=>a+Number(r.qty||0),0),tv=rows.reduce((a,r)=>a+Number(r.total||0),0);
+  const head=`<div class="muted" style="margin-bottom:8px">${num(rows.length)} فاتورة · ${num(tq)} قطعة · ${money(tv)}</div>`;
+  const body=rows.length?`<div class="table-wrap" style="max-height:50vh"><table><thead><tr><th>الوقت</th>${loc?"":"<th>المكان</th>"}<th class="l">الموظف</th><th class="l">الأصناف</th><th>القطع</th><th>الإجمالي</th>${mgr?"<th></th>":""}</tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(new Date(r.at).toLocaleTimeString("ar-EG",{hour:"2-digit",minute:"2-digit",timeZone:"Africa/Cairo"}))}</td>${loc?"":`<td>${esc(locName(r.loc))}</td>`}<td class="l">${esc(r.employee||"—")}</td><td class="l">${esc(r.items||"")}</td><td>${num(r.qty)}</td><td>${money(r.total)}</td>${mgr?`<td><button class="chip" data-edit="${r.sale_id}">تعديل</button></td>`:""}</tr>`).join("")}</tbody></table></div>`:`<div class="muted">مفيش فواتير في اليوم ده</div>`;
+  el.outerHTML=head+body;
+  document.querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>openSaleEdit(b.dataset.edit));
+}
+function cairoInput(iso){const p=new Intl.DateTimeFormat("en-CA",{timeZone:"Africa/Cairo",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hour12:false}).formatToParts(new Date(iso)).reduce((a,x)=>(a[x.type]=x.value,a),{});return `${p.year}-${p.month}-${p.day}T${p.hour==="24"?"00":p.hour}:${p.minute}`}
+async function openSaleEdit(id){
+  const r0=await sb.from("sales").select("*").eq("id",id).single();
+  if(r0.error){toast(r0.error.message,true);return}
+  const sale=r0.data;
+  const r1=await sb.from("sale_items").select("*").eq("sale_id",id);
+  if(r1.error){toast(r1.error.message,true);return}
+  const items=r1.data||[];
+  const el=document.createElement("div");el.className="sheet";el.id="sh";
+  el.innerHTML=`<div class="box"><h2>تعديل فاتورة</h2><div class="muted">${esc(locName(sale.location_id))} · ${money(sale.total)}</div>
+    <div style="margin-top:10px"><label class="muted">التاريخ والوقت</label><input type="datetime-local" id="ed" value="${cairoInput(sale.created_at)}" style="width:100%"></div>
+    <div style="margin-top:8px"><label class="muted">اسم الموظف</label><input type="text" id="ee" value="${esc(sale.employee||"")}" style="width:100%" placeholder="اسم اللي باع"></div>
+    <div style="margin-top:14px" class="muted">الأصناف — عدّل الكود أو الكمية أو السعر، واكتب ٠ في الكمية لحذف الصنف</div>
+    <div id="eil">${items.map(it=>{const p=S.byId.get(it.product_id)||{};return `<div class="line" data-p="${it.product_id}"><div class="nm"><input type="text" class="ec" value="${esc(p.code||"")}" style="width:80px" inputmode="numeric"> <span class="muted">${esc(p.name||"")} ${esc(p.size_label||"")}</span></div><input type="number" class="eq" value="${it.qty}" style="width:70px;text-align:center"><input type="number" class="ep" value="${it.price}" style="width:90px;text-align:center"></div>`}).join("")}</div>
+    <div class="row" style="margin-top:16px;flex-wrap:wrap"><button class="btn" id="esave">حفظ</button><button class="btn" id="edel" style="background:#b3261e;color:#fff">حذف الفاتورة</button><button class="btn ghost" id="ecancel">إلغاء</button></div></div>`;
+  document.body.appendChild(el);
+  $("#ecancel").onclick=closeSheet;
+  $("#esave").onclick=async e=>{
+    e.target.disabled=true;
+    const up=await sb.rpc("app_sale_update",{p_sale:id,p_local:($("#ed").value||"").replace("T"," "),p_employee:$("#ee").value});
+    if(up.error){toast(up.error.message,true);e.target.disabled=false;return}
+    for(const row of [...document.querySelectorAll("#eil .line")]){
+      const oldId=row.dataset.p;const old=items.find(x=>x.product_id===oldId)||{};
+      const code=((row.querySelector(".ec").value||"").trim()).padStart(3,"0");
+      const prod=S.prods.find(p=>p.code===code)||S.byId.get(oldId);
+      const qty=Math.max(0,parseInt(row.querySelector(".eq").value||"0",10)||0);
+      const price=Number(row.querySelector(".ep").value||0);
+      if(prod.id===oldId&&qty===old.qty&&price===Number(old.price))continue;
+      const r=await sb.rpc("app_sale_item_set",{p_sale:id,p_product:oldId,p_new_product:prod.id,p_qty:qty,p_price:price});
+      if(r.error){toast(r.error.message,true);e.target.disabled=false;return}
+    }
+    closeSheet();toast("اتحفظت الفاتورة");await refreshStock();loadDay();
+  };
+  let armed=false;
+  $("#edel").onclick=async e=>{
+    if(!armed){armed=true;e.target.textContent="متأكد؟ اضغط تاني";return}
+    e.target.disabled=true;
+    const {error}=await sb.rpc("app_sale_delete",{p_sale:id});
+    if(error){toast(error.message,true);e.target.disabled=false;return}
+    closeSheet();toast("اتحذفت الفاتورة ورجعت للمخزن");await refreshStock();loadDay();
+  };
+}
+
 /* ---------- movements ---------- */
 const KIND={sale:["بيع","out"],issue_out:["صرف","out"],issue_in:["وارد من إذن","in"],receive:["استلام","in"],adjust:["جرد","" ],web_order:["طلب موقع","out"]};
 async function vLog(){
