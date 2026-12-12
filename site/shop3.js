@@ -60,7 +60,9 @@ grid.addEventListener("click", event => {
     const card = pill.closest(".pc3");
     card.querySelectorAll(".pc3-pill").forEach(p => p.setAttribute("aria-pressed", String(p === pill)));
     const {pcSku, pcPrice, pcImg, pcHref, pcLabel} = pill.dataset;
-    card.querySelector(".pc3-price").textContent = pcPrice;
+    const priceEl = card.querySelector(".pc3-price");
+    priceEl.textContent = pcPrice;
+    priceEl.classList.remove("tick"); void priceEl.offsetWidth; priceEl.classList.add("tick");
     const link = card.querySelector(".pc3-photo");
     link.setAttribute("href", pcHref);
     const name = link.getAttribute("aria-label").split("،")[0];
@@ -86,4 +88,30 @@ grid.addEventListener("click", event => {
   const card = event.target.closest(".pc3");
   if (card && !event.target.closest("a, button")) card.querySelector(".pc3-photo").click();
 });
+
+/* صفحة العروض: كل صف عروض بيتسحب، وأسهم على الكمبيوتر */
+const offers = document.getElementById("offer-grid");
+if (offers) {
+  const reduce = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const sync = row => {
+    const wrap = row.closest(".oc-wrap");
+    const max = row.scrollWidth - row.clientWidth, pos = Math.abs(row.scrollLeft);
+    wrap.querySelector(".oc-prev").disabled = pos < 4;
+    wrap.querySelector(".oc-next").disabled = max - pos < 4;
+    wrap.classList.toggle("oc-static", max < 4);
+  };
+  const rows = () => offers.querySelectorAll(".oc-row");
+  rows().forEach(row => { row.addEventListener("scroll", () => sync(row), {passive: true}); requestAnimationFrame(() => sync(row)); });
+  window.addEventListener("resize", () => rows().forEach(sync), {passive: true});
+  window.addEventListener("hashchange", () => requestAnimationFrame(() => rows().forEach(sync)));
+  offers.addEventListener("click", event => {
+    const arrow = event.target.closest("[data-oc]");
+    if (!arrow) return;
+    const row = arrow.closest(".oc-wrap").querySelector(".oc-row");
+    const card = row.querySelector(".oc-card");
+    const step = (card ? card.getBoundingClientRect().width + 14 : row.clientWidth * .8);
+    /* RTL: "اللي بعده" يعني نروح ناحية الشمال (scrollLeft بالسالب) */
+    row.scrollBy({left: -Number(arrow.dataset.oc) * step, behavior: reduce() ? "auto" : "smooth"});
+  });
+}
 })();

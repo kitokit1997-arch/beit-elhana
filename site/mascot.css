@@ -1,7 +1,9 @@
-.mascot{position:fixed;z-index:30;inset-inline-end:12px;bottom:84px;display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none;max-width:min(300px,82vw)}
-@media (min-width:768px){.mascot{bottom:22px}}
+/* هنّو بيتحط بالـ JS (left/top) عشان يتسحب بحرية؛ الفقاعة بتفتح ناحية المساحة الفاضية (data-sx / data-sy) */
+.mascot{position:fixed;z-index:30;left:12px;top:calc(100vh - 180px);width:66px;height:80px;pointer-events:none}
 .mascot>*{pointer-events:auto}
-.mascot-face{width:66px;height:80px;padding:0;border:0;background:transparent;cursor:pointer;transform:rotate(var(--tilt,0deg));transform-origin:50% 100%;transition:transform 420ms cubic-bezier(.34,1.56,.64,1)}
+.mascot-face{width:66px;height:80px;padding:0;border:0;background:transparent;cursor:grab;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;transform:rotate(var(--tilt,0deg));transform-origin:50% 100%;transition:transform 420ms cubic-bezier(.34,1.56,.64,1)}
+.mascot.dragging .mascot-face{cursor:grabbing;transition:transform 90ms linear}
+.mascot.dragging .hanno{filter:drop-shadow(0 14px 14px #07292A40)}
 .hanno,.hanno-img{width:100%;height:100%;display:block;overflow:visible;filter:drop-shadow(0 6px 8px #07292A26)}
 .mascot-face:focus-visible{outline:3px solid var(--c-honey);outline-offset:4px;border-radius:16px}
 .h-eyes{transform:translateY(var(--look,0));transition:transform 200ms}
@@ -19,9 +21,17 @@
 .mascot.cheer .h-body{animation:h-hop 620ms cubic-bezier(.34,1.56,.64,1) 2;transform-origin:50% 100%;transform-box:fill-box}
 .mascot.cheer .h-arm-l{animation:h-wave-l 300ms ease-in-out 4}.mascot.cheer .h-arm-r{animation:h-wave-r 300ms ease-in-out 4}
 .mascot-face:hover .h-arm-r{animation:h-wave-r 300ms ease-in-out 2}
-.mascot-bubble{position:relative;background:#fff;border-radius:22px 22px 6px 22px;padding:10px 12px;font-size:.92rem;line-height:1.5;color:var(--c-olive-deep);box-shadow:0 10px 30px #07292A26,0 0 0 1.5px #0F3D3E1F;transform-origin:100% 100%}
+.mascot-bubble{position:absolute;width:max-content;max-width:min(290px,calc(100vw - 24px));background:#fff;border-radius:22px;padding:10px 12px;font-size:.92rem;line-height:1.5;color:var(--c-olive-deep);box-shadow:0 10px 30px #07292A26,0 0 0 1.5px #0F3D3E1F;translate:var(--shift,0px) 0}
+.mascot[data-sy=b] .mascot-bubble{bottom:calc(100% + 8px)}
+.mascot[data-sy=t] .mascot-bubble{top:calc(100% + 8px)}
+.mascot[data-sx=l] .mascot-bubble{left:0}
+.mascot[data-sx=r] .mascot-bubble{right:0}
+.mascot[data-sx=l][data-sy=b] .mascot-bubble{border-bottom-left-radius:6px;transform-origin:0 100%}
+.mascot[data-sx=r][data-sy=b] .mascot-bubble{border-bottom-right-radius:6px;transform-origin:100% 100%}
+.mascot[data-sx=l][data-sy=t] .mascot-bubble{border-top-left-radius:6px;transform-origin:0 0}
+.mascot[data-sx=r][data-sy=t] .mascot-bubble{border-top-right-radius:6px;transform-origin:100% 0}
 .mascot-bubble.in{animation:h-pop 360ms cubic-bezier(.34,1.56,.64,1) both}
-.m-hint{display:grid;gap:2px;background:none;border:0;padding:4px 2px;font:inherit;font-weight:700;color:inherit;text-align:start;cursor:pointer;min-height:44px}
+.m-hint{display:block;max-width:250px;background:none;border:0;padding:4px 2px;font:inherit;font-weight:700;color:inherit;text-align:start;cursor:pointer;min-height:44px}
 .m-hint small{font-weight:400;color:var(--c-muted);font-size:.78rem}
 .m-title{display:block;margin:2px 2px 8px}
 .m-actions{display:grid;grid-template-columns:1fr 1fr;gap:6px}
@@ -45,3 +55,21 @@
 .h-leg{transform-box:fill-box;transform-origin:50% 0}
 .mascot.walk .h-leg-l{animation:h-kick 280ms ease-in-out infinite}.mascot.walk .h-leg-r{animation:h-kick 280ms ease-in-out infinite 140ms}
 @keyframes h-kick{50%{transform:rotate(-14deg)}}
+
+/* القايمة: واتساب / ماسنجر / فيسبوك + اللعبة */
+.mascot-bubble.is-menu{width:min(270px,calc(100vw - 24px))}
+.m-socials{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:8px}
+.m-soc{display:grid;justify-items:center;gap:4px;min-height:64px;padding:8px 4px;border-radius:16px;background:var(--c-olive-wash,#E6F0EF);color:var(--c-olive-deep);text-decoration:none;font-size:.78rem;font-weight:600;transition:transform 140ms ease,background 220ms ease}
+.m-soc svg{width:26px;height:26px;fill:currentColor}
+.m-soc:hover{text-decoration:none;background:#CBE0DE}
+.m-soc:active{transform:scale(.94)}
+.m-wa{color:#128C4B}.m-ms{color:#0866FF}.m-fb{color:#1458C9}
+.m-soc[data-soon]{opacity:.72}
+.m-game{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:50px;border:0;border-radius:16px;background:var(--c-gold,#E0A85C);color:var(--c-olive-deep,#07292A);font:inherit;font-weight:700;font-size:.95rem;cursor:pointer;transition:transform 140ms ease,filter 220ms ease}
+.m-game:hover{filter:brightness(1.05)}.m-game:active{transform:scale(.97)}
+.m-game span{font-size:1.15rem}
+.m-soc:focus-visible,.m-game:focus-visible,.m-hint:focus-visible{outline:3px solid var(--c-honey,#C9822F);outline-offset:2px}
+/* زرار مساعدة صغير يقدر أي حد يستخدمه جنب عنصر عليه data-hanno-tip */
+.hanno-help{display:inline-grid;place-items:center;width:28px;height:28px;padding:0;border:0;border-radius:50%;background:var(--c-olive-wash,#E6F0EF);color:var(--c-olive-deep,#07292A);font:700 .85rem/1 Cairo,system-ui,sans-serif;cursor:pointer;vertical-align:middle;position:relative}
+.hanno-help::before{content:"";position:absolute;inset:-8px}
+.hanno-help:focus-visible{outline:3px solid var(--c-honey,#C9822F);outline-offset:2px}

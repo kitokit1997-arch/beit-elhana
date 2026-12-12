@@ -31,33 +31,35 @@
 <link rel="stylesheet" href="hero.css?v=5">
 <link rel="stylesheet" href="gifts.css?v=2">
 <link rel="stylesheet" href="quiz.css?v=1">
-<link rel="stylesheet" href="mascot.css?v=3">
+<link rel="stylesheet" href="mascot.css?v=4">
 <link rel="stylesheet" href="intro.css?v=1">
 <link rel="stylesheet" href="flow.css?v=5">
-<link rel="stylesheet" href="recipes.css?v=3">
+<link rel="stylesheet" href="recipes.css?v=4">
 <link rel="stylesheet" href="challenge.css?v=1">
 <link rel="stylesheet" href="v2.css?v=1">
-<link rel="stylesheet" href="shop3.css?v=1">
+<link rel="stylesheet" href="shop3.css?v=2">
 <link rel="stylesheet" href="home3.css?v=1">
-<script src="catalog.js?v=fresh-20" defer></script>
-<script src="product-images.js?v=white-catalog-19" defer></script>
-<script src="product-content.js" defer></script>
-<script src="shop.js?v=fresh-25" defer></script>
+<link rel="stylesheet" href="motion.css?v=1">
+<script src="motion.js?v=1" defer></script>
+<script src="catalog.js?v=fresh-21" defer></script>
+<script src="product-images.js?v=white-catalog-20" defer></script>
+<script src="product-content.js?v=2" defer></script>
+<script src="shop.js?v=fresh-26" defer></script>
 <script src="budget.js" defer></script>
 <script src="hanno.js?v=1" defer></script>
 <script src="complement.js?v=2" defer></script>
-<script src="swap.js?v=26" defer></script>
-<script src="shop3.js?v=1" defer></script>
+<script src="swap.js?v=27" defer></script>
+<script src="shop3.js?v=2" defer></script>
 <script src="hero.js?v=6" defer></script>
 <script src="data.js?v=1" defer></script>
 <script src="gifts.js?v=3" defer></script>
-<script src="quiz.js?v=2" defer></script>
-<script src="mascot.js?v=6" defer></script>
+<script src="quiz.js?v=3" defer></script>
+<script src="mascot.js?v=7" defer></script>
 <script src="recipes.js?v=1" defer></script>
-<script src="recipes-ui.js?v=4" defer></script>
-<script src="auth.js?v=2" defer></script>
+<script src="recipes-ui.js?v=5" defer></script>
+<script src="auth.js?v=3" defer></script>
 <script src="views.js?v=2" defer></script>
-<script src="router.js?v=5" defer></script>
+<script src="router.js?v=6" defer></script>
 <script src="intro.js?v=3" defer></script>
 </head>
 <body data-view="home">
@@ -69,7 +71,7 @@
     <button type="button" class="login-btn" id="login-btn" aria-haspopup="dialog" aria-label="تسجيل الدخول"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.2" r="3.8"/><path d="M4.5 20.5c.9-4 3.900-6 7.500-6s6.600 2 7.500 6"/></svg><span id="login-label" aria-hidden="true"></span></button>
     <a class="brand" href="#home" aria-label="بيت الهنا، الرئيسية"><img class="brand-logo" src="assets/brand.webp" alt="" width="53" height="53"><span>بيت الهنا<small>BAYT EL HANA</small></span></a>
     <nav class="top-links" aria-label="أقسام الموقع"><a href="#home">الرئيسية</a><a href="#shop">المنتجات</a><a href="#recipes">الوصفات</a><a href="#offers">العروض</a><a href="#about">من نحن</a></nav>
-    <button id="open-cart" class="cart-trigger" type="button" aria-label="السلة"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2.500l2.200 10h9.800l2-7.500H6.600M9.500 19.500a1.200 1.200 0 1 0 .01 0M16.500 19.500a1.200 1.200 0 1 0 .01 0"/></svg><span id="cart-count">٠</span></button>
+    <button id="open-cart" class="cart-trigger" type="button" aria-label="السلة"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2.500l2.200 10h9.800l2-7.500H6.600M9.500 19.500a1.200 1.200 0 1 0 .01 0M16.500 19.500a1.200 1.200 0 1 0 .01 0"/></svg><span id="cart-count">0</span></button>
   </div>
 </header>
 <button type="button" class="gift-rail" id="gift-bar" data-state="start" aria-label="هدايا الطلب: افتح السلة">
@@ -83,28 +85,15 @@
     <div class="hero-stage-host" aria-live="off"></div>
     <div class="hero-bar"><div class="hero-dots" role="group" aria-label="اختار منتج"></div><button type="button" class="hero-pause" aria-pressed="false">وقّف ❚❚</button></div>
   </section>
-  <section class="trust2 v-home" aria-label="مميزات بيت الهنا">
-    <ul class="tb-row">
-      <li class="tb tb-teal" style="--i:0"><span class="tb-ic"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21" fill="#fff" opacity=".7"/><path d="M24 40V22" stroke="#0F3D3E" stroke-width="2.6" stroke-linecap="round" fill="none"/><path d="M24 26c-9 0-13-6-13-13 8 0 13 4 13 13z" fill="#2E8B7E"/><path d="M24 22c0-9 5-14 14-14 0 9-5 14-14 14z" fill="#0F3D3E"/><path d="M15 16c3 1 6 4 8 8M33 12c-2 2-5 5-7 8" stroke="#DCEAE9" stroke-width="1.4" stroke-linecap="round" fill="none"/><path d="M38 30l1.2 2.6 2.8.4-2 2 .5 2.8-2.5-1.3-2.5 1.3.5-2.8-2-2 2.8-.4z" fill="#E0A85C"/></svg></span><span class="tb-tx"><b>طبيعي ١٠٠٪</b><small>اختيارات من الطبيعة</small></span></li>
-      <li class="tb tb-gold" style="--i:1"><span class="tb-ic"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21" fill="#fff" opacity=".7"/><rect x="7" y="14" width="30" height="18" rx="4" fill="#3E8E5E"/><rect x="10" y="17" width="24" height="12" rx="2.5" fill="none" stroke="#CFE8D6" stroke-width="1.3"/><circle cx="22" cy="23" r="4" fill="#CFE8D6"/><circle cx="34" cy="31" r="7.5" fill="#E0A85C" stroke="#8A5418" stroke-width="1.6"/><path d="M34 27.5v7M31.8 29.5c0-1 1-1.6 2.2-1.6s2.2.6 2.2 1.4c0 2-4.4 1-4.4 3 0 .9 1 1.5 2.2 1.5s2.2-.6 2.2-1.5" stroke="#5A3608" stroke-width="1.2" fill="none" stroke-linecap="round"/></svg></span><span class="tb-tx"><b>الدفع عند الاستلام</b><small>ادفع لما يوصلك</small></span></li>
-    </ul>
-  </section>
   <section class="home-offer v-home" aria-labelledby="go-title-home">
-    <article class="gift-offer">
+    <article class="gift-offer" data-hanno-tip="كل ما طلبك يكبر بتكسب هدية: شاي عند 500، عسل عند 1,000، وزيت زيتون عند 2,000 🎁">
       <div class="go-gifts" data-go-gifts></div>
       <div class="go-copy">
-        <h2 class="go-h" id="go-title-home">اطلب بـ<bdi>٢٠٠٠ ج.م.</bdi> واختار هديتك</h2>
-        <p class="go-tiers"><span><bdi>٥٠٠</bdi> شاي الأنوثة</span><span><bdi>١٠٠٠</bdi> عسل</span><span><bdi>٢٠٠٠</bdi> زيت زيتون</span></p>
+        <h2 class="go-h" id="go-title-home">اطلب بـ<bdi>2,000 ج.م.</bdi> واختار هديتك</h2>
+        <p class="go-tiers"><span><bdi>500</bdi> شاي الأنوثة</span><span><bdi>1,000</bdi> عسل</span><span><bdi>2,000</bdi> زيت زيتون</span></p>
         <a class="cta-honey go-cta" href="#shop">ابدأ التسوق</a>
       </div>
     </article>
-  </section>
-  <section class="complain-strip v-home" id="help" aria-labelledby="help-title">
-    <p class="cs3-text" id="help-title">عندك شكوى؟ كلّمنا</p>
-    <div class="cs3-actions">
-      <a class="cs3-btn cs3-call" href="tel:01556099092" aria-label="اتصل بينا للشكاوى: 01556099092"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 3.5h2.6l1.4 4.2-2 1.4a12 12 0 0 0 6.3 6.3l1.4-2 4.2 1.4v2.6a2 2 0 0 1-2.2 2A16.6 16.6 0 0 1 4.6 5.7a2 2 0 0 1 2-2.2z"/></svg><span>اتصل</span></a>
-      <a class="cs3-btn cs3-wa" href="https://wa.me/201556099092" target="_blank" rel="noopener" aria-label="ابعت شكوتك على واتساب"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3C9 3 3.4 8.6 3.4 15.5c0 2.3.6 4.4 1.7 6.3L3 29l7.4-1.9c1.8 1 3.8 1.5 5.6 1.5 7 0 12.6-5.6 12.6-12.5S23 3 16 3zm0 2.5c5.6 0 10.1 4.4 10.1 10s-4.5 10-10.1 10c-1.8 0-3.5-.5-5-1.4l-.4-.2-4.1 1 1.1-4-.3-.4a9.9 9.9 0 0 1-1.5-5.1C5.8 9.9 10.4 5.5 16 5.5z"/></svg><span>واتساب</span></a>
-    </div>
   </section>
   <section class="home-products v-home" id="home-products" aria-labelledby="hp-title">
     <div class="section-head"><h2 id="hp-title">منتجاتنا</h2><a href="#shop" data-home-cat="all">كل المنتجات</a></div>
@@ -124,47 +113,35 @@
     <summary class="loc-btn"><svg class="loc-pin" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.800 7 12 7 12z"/><circle cx="12" cy="10" r="2.500"/></svg><span id="locations-title">أماكننا</span><span class="loc-chev" aria-hidden="true"></span></summary>
     <div class="loc-panel">
       <div class="loc-map"><iframe id="loc-map" title="خريطة فرع بيت الهنا" loading="lazy" referrerpolicy="no-referrer-when-downgrade" data-src=""></iframe></div>
-      <div class="br-chips" role="group" aria-label="اختار الفرع"><button type="button" class="br-chip" data-branch="oct" data-q="29.976561,30.954201" data-addr="6 أكتوبر - فاميلي مول أمام جهاز مدينة 6 أكتوبر - بازار درة - الدور الأول" data-area="بازار درة · فاميلي مول" data-link="https://maps.google.com/?q=29.976561,30.954201" aria-pressed="true"><span class="br-dot" aria-hidden="true"></span>6 أكتوبر</button><button type="button" class="br-chip" data-branch="mohandessin" data-q="7 شارع فريد شوقي، المهندسين، الجيزة، مصر" data-addr="٧ شارع فريد شوقي، متفرع من شارع جول جمال، خطوة واحدة من فاكسيرا (المصل واللقاح) بشارع البطل أحمد عبد العزيز بالمهندسين" data-area="المهندسين" data-link="https://maps.app.goo.gl/HEF29zf48esUnwB49" aria-pressed="false"><span class="br-dot" aria-hidden="true"></span>جود بازار</button><button type="button" class="br-chip" data-branch="tagamoa1" data-q="30.055576,31.465332" data-addr="فيلا ٢١٣ البنفسج ٦، البوابة الجانبية (مش بوابة الفيلا الرئيسية)" data-area="التجمع الأول" data-link="https://maps.google.com/?q=30.055576,31.465332" aria-pressed="false"><span class="br-dot" aria-hidden="true"></span>دو بازار</button><button type="button" class="br-chip" data-branch="tagamoa5" data-q="بلو مول، التجمع الخامس، القاهرة، مصر" data-addr="بلو مول التجمع الخامس، بجوار معاهد البخاري، البوابة الرئيسية" data-area="التجمع الخامس · بلو مول" data-link="https://maps.app.goo.gl/knQAiE7dMqUKvfQr9" aria-pressed="false"><span class="br-dot" aria-hidden="true"></span>بازار البخاري</button><button type="button" class="br-chip" data-branch="maadi" data-q="29.973222,31.307917" data-addr="٨١٥٢ ش د. أشرف البدري، أمام نهاية سور الجيش، المعراج السفلي" data-area="المعادي" data-link="https://www.google.com/maps/search/?api=1&amp;query=29.973222,31.307917" aria-pressed="false"><span class="br-dot" aria-hidden="true"></span>روعة بازار</button></div>
+      <div class="br-chips" role="group" aria-label="اختار الفرع"><button type="button" class="br-chip" data-branch="oct" data-q="29.976561,30.954201" data-addr="6 أكتوبر - فاميلي مول أمام جهاز مدينة 6 أكتوبر - بازار درة - الدور الأول" data-area="بازار درة · فاميلي مول" data-link="https://maps.google.com/?q=29.976561,30.954201" aria-pressed="true"><span class="br-dot" aria-hidden="true"></span>6 أكتوبر</button><button type="button" class="br-chip" data-branch="mohandessin" data-q="7 شارع فريد شوقي، المهندسين، الجيزة، مصر" data-addr="7 شارع فريد شوقي، متفرع من شارع جول جمال، خطوة واحدة من فاكسيرا (المصل واللقاح) بشارع البطل أحمد عبد العزيز بالمهندسين" data-area="المهندسين" data-link="https://maps.app.goo.gl/HEF29zf48esUnwB49" aria-pressed="false"><span class="br-dot" aria-hidden="true"></span>جود بازار</button><button type="button" class="br-chip" data-branch="tagamoa1" data-q="30.055576,31.465332" data-addr="فيلا 213 البنفسج 6، البوابة الجانبية (مش بوابة الفيلا الرئيسية)" data-area="التجمع الأول" data-link="https://maps.google.com/?q=30.055576,31.465332" aria-pressed="false"><span class="br-dot" aria-hidden="true"></span>دو بازار</button><button type="button" class="br-chip" data-branch="tagamoa5" data-q="بلو مول، التجمع الخامس، القاهرة، مصر" data-addr="بلو مول التجمع الخامس، بجوار معاهد البخاري، البوابة الرئيسية" data-area="التجمع الخامس · بلو مول" data-link="https://maps.app.goo.gl/knQAiE7dMqUKvfQr9" aria-pressed="false"><span class="br-dot" aria-hidden="true"></span>بازار البخاري</button><button type="button" class="br-chip" data-branch="maadi" data-q="29.973222,31.307917" data-addr="8152 ش د. أشرف البدري، أمام نهاية سور الجيش، المعراج السفلي" data-area="المعادي" data-link="https://www.google.com/maps/search/?api=1&amp;query=29.973222,31.307917" aria-pressed="false"><span class="br-dot" aria-hidden="true"></span>روعة بازار</button></div>
       <div class="br-info" id="br-info" aria-live="polite"></div>
     </div>
     </details>
+  </section>
+  <section class="complain-strip v-home" id="help" aria-labelledby="help-title">
+    <p class="cs3-text" id="help-title">عندك شكوى؟ كلّمنا</p>
+    <div class="cs3-actions">
+      <a class="cs3-btn cs3-call" href="tel:01556099092" aria-label="اتصل بينا للشكاوى: 01556099092"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 3.5h2.6l1.4 4.2-2 1.4a12 12 0 0 0 6.3 6.3l1.4-2 4.2 1.4v2.6a2 2 0 0 1-2.2 2A16.6 16.6 0 0 1 4.6 5.7a2 2 0 0 1 2-2.2z"/></svg><span>اتصل</span></a>
+      <a class="cs3-btn cs3-wa" href="https://wa.me/201556099092" target="_blank" rel="noopener" aria-label="ابعت شكوتك على واتساب"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3C9 3 3.4 8.6 3.4 15.5c0 2.3.6 4.4 1.7 6.3L3 29l7.4-1.9c1.8 1 3.8 1.5 5.6 1.5 7 0 12.6-5.6 12.6-12.5S23 3 16 3zm0 2.5c5.6 0 10.1 4.4 10.1 10s-4.5 10-10.1 10c-1.8 0-3.5-.5-5-1.4l-.4-.2-4.1 1 1.1-4-.3-.4a9.9 9.9 0 0 1-1.5-5.1C5.8 9.9 10.4 5.5 16 5.5z"/></svg><span>واتساب</span></a>
+    </div>
   </section>
   <section class="offers-view v-offers" id="offers" aria-labelledby="offers-title">
     <div class="ov-head"><h2 id="offers-title">عندنا عروض كتير</h2><p>هدايا مع طلبك، وباكدجات عسل بسعر أحسن.</p></div>
     <article class="gift-offer" aria-labelledby="go-title">
       <div class="go-gifts" id="go-gifts" data-go-gifts></div>
       <div class="go-copy">
-        <h3 id="go-title">اطلب بـ<bdi>٢٠٠٠ ج.م.</bdi> واختار هديتك</h3>
-        <p class="go-tiers"><span><bdi>٥٠٠</bdi> شاي الأنوثة</span><span><bdi>١٠٠٠</bdi> عسل</span><span><bdi>٢٠٠٠</bdi> زيت زيتون</span></p>
+        <h3 id="go-title">اطلب بـ<bdi>2,000 ج.م.</bdi> واختار هديتك</h3>
+        <p class="go-tiers"><span><bdi>500</bdi> شاي الأنوثة</span><span><bdi>1,000</bdi> عسل</span><span><bdi>2,000</bdi> زيت زيتون</span></p>
         <a class="cta-honey go-cta" href="#shop">ابدأ التسوق</a>
       </div>
     </article>
   </section>
   <section class="v-offers honey-offers2" id="honey-offers" aria-labelledby="honey-offers-title">
-    <div class="section-head"><h2 id="honey-offers-title">عروض العسل</h2></div>
-    <div class="offer-stack" id="offer-grid"></div>
+    <div class="section-head"><h2 id="honey-offers-title">العروض والباكدجات</h2></div>
+    <div class="offer-rows" id="offer-grid"></div>
   </section>
   <section class="v-shop" id="shop" aria-labelledby="shop-title">
-    <div class="section-head catalog-head"><h2 id="shop-title">تسوّق حسب القسم</h2></div>
-    <div class="searchbar shop-search" role="search"><label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="M15 15l6 6"/></svg><input type="search" id="search" placeholder="دوّر على منتج، عسل، زيت، مكسرات" aria-label="البحث عن منتج" autocomplete="off"></label><div id="search-sugg" role="listbox" aria-label="اقتراحات البحث" hidden></div></div>
-    <div class="filters cat-chips" id="filters" role="group" aria-label="أقسام المنتجات"></div>
-    <div class="catalog-toolbar">
-      <p id="catalog-count" role="status"></p>
-      <label for="catalog-sort">الترتيب <select id="catalog-sort"><option value="">حسب الكتالوج</option><option value="price-low">الأقل سعرًا</option><option value="price-high">الأعلى سعرًا</option></select></label>
-    </div>
-    <details class="catalog-filter-panel"><summary>فلتر المنتجات <span>القسم والسعر</span></summary><div class="filter-fields"><label for="catalog-category">القسم<select id="catalog-category"></select></label>
-    <div class="price-filter" role="group" aria-label="تصفية حسب السعر">
-      <strong>حدّد السعر</strong>
-      <label for="price-min">من <input id="price-min" type="number" min="0" inputmode="numeric" placeholder="٠" aria-label="أقل سعر بالجنيه"></label>
-      <label for="price-max">إلى <input id="price-max" type="number" min="0" inputmode="numeric" placeholder="بدون حد أقصى" aria-label="أعلى سعر بالجنيه"></label>
-      <button class="secondary" id="clear-filters" type="button">مسح الفلاتر</button>
-    </div>
-    </div></details>
-    <div class="product-grid" id="products"></div>
-    <p id="catalog-idle" class="catalog-idle">اختار قسم من فوق، أو دوّر على منتج، وهتظهر لك المنتجات هنا.</p>
-    <p id="no-results" hidden role="status">مفيش منتجات مطابقة. جرّب كلمة بحث تانية أو قسم مختلف.</p>
-  </section>
-  <section class="swap-meter qs v-shop" id="swap-meter" data-mood="start" aria-labelledby="meter-title">
+  <section class="swap-meter qs" id="swap-meter" data-mood="start" aria-labelledby="meter-title" data-hanno-tip="المتسوّق السريع: اختار الأقسام اللي محتاجها وحرّك الميزانية، وأنا أكوّن لك باقة جاهزة تضيفها للسلة بدوسة.">
     <div class="qs-head">
       <span class="qs-emblem hanno-wrap" aria-hidden="true"></span>
       <div class="qs-title"><h2 id="meter-title">المتسوّق السريع</h2><p class="qs-say" aria-live="polite"><b id="mood-title"></b> <span id="mood-text"></span></p></div>
@@ -174,25 +151,32 @@
       <div class="gift-options" id="gift-options" role="radiogroup" aria-label="الهدايا"></div>
     </div>
     <div class="qs-needs-wrap">
-      <p class="qs-label" id="qs-needs-label">محتاج إيه؟ دوس على القسم تشيله أو ترجّعه</p>
+      <p class="qs-label" id="qs-needs-label">محتاج إيه؟ دوس على القسم يتفتح أو يتقفل، واسحب الشريط تشوف الباقي</p>
       <ul class="qs-needs" id="need-icons" aria-labelledby="qs-needs-label"></ul>
     </div>
     <div class="qs-range">
-      <label class="meter-label" for="swap-range">ميزانيتك <output id="swap-value" class="price">٠ ج.م.</output></label>
+      <label class="meter-label" for="swap-range">ميزانيتك <output id="swap-value" class="price">0 ج.م.</output></label>
       <input type="range" id="swap-range" min="0" max="3000" step="50" value="300">
       <div class="ticks" id="swap-ticks" aria-hidden="true"></div>
-      <div class="jumps"><span>جرّب:</span><button type="button" data-jump="500">٥٠٠</button><button type="button" data-jump="1000">١٬٠٠٠</button><button type="button" data-jump="2000">٢٬٠٠٠</button></div>
+      <div class="jumps"><span>جرّب:</span><button type="button" data-jump="500">500</button><button type="button" data-jump="1000">1,000</button><button type="button" data-jump="2000">2,000</button></div>
     </div>
     <div class="basket qs-basket">
       <h3>باقتك السريعة</h3>
       <ul id="basket-lines" class="qs-grid"></ul>
-      <div class="basket-foot"><span>الإجمالي <b id="basket-total" class="price">٠</b></span><p id="basket-hint"></p></div>
+      <div class="basket-foot"><span>الإجمالي <b id="basket-total" class="price">0</b></span><p id="basket-hint"></p></div>
       <button type="button" class="cta-honey" id="basket-add">أضف الباقة للسلة</button>
     </div>
   </section>
-  <section class="v-shop plist-section" id="swap" aria-labelledby="swap-title">
-    <div class="section-head"><h2 id="swap-title">اختيارات بيت الهنا</h2></div>
-    <div class="plist" id="swap-grid"></div>
+    <div class="section-head catalog-head"><h2 id="shop-title">تسوّق حسب القسم</h2></div>
+    <div class="filters cat-chips" id="filters" role="group" aria-label="أقسام المنتجات"></div>
+    <div class="searchbar shop-search" role="search"><label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="M15 15l6 6"/></svg><input type="search" id="search" placeholder="دوّر على منتج، عسل، زيت، مكسرات" aria-label="البحث عن منتج" autocomplete="off"></label><div id="search-sugg" role="listbox" aria-label="اقتراحات البحث" hidden></div></div>
+    <div class="catalog-toolbar">
+      <label for="catalog-sort" class="sort-mini" data-hanno-tip="الترتيب: رتّب المنتجات حسب الكتالوج، أو من الأرخص للأغلى، أو العكس."><span>الترتيب</span><select id="catalog-sort"><option value="">حسب الكتالوج</option><option value="price-low">الأقل سعرًا</option><option value="price-high">الأعلى سعرًا</option></select></label>
+      <p id="catalog-count" role="status"></p>
+    </div>
+    <div class="product-grid" id="products"></div>
+    <p id="catalog-idle" class="catalog-idle">اختار قسم من فوق، أو دوّر على منتج، وهتظهر لك المنتجات هنا.</p>
+    <p id="no-results" hidden role="status">مفيش منتجات مطابقة. جرّب كلمة بحث تانية أو قسم مختلف.</p>
   </section>
   <section class="budget" id="budget" hidden aria-labelledby="budget-title">
     <div class="budget-teaser"><p class="eyebrow">اختيارات على قد احتياجك</p><h2 id="budget-title">طلبية تناسب ميزانيتك</h2><p>فطار، مطبخ أو سناكس؟ اكتب ميزانيتك وسيب التشكيلة علينا.</p></div>
@@ -208,7 +192,7 @@
   </section>
   <section class="recipes-page v-recipes" id="recipes" aria-labelledby="rx-page-title">
     <h2 id="rx-page-title">وصفات بيت الهنا</h2>
-    <p class="rx-lead">٣٢ وصفة سهلة للفطار والغدا والحلو، وكل وصفة بتقولك تستخدم أنهي منتج من عندنا.</p>
+    <p class="rx-lead">32 وصفة سهلة للفطار والغدا والحلو، وكل وصفة بتقولك تستخدم أنهي منتج من عندنا.</p>
     <div class="rx-cats" role="group" aria-label="نوع الوصفة"></div>
     <div class="rx-grid"></div>
   </section>
@@ -257,7 +241,7 @@
       <li><a href="#" data-todo="social-url" aria-label="تيك توك بيت الهنا"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.6 3c.4 2.2 1.8 3.6 4 3.9v3.2a7.6 7.6 0 0 1-4-1.2v6.3a5.8 5.8 0 1 1-5.8-5.8c.3 0 .6 0 .9.1v3.3a2.6 2.6 0 1 0 1.7 2.4V3z"/></svg></a></li>
       <li><a href="https://wa.me/201556099092" target="_blank" rel="noopener" aria-label="واتساب بيت الهنا"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3C9 3 3.4 8.6 3.4 15.5c0 2.3.6 4.4 1.7 6.3L3 29l7.4-1.9c1.8 1 3.8 1.5 5.6 1.5 7 0 12.6-5.6 12.6-12.5S23 3 16 3zm0 2.5c5.6 0 10.1 4.4 10.1 10s-4.5 10-10.1 10c-1.8 0-3.5-.5-5-1.4l-.4-.2-4.1 1 1.1-4-.3-.4a9.9 9.9 0 0 1-1.5-5.1C5.8 9.9 10.4 5.5 16 5.5z"/></svg></a></li>
     </ul>
-    <p class="f3-meta"><span>تاريخ إطلاق الموقع: ديسمبر ٢٠٢٦</span><span>تنفيذ: <a href="https://tact-website-preview-eslamba7r1991-8820.vercel.app" target="_blank" rel="noopener"><bdi>TACT</bdi></a></span></p>
+    <p class="f3-meta"><span>تاريخ إطلاق الموقع: ديسمبر 2026</span><span>تنفيذ: <a href="https://tact-website-preview-eslamba7r1991-8820.vercel.app" target="_blank" rel="noopener"><bdi>TACT</bdi></a></span></p>
   </div>
 </footer>
 <dialog id="budget-dialog" aria-labelledby="budget-dialog-title"><div class="dialog-head"><p>كوّن طلبك</p><button type="button" data-close="budget-dialog" aria-label="إغلاق تكوين الطلب">×</button></div><div class="budget-workspace">    <div class="budget-settings">
@@ -265,7 +249,7 @@
       <h2 id="budget-dialog-title">كوّن طلبك على ميزانيتك</h2>
       <p>اكتب ميزانيتك، اختار نوع الطلب، وهنقترح تشكيلة تقدر تعدّلها قبل ما تضيفها للسلة.</p>
       <label for="budget-amount" class="budget-label">ميزانية المنتجات بالجنيه</label>
-      <input id="budget-amount" type="text" inputmode="decimal" placeholder="مثال ٥٠٠" maxlength="18" autocomplete="off" aria-describedby="budget-feedback">
+      <input id="budget-amount" type="text" inputmode="decimal" placeholder="مثال 500" maxlength="18" autocomplete="off" aria-describedby="budget-feedback">
       <fieldset>
         <legend>نوع الطلب <small>اختار نوعًا أو أكثر</small></legend>
         <div id="budget-needs" class="budget-choices"></div>
@@ -355,7 +339,6 @@
   <a href="#offers"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12l-8 8-9-9V3h8z"/><circle cx="7.500" cy="7.500" r="1.300"/></svg><span>العروض</span></a>
   <a href="#about"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5L12 5l8 6.5V20H4z"/><circle cx="12" cy="12.6" r="2"/><path d="M8.8 20v-1.6c0-1.7 1.4-3 3.2-3s3.2 1.3 3.2 3V20"/></svg><span>من نحن</span></a>
 </nav>
-<a class="wa-float" href="https://wa.me/201556099092" target="_blank" rel="noopener" aria-label="تواصل مع بيت الهنا على واتساب"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3C9 3 3.400 8.600 3.400 15.500c0 2.300.6 4.400 1.700 6.300L3 29l7.400-1.900c1.800 1 3.800 1.500 5.600 1.500 7 0 12.600-5.600 12.600-12.500S23 3 16 3zm0 2.500c5.600 0 10.100 4.400 10.100 10s-4.500 10-10.100 10c-1.800 0-3.500-.5-5-1.400l-.4-.2-4.100 1 1.100-4-.3-.4a9.900 9.900 0 0 1-1.500-5.100C5.800 9.900 10.400 5.500 16 5.500zm-4 4.700c-.3 0-.7.100-1 .5-.4.400-1.300 1.300-1.300 3.100s1.300 3.600 1.500 3.800c.2.300 2.600 4.100 6.400 5.600 3.100 1.200 3.700 1 4.400.9.700-.1 2.200-.9 2.500-1.800.3-.9.300-1.600.2-1.800-.1-.2-.3-.3-.7-.5l-2.300-1.100c-.3-.1-.6-.2-.8.200-.2.300-.9 1.100-1.100 1.300-.2.200-.4.300-.7.100-.4-.2-1.500-.5-2.800-1.700-1-.9-1.700-2.100-1.900-2.400-.2-.4 0-.6.200-.8l.5-.6c.2-.2.200-.4.400-.6.100-.3.100-.5 0-.7l-1.100-2.600c-.3-.7-.6-.6-.8-.6z"/></svg></a>
 <p class="toast" id="status" role="status" aria-live="polite" hidden></p>
 </body>
 </html>

@@ -106,7 +106,7 @@ for (const [sku, image] of [[9,"drive-white-12"],[10,"drive-white-9"],[11,"drive
  if (product) product.options.find(option => option[3] === sku)[4] = image;
 }
 const ginger = catalogProduct("sku-87");
-if (ginger) ginger.imageNote = "الصورة لشكل عبوة الزنجبيل؛ الوزن المعروض للبيع ٦٠ جم، وقد يختلف عن الوزن المطبوع في الصورة.";
+if (ginger) ginger.imageNote = "الصورة لشكل عبوة الزنجبيل؛ الوزن المعروض للبيع 60 جم، وقد يختلف عن الوزن المطبوع في الصورة.";
 const milkSpread = catalogProduct("sku-20");
 if (milkSpread) milkSpread.allergen = "يحتوي على حليب وبندق؛ تُراجع باقي المكونات على العبوة.";
 

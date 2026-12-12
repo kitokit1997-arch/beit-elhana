@@ -1,0 +1,26 @@
+/* حركة انسيابية (motion.js): سريعة وهادية، opacity و transform بس، من غير ما الصفحة تتزق. */
+:root{--mo-ease:cubic-bezier(.2,.8,.2,1);--mo-fast:180ms;--mo-mid:300ms;--mo-slow:420ms}
+
+/* انتقال الصفحات */
+main.view-enter{animation:mo-view var(--mo-mid) var(--mo-ease) both}
+@keyframes mo-view{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+/* ظهور عند التمرير */
+.rv{opacity:0;transform:translateY(14px)}
+.rv.rv-in{opacity:1;transform:none;transition:opacity var(--mo-slow) var(--mo-ease),transform var(--mo-slow) var(--mo-ease);transition-delay:var(--rv-d,0ms)}
+
+/* إحساس الضغط على الأزرار: zero-specificity عشان أي ستايل خاص بالعنصر يكسب */
+:where(button,.cta-honey,.cs3-btn,.m-soc,.br-chip,.bottom-nav a,.top-links a,.pc3-add,.cat-chip){transition:transform var(--mo-fast) var(--mo-ease),background-color var(--mo-mid) ease,color var(--mo-mid) ease,box-shadow var(--mo-mid) ease}
+:where(button,.cta-honey,.cs3-btn,.br-chip,.pc3-add,.cat-chip):active{transform:scale(.97)}
+:where(.bottom-nav a):active svg{transform:scale(.9)}
+:where(.bottom-nav a) svg{transition:transform var(--mo-fast) var(--mo-ease)}
+
+/* طيران للسلة */
+.bh-fly{position:fixed;z-index:200;width:16px;height:16px;border-radius:50%;background:var(--c-honey,#C9822F);box-shadow:0 4px 12px #07292A33;pointer-events:none;will-change:transform,opacity}
+.bh-fly-img{width:44px;height:44px;border-radius:14px;background:#fff center/cover no-repeat;box-shadow:0 0 0 2px #fff,0 6px 16px #07292A40}
+
+@media (prefers-reduced-motion:reduce){
+  main.view-enter{animation:none}
+  .rv,.rv.rv-in{opacity:1;transform:none;transition:none}
+  :where(button,.cta-honey,.cs3-btn,.br-chip,.pc3-add,.cat-chip):active{transform:none}
+}

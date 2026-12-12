@@ -6,7 +6,7 @@ const QUESTIONS = [
   {q: "بنبدّل المارجرين على الفطار والسلطة بإيه؟", a: "زيت زيتون بكر", w: ["سمنة نباتية", "زبدة صناعية"], hint: "مكوّن واحد بس."},
   {q: "إيه البديل المقرمش والمشبّع بدل الشيبسي؟", a: "مكسرات مشكلة", w: ["بسكوت مملّح", "رقائق مقلية"], hint: "ممكن تشيلها في شنطتك."},
   {q: "الطحينة بتبدّل إيه في السندوتش والسلطة؟", a: "المايونيز والصوصات الجاهزة", w: ["العيش الأبيض", "الخل"], hint: "صوص في دقيقة: طحينة ولمون وميّة."},
-  {q: "بنبدّل الكورن فليكس السكري على الفطار بإيه؟", a: "شوفان كامل الحبة", w: ["بسكويت محلّى", "رقائق ذرة بالشوكولاتة"], hint: "فطار دافي في ٥ دقايق."}
+  {q: "بنبدّل الكورن فليكس السكري على الفطار بإيه؟", a: "شوفان كامل الحبة", w: ["بسكويت محلّى", "رقائق ذرة بالشوكولاتة"], hint: "فطار دافي في 5 دقايق."}
 ];
 const shuffle = list => { const a = [...list]; for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const toLatin = v => String(v).replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d));
@@ -26,13 +26,13 @@ function shell(inner) {
 function intro() {
   const win = readWin();
   if (win) return shell(`<h2 id="quiz-title">إنت كسبت قبل كده 🎉</h2><p>هديتك: <b>${esc(win.giftTitle)}</b>. هتيجي مع أوردرك الجاي لما تبعته على واتساب.</p><button class="primary" data-quiz-close>تمام</button>`);
-  shell(`<p class="eyebrow">العب واكسب</p><h2 id="quiz-title">٥ أسئلة عن البدايل</h2><p>جاوب ٥ إجابات صح واكسب هدية من بيت الهنا. ملهاش وقت، ولو غلطت بنساعدك وتجرّب تاني.</p><button class="cta-honey" data-quiz-start>يلا نبدأ</button>`);
+  shell(`<p class="eyebrow">العب واكسب</p><h2 id="quiz-title">5 أسئلة عن البدايل</h2><p>جاوب 5 إجابات صح واكسب هدية من بيت الهنا. ملهاش وقت، ولو غلطت بنساعدك وتجرّب تاني.</p><button class="cta-honey" data-quiz-start>يلا نبدأ</button>`);
 }
 function ask() {
   const item = QUESTIONS[step];
   const opts = shuffle([item.a, ...item.w]);
   shell(`<div class="quiz-dots" aria-hidden="true">${QUESTIONS.map((_, i) => `<i class="${i < step ? "done" : i === step ? "now" : ""}"></i>`).join("")}</div>
-    <p class="eyebrow">سؤال ${new Intl.NumberFormat("ar-EG").format(step + 1)} من ${new Intl.NumberFormat("ar-EG").format(QUESTIONS.length)}</p>
+    <p class="eyebrow">سؤال ${(step + 1)} من ${QUESTIONS.length}</p>
     <h2 id="quiz-title">${item.q}</h2>
     <div class="quiz-opts" role="group" aria-label="الإجابات">${opts.map(o => `<button type="button" class="quiz-opt" data-ans="${esc(o)}">${esc(o)}</button>`).join("")}</div>
     <p class="quiz-fb" id="quiz-fb" role="status" aria-live="polite"></p>`);
@@ -61,7 +61,7 @@ function form() {
       <label>الاسم<input name="name" required autocomplete="name" maxlength="60"></label>
       <label>رقم الموبايل<input name="phone" required inputmode="numeric" autocomplete="tel" placeholder="01XXXXXXXXX" dir="ltr"></label>
       <fieldset><legend>النوع</legend><label class="inline"><input type="radio" name="gender" value="male" required> راجل</label><label class="inline"><input type="radio" name="gender" value="female"> ست</label><label class="inline"><input type="radio" name="gender" value="na"> مش حابب أقول</label></fieldset>
-      <label>سنة الميلاد<input name="birth" required inputmode="numeric" maxlength="4" placeholder="١٩٩٠" dir="ltr"></label>
+      <label>سنة الميلاد<input name="birth" required inputmode="numeric" maxlength="4" placeholder="1990" dir="ltr"></label>
       <label>منطقة السكن<select name="area" required><option value="">اختار</option>${zoneOpts}</select></label>
       <label>عرفتنا منين؟<select name="heard" required><option value="">اختار</option><option value="facebook">فيسبوك</option><option value="instagram">إنستجرام</option><option value="tiktok">تيك توك</option><option value="friend">صديق أو قريب</option><option value="google">بحث جوجل</option><option value="returning">طلبت قبل كده</option><option value="other">حاجة تانية</option></select></label>
       <fieldset><legend>اختار هديتك</legend><div class="quiz-gifts">${gifts.map((g, i) => `<label class="quiz-gift"><input type="radio" name="gift" value="${g.id}" ${i === 0 ? "checked" : ""}><span>${esc(g.title)}</span></label>`).join("")}</div></fieldset>
@@ -81,7 +81,7 @@ async function submit(formEl) {
   const birth = Number(toLatin(f.get("birth") || ""));
   const fail = msg => { err.textContent = msg; return false; };
   if (name.length < 2) return fail("اكتب اسمك.");
-  if (!/^01[0125]\d{8}$/.test(phone)) return fail("رقم الموبايل لازم يكون ١١ رقم ويبدأ بـ٠١.");
+  if (!/^01[0125]\d{8}$/.test(phone)) return fail("رقم الموبايل لازم يكون 11 رقم ويبدأ بـ01.");
   if (!f.get("gender")) return fail("اختار النوع.");
   if (!(birth >= 1930 && birth <= new Date().getFullYear() - 13)) return fail("اكتب سنة ميلاد صحيحة.");
   if (!f.get("area")) return fail("اختار منطقة السكن.");

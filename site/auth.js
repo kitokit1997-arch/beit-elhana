@@ -60,7 +60,7 @@ dlg.addEventListener("submit", async e => {
   const fail = (msg, field) => { err.textContent = msg; const input = dlg.querySelector(`[name=${field}]`); input.setAttribute("aria-invalid", "true"); input.focus(); };
   dlg.querySelectorAll("[aria-invalid]").forEach(el => el.removeAttribute("aria-invalid"));
   if (name.length < 2) return fail("اكتب اسمك (حرفين على الأقل).", "name");
-  if (!/^01[0125]\d{8}$/.test(phone)) return fail("رقم الموبايل لازم يكون ١١ رقم ويبدأ بـ ٠١٠ أو ٠١١ أو ٠١٢ أو ٠١٥.", "phone");
+  if (!/^01[0125]\d{8}$/.test(phone)) return fail("رقم الموبايل لازم يكون 11 رقم ويبدأ بـ 010 أو 011 أو 012 أو 015.", "phone");
   const user = {name, phone, at: new Date().toISOString()};
   try { localStorage.setItem(KEY, JSON.stringify(user)); } catch {}
   await window.bhData?.save("user", user);

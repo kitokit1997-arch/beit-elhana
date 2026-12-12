@@ -1,4 +1,4 @@
-// بدّل واكسب: بطاقات الاستبدال + شريط الباقة بالوش المتغيّر + هدية عند ٢٠٠٠ ج
+// بدّل واكسب: بطاقات الاستبدال + شريط الباقة بالوش المتغيّر + هدية عند 2000 ج
 // يعتمد على متغيرات shop.js العامة: variants, cart, addCartSelection, money, number, get, photo, toast, openCart
 
 const GIFT_MIN = 2000;
@@ -13,7 +13,7 @@ const swaps = [
   {sku: "sku-31", short: "المربى", from: "المربى والسكر على الفطار", icon: "🍓", why: "حلاوة طبيعية للفطار والزبادي والشوفان.", pair: ["sku-65", "sku-48"]},
   {sku: "sku-39", short: "الشوكولاتة", from: "الشوكولاتة والبارات", icon: "🍬", why: "سناك حلو تشيله في شنطتك أو اللانش بوكس.", pair: ["sku-48", "sku-23"]},
   {sku: "sku-48", short: "الشيبسي", from: "الشيبسي والمقرمشات", icon: "🥔", why: "مقرمش ومشبّع، للفرجة والمذاكرة والضيوف.", pair: ["sku-39", "sku-31"]},
-  {sku: "sku-65", short: "الكورن فليكس", from: "الكورن فليكس السكري", icon: "🥣", why: "فطار دافي في ٥ دقايق، تحليه بالعسل أو التمر.", pair: ["sku-31", "sku-39"]},
+  {sku: "sku-65", short: "الكورن فليكس", from: "الكورن فليكس السكري", icon: "🥣", why: "فطار دافي في 5 دقايق، تحليه بالعسل أو التمر.", pair: ["sku-31", "sku-39"]},
   {sku: "sku-66", short: "البقسماط", from: "البقسماط الجاهز", icon: "🍞", why: "لتغطية الفراخ والكفتة وللعجين في البيت.", pair: ["sku-4", "sku-65"]},
   {sku: "sku-23", short: "المايونيز", from: "المايونيز والصوصات الجاهزة", icon: "🥫", why: "صوص طحينة في دقيقة: طحينة ولمون وميّة.", pair: ["sku-3", "sku-66"]},
   {sku: "sku-76", short: "السكر الأبيض", from: "السكر الأبيض", icon: "🧂", why: "حلّي الشاي والقهوة والحلويات من غير سكر أبيض.", pair: ["sku-65", "sku-20"]},
@@ -28,8 +28,8 @@ for (const swap of swaps) {
 // الهدايا: عبوات موجودة في الكتالوج، والعدد بيتكتب في رسالة الطلب
 const gifts = [
   {id: "tea",   min: 500,  sku: "sku-68", qty: 1, title: "شاي الأنوثة",       note: "علبة شاي أعشاب هدية"},
-  {id: "honey", min: 1000, sku: "sku-29", qty: 1, title: "عسل صغير",          note: "عسل البردقوش ٣٠٠ جم"},
-  {id: "olive", min: 2000, sku: "sku-2",  qty: 1, title: "زيت زيتون صغير",    note: "زجاجة ٢٥٠ مل"},
+  {id: "honey", min: 1000, sku: "sku-29", qty: 1, title: "عسل صغير",          note: "عسل البردقوش 300 جم"},
+  {id: "olive", min: 2000, sku: "sku-2",  qty: 1, title: "زيت زيتون صغير",    note: "زجاجة 250 مل"},
 ].filter(gift => variants.has(gift.sku));
 const FIRST_GIFT = Math.min(...gifts.map(gift => gift.min));
 const unlockedGifts = subtotal => gifts.filter(gift => subtotal >= gift.min);
@@ -39,8 +39,8 @@ window.giftTiers = {gifts, unlocked: unlockedGifts, next: nextGift};
 // مراحل الوش: الحد الأدنى لكل مرحلة
 const moods = [
   {min: 0,        id: "start", gift: null,    title: "يلا نبدأ! 👋",            text: "حرّك السهم: كل ما باقتك تكبر، بتكسب هدية أكبر."},
-  {min: 500,      id: "tea",   gift: "tea",   title: "كسبت علبة شاي الأنوثة! 🎁", text: "كمّل لحد ١٠٠٠ ج.م. وتفتح هدية العسل."},
-  {min: 1000,     id: "honey", gift: "honey", title: "الله! كسبت عسل كمان 🍯",    text: "فاضل لحد ٢٠٠٠ ج.م. وتكسب زيت زيتون."},
+  {min: 500,      id: "tea",   gift: "tea",   title: "كسبت علبة شاي الأنوثة! 🎁", text: "كمّل لحد 1,000 ج.م. وتفتح هدية العسل."},
+  {min: 1000,     id: "honey", gift: "honey", title: "الله! كسبت عسل كمان 🍯",    text: "فاضل لحد 2,000 ج.م. وتكسب زيت زيتون."},
   {min: GIFT_MIN, id: "won",   gift: "olive", title: "إنت كسبت معانا! 🎉",       text: "زيت الزيتون اتفتح لك. اختار هديتك من تحت."},
 ];
 const moodFor = value => [...moods].reverse().find(mood => value >= mood.min);
@@ -69,7 +69,7 @@ function giftLine(subtotal) {
 window.swapGiftFor = giftLine;
 window.GIFT_MIN = GIFT_MIN;
 
-/* ---------- ١) قايمة المنتجات المختارة (منتج واحد لكل صنف) ---------- */
+/* ---------- 1) قايمة المنتجات المختارة (منتج واحد لكل صنف) ---------- */
 const uniqueBy = (list, key) => list.filter((item, i) => list.findIndex(other => key(other) === key(item)) === i);
 const productOf = sku => variants.get(sku).product.id;
 const listSkus = uniqueBy(swaps.map(swap => swap.sku), productOf);
@@ -83,6 +83,7 @@ function productCard(sku, index) {
   </article>`;
 }
 
+/* قايمة "اختيارات بيت الهنا" اتشالت من صفحة المنتجات بطلب المالك؛ الدالة بتخرج لو مفيش #swap-grid */
 function renderSwaps() {
   const grid = get("swap-grid");
   if (!grid) return;
@@ -96,7 +97,7 @@ function renderSwaps() {
     button.classList.add("done");
     button.querySelector("span").textContent = "اتضاف ✓";
     setTimeout(() => { button.classList.remove("done"); button.querySelector("span").textContent = "ضيفه للسلة"; }, 1600);
-    flyToCart(card.querySelector(".pl-img"));
+    window.bhFlyToCart ? window.bhFlyToCart(card.querySelector(".pl-img")) : flyToCart(card.querySelector(".pl-img"));
     toast("اتضاف للسلة: " + nameOf(sku));
   });
 }
@@ -110,7 +111,7 @@ function updateSwapCounter() {
   if (bar) bar.style.setProperty("--p", (count / swaps.length).toFixed(3));
 }
 
-/* ---------- ٢) المتسوّق السريع: أقسام البيت + الميزانية + الباقة ---------- */
+/* ---------- 2) المتسوّق السريع: أقسام البيت + الميزانية + الباقة ---------- */
 /* أقسام البيت: كل قسم ليه منتجات الباقة بتاعته. دوسة على القسم بتشيله من الباقة (✕) ودوسة تانية بترجّعه. */
 const needs = [
   {id: "breakfast", label: "فطار", tone: "#E0A85C", skus: ["sku-65", "sku-31", "sku-20"], svg: '<path d="M6 13h20a10 9 0 0 1-20 0z" fill="currentColor"/><path d="M11 10c0-2 2-2 2-4M16 10c0-2 2-2 2-4M21 10c0-2 2-2 2-4" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"/>'},
@@ -140,7 +141,7 @@ function suggestBasket(target) {
       }
     }
   }
-  // لو العميل وصل ٢٠٠٠ بالسهم، نكمّل الباقة لحد ما توصل للهدية
+  // لو العميل وصل 2000 بالسهم، نكمّل الباقة لحد ما توصل للهدية
   if (order.length && target >= GIFT_MIN && total < GIFT_MIN) {
     const filler = [...order].sort((a, b) => priceOf(a) - priceOf(b)).find(sku => total + priceOf(sku) >= GIFT_MIN)
       ?? order.reduce((a, b) => priceOf(a) > priceOf(b) ? a : b);
@@ -154,7 +155,31 @@ function setupNeeds() {
   const list = get("need-icons");
   if (!list) return;
   list.innerHTML = needs.map(need => `<li><button type="button" class="qs-need" data-need="${need.id}" aria-pressed="${!offNeeds.has(need.id)}" style="--tone:${need.tone}"><span class="qs-need-ic"><svg viewBox="0 0 32 32" aria-hidden="true">${need.svg}</svg><i class="qs-x" aria-hidden="true">✕</i></span><small>${need.label}</small></button></li>`).join("");
+  /* الشريط بيتسحب: باللمس (سكرول عادي) وبالماوس (سحب). السحب ما يعتبرش دوسة. */
+  let drag = null, moved = false;
+  list.addEventListener("pointerdown", event => {
+    if (event.pointerType !== "mouse" || event.button !== 0) return;
+    drag = {x: event.clientX, left: list.scrollLeft}; moved = false;
+  });
+  window.addEventListener("pointermove", event => {
+    if (!drag) return;
+    const dx = event.clientX - drag.x;
+    if (Math.abs(dx) > 5) { moved = true; list.classList.add("is-dragging"); }
+    if (moved) list.scrollLeft = drag.left - dx;
+  });
+  window.addEventListener("pointerup", () => { if (!drag) return; drag = null; list.classList.remove("is-dragging"); });
+  const syncEdges = () => {
+    const max = list.scrollWidth - list.clientWidth;
+    const pos = Math.abs(list.scrollLeft);
+    list.parentElement.classList.toggle("can-start", pos > 4);
+    list.parentElement.classList.toggle("can-end", max - pos > 4);
+  };
+  list.addEventListener("scroll", syncEdges, {passive: true});
+  window.addEventListener("resize", syncEdges, {passive: true});
+  requestAnimationFrame(syncEdges);
+  /* كل قسم بيتفتح ويتقفل لوحده بأي ترتيب */
   list.addEventListener("click", event => {
+    if (moved) { moved = false; event.preventDefault(); return; }
     const button = event.target.closest("[data-need]");
     if (!button) return;
     const id = button.dataset.need;
@@ -281,7 +306,7 @@ function animateRange(range, target, onStep) {
   requestAnimationFrame(step);
 }
 
-/* ---------- ٣) احتفال + طيران للسلة ---------- */
+/* ---------- 3) احتفال + طيران للسلة ---------- */
 function celebrate(host) {
   if (reduceMotion()) return;
   const layer = document.createElement("div");
@@ -323,7 +348,7 @@ function bumpCart() {
   target.classList.add("bump");
 }
 
-/* ---------- ٤) ظهور عند التمرير ---------- */
+/* ---------- 4) ظهور عند التمرير ---------- */
 function setupReveal() {
   const items = document.querySelectorAll(".reveal");
   if (!("IntersectionObserver" in window) || reduceMotion()) {
@@ -359,7 +384,7 @@ function setupCounters() {
   });
 }
 
-/* ---------- ٥) بيع متقاطع: بدّل في صفحة المنتج + كمّلها في السلة ---------- */
+/* ---------- 5) بيع متقاطع: بدّل في صفحة المنتج + كمّلها في السلة ---------- */
 // تستدعيها shop.js جوه صفحة المنتج
 window.swapNoteFor = (productId, option) => {
   const list = swapsByProduct.get(productId);
@@ -377,7 +402,7 @@ window.swapNoteFor = (productId, option) => {
     </div>`;
   }).join("");
   return `${swap ? `<div class="swap-note"><span class="swap-icon" aria-hidden="true">${swap.icon}</span><p><b>بدّل بدل ما:</b> استخدمه بدل ${swap.from}. ${swap.why}</p></div>` : ""}
-    ${cards ? `<div class="cx-block"><h4>بيكمّل معاه</h4><div class="cx-row">${cards}</div>
+    ${cards ? `<div class="cx-block"><h3 class="cx-title">منتجات مكملة</h3><div class="cx-row">${cards}</div>
       <button type="button" class="cx-all" data-cx-all="${picks.join(",")}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2.5l2.2 11h10.6L20.5 7H7"/><circle cx="9.5" cy="19.5" r="1.4"/><circle cx="17" cy="19.5" r="1.4"/></svg>أضف الـ${number.format(picks.length)} للسلة · <span class="price">${money(picks.reduce((sum, sku) => sum + priceOf(sku), 0))}</span></button></div>` : ""}`;
 };
 function refreshCx(root = document) {
@@ -393,11 +418,11 @@ function refreshCx(root = document) {
 document.addEventListener("click", event => {
   const inc = event.target.closest("[data-cx-inc]"), dec = event.target.closest("[data-cx-dec]"), all = event.target.closest("[data-cx-all]");
   if (!inc && !dec && !all) return;
-  if (inc) { if (addCartSelection([inc.dataset.cxInc])) { toast("اتضاف: " + nameOf(inc.dataset.cxInc)); bumpCart(); } }
+  if (inc) { if (addCartSelection([inc.dataset.cxInc])) { toast("اتضاف: " + nameOf(inc.dataset.cxInc)); window.bhFlyToCart ? window.bhFlyToCart(inc.closest(".cx-card")?.querySelector(".cx-ph") ?? inc) : bumpCart(); } }
   if (dec) { changeQuantity(dec.dataset.cxDec, -1); toast("اتشال واحد: " + nameOf(dec.dataset.cxDec)); }
   if (all) {
     const keys = all.dataset.cxAll.split(",");
-    if (addCartSelection(keys)) { toast("اتضافوا الـ" + number.format(keys.length) + " للسلة"); bumpCart(); }
+    if (addCartSelection(keys)) { toast("اتضافوا الـ" + number.format(keys.length) + " للسلة"); window.bhFlyToCart ? window.bhFlyToCart(all) : bumpCart(); }
   }
   refreshCx();
   const card = (inc || dec)?.closest(".cx-card");

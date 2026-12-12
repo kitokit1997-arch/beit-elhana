@@ -64,7 +64,7 @@ const products = [
     "image": "pack-1",
     "options": [
       [
-        "٥٠٠ جم",
+        "500 جم",
         480,
         500,
         1,
@@ -80,21 +80,21 @@ const products = [
     "image": "olive",
     "options": [
       [
-        "٢٥٠ مل",
+        "250 مل",
         199,
         null,
         2,
         null
       ],
       [
-        "٥٠٠ مل",
+        "500 مل",
         349,
         null,
         3,
         "pack-3"
       ],
       [
-        "١ لتر",
+        "1 لتر",
         639,
         null,
         4,
@@ -109,21 +109,21 @@ const products = [
     "image": null,
     "options": [
       [
-        "٢٥٠ مل",
+        "250 مل",
         189,
         null,
         5,
         null
       ],
       [
-        "٥٠٠ مل",
+        "500 مل",
         319,
         null,
         6,
         null
       ],
       [
-        "١ لتر",
+        "1 لتر",
         610,
         null,
         7,
@@ -138,7 +138,7 @@ const products = [
     "image": "pack-8",
     "options": [
       [
-        "٣٦٠ جم",
+        "360 جم",
         160,
         360,
         8,
@@ -153,14 +153,14 @@ const products = [
     "image": "sku-9",
     "options": [
       [
-        "٢٥٠ مل",
+        "250 مل",
         135,
         null,
         9,
         "catalog-pack-9"
       ],
       [
-        "٥٠٠ مل",
+        "500 مل",
         210,
         null,
         10,
@@ -175,14 +175,14 @@ const products = [
     "image": null,
     "options": [
       [
-        "٣٠٠ مل",
+        "300 مل",
         145,
         null,
         12,
         null
       ],
       [
-        "٥٠٠ مل",
+        "500 مل",
         199,
         null,
         11,
@@ -197,14 +197,14 @@ const products = [
     "image": null,
     "options": [
       [
-        "٢٥٠ مل",
+        "250 مل",
         125,
         null,
         14,
         null
       ],
       [
-        "٥٠٠ مل",
+        "500 مل",
         199,
         null,
         13,
@@ -219,14 +219,14 @@ const products = [
     "image": "sku-15",
     "options": [
       [
-        "٢٥٠ مل",
+        "250 مل",
         135,
         null,
         16,
         "catalog-pack-16"
       ],
       [
-        "٥٠٠ مل",
+        "500 مل",
         210,
         null,
         15,
@@ -241,7 +241,7 @@ const products = [
     "image": null,
     "options": [
       [
-        "٣٥٠ جم",
+        "350 جم",
         250,
         350,
         17,
@@ -256,7 +256,7 @@ const products = [
     "image": "pack-18",
     "options": [
       [
-        "٢٠٠ جم",
+        "200 جم",
         150,
         200,
         18,
@@ -271,7 +271,7 @@ const products = [
     "image": null,
     "options": [
       [
-        "٢٠٠ جم",
+        "200 جم",
         150,
         200,
         19,
@@ -286,7 +286,7 @@ const products = [
     "image": null,
     "options": [
       [
-        "٣٥٠ جم",
+        "350 جم",
         250,
         350,
         20,
@@ -301,7 +301,7 @@ const products = [
     "image": "pack-21",
     "options": [
       [
-        "٢٠٠ جم",
+        "200 جم",
         130,
         200,
         21,
@@ -317,7 +317,7 @@ const products = [
     "image": "pack-22",
     "options": [
       [
-        "٢٠٠ جم",
+        "200 جم",
         140,
         200,
         22,
@@ -333,14 +333,14 @@ const products = [
     "image": "sku-23",
     "options": [
       [
-        "٣٥٠ جم",
+        "350 جم",
         130,
         350,
         23,
         "pack-23"
       ],
       [
-        "٧٥٠ جم",
+        "750 جم",
         250,
         750,
         24,
@@ -356,7 +356,7 @@ const products = [
     "image": null,
     "options": [
       [
-        "٥٠٠ جم",
+        "500 جم",
         169,
         500,
         25,
@@ -371,14 +371,14 @@ const products = [
     "image": null,
     "options": [
       [
-        "٢٥٠ جم",
+        "250 جم",
         380,
         250,
         27,
         null
       ],
       [
-        "٥٠٠ جم",
+        "500 جم",
         699,
         500,
         26,
@@ -393,14 +393,14 @@ const products = [
     "image": null,
     "options": [
       [
-        "٣٠٠ جم",
+        "300 جم",
         110,
         300,
         29,
         null
       ],
       [
-        "٦٠٠ جم",
+        "600 جم",
         190,
         600,
         28,
@@ -415,14 +415,14 @@ const products = [
     "image": null,
     "options": [
       [
-        "٦٠٠ جم",
+        "600 جم",
         160,
         600,
         31,
         "pack-31"
       ],
       [
-        "١ كجم",
+        "1 كجم",
         299,
         1000,
         30,
@@ -437,14 +437,14 @@ const products = [
     "image": null,
     "options": [
       [
-        "٦٠٠ جم",
+        "600 جم",
         180,
         600,
         33,
         "honey-citrus-offer"
       ],
       [
-        "١ كجم",
+        "1 كجم",
         319,
         1000,
         32,
@@ -459,14 +459,14 @@ const products = [
     "image": null,
     "options": [
       [
-        "٦٠٠ جم",
+        "600 جم",
         199,
         600,
         35,
         "pack-35"
       ],
       [
-        "١ كجم",
+        "1 كجم",
         349,
         1000,
         34,
@@ -481,14 +481,14 @@ const products = [
     "image": null,
     "options": [
       [
-        "٦٠٠ جم",
+        "600 جم",
         180,
         600,
         37,
         "pack-37"
       ],
       [
-        "١ كجم",
+        "1 كجم",
         319,
         1000,
         36,
@@ -503,14 +503,14 @@ const products = [
     "image": null,
     "options": [
       [
-        "٥٠٠ جم",
+        "500 جم",
         135,
         500,
         39,
         null
       ],
       [
-        "١ كجم",
+        "1 كجم",
         250,
         1000,
         38,
@@ -525,14 +525,14 @@ const products = [
     "image": "sku-40",
     "options": [
       [
-        "١٠٠ جم",
+        "100 جم",
         139,
         100,
         41,
         null
       ],
       [
-        "٢٥٠ جم",
+        "250 جم",
         279,
         250,
         40,
@@ -548,14 +548,14 @@ const products = [
     "image": "almonds",
     "options": [
       [
-        "١٠٠ جم",
+        "100 جم",
         139,
         100,
         43,
         null
       ],
       [
-        "٢٥٠ جم",
+        "250 جم",
         279,
         250,
         42,
@@ -571,14 +571,14 @@ const products = [
     "image": "sku-44",
     "options": [
       [
-        "١٠٠ جم",
+        "100 جم",
         155,
         100,
         45,
         null
       ],
       [
-        "٢٥٠ جم",
+        "250 جم",
         309,
         250,
         44,
@@ -594,14 +594,14 @@ const products = [
     "image": "sku-46",
     "options": [
       [
-        "١٠٠ جم",
+        "100 جم",
         175,
         100,
         47,
         null
       ],
       [
-        "٢٥٠ جم",
+        "250 جم",
         359,
         250,
         46,
@@ -617,14 +617,14 @@ const products = [
     "image": "nuts",
     "options": [
       [
-        "١٠٠ جم",
+        "100 جم",
         159,
         100,
         49,
         null
       ],
       [
-        "٢٥٠ جم",
+        "250 جم",
         319,
         250,
         48,
@@ -640,14 +640,14 @@ const products = [
     "image": "sku-50",
     "options": [
       [
-        "١٨٠ جم",
+        "180 جم",
         140,
         180,
         51,
         "pack-51"
       ],
       [
-        "٣٨٠ جم",
+        "380 جم",
         260,
         380,
         50,
@@ -662,14 +662,14 @@ const products = [
     "image": "sku-52",
     "options": [
       [
-        "١٧٠ جم",
+        "170 جم",
         160,
         170,
         53,
         "sku-53"
       ],
       [
-        "٣٥٠ جم",
+        "350 جم",
         290,
         350,
         52,
@@ -684,14 +684,14 @@ const products = [
     "image": "sku-54",
     "options": [
       [
-        "١٥٠ جم",
+        "150 جم",
         110,
         150,
         55,
         "sku-55"
       ],
       [
-        "٣٠٠ جم",
+        "300 جم",
         190,
         300,
         54,
@@ -706,7 +706,7 @@ const products = [
     "image": "sku-56",
     "options": [
       [
-        "١٨٠ جم",
+        "180 جم",
         120,
         180,
         56,
@@ -721,14 +721,14 @@ const products = [
     "image": "sku-57",
     "options": [
       [
-        "١٨٠ جم",
+        "180 جم",
         60,
         180,
         58,
         "sku-58"
       ],
       [
-        "٣٥٠ جم",
+        "350 جم",
         99,
         350,
         57,
@@ -743,7 +743,7 @@ const products = [
     "image": "sku-59",
     "options": [
       [
-        "٢٠٠ جم",
+        "200 جم",
         199,
         200,
         59,
@@ -758,7 +758,7 @@ const products = [
     "image": "pack-60",
     "options": [
       [
-        "١٠٠ جم",
+        "100 جم",
         240,
         100,
         60,
@@ -773,7 +773,7 @@ const products = [
     "image": "pack-61",
     "options": [
       [
-        "٥٠٠ جم",
+        "500 جم",
         230,
         500,
         61,
@@ -789,14 +789,14 @@ const products = [
     "image": "sku-62",
     "options": [
       [
-        "١٢٥ جم",
+        "125 جم",
         70,
         125,
         63,
         null
       ],
       [
-        "٢٥٠ جم",
+        "250 جم",
         130,
         250,
         62,
@@ -812,7 +812,7 @@ const products = [
     "image": "pack-64",
     "options": [
       [
-        "٥٠٠ جم",
+        "500 جم",
         120,
         500,
         64,
@@ -827,7 +827,7 @@ const products = [
     "image": "pack-65",
     "options": [
       [
-        "٥٠٠ جم",
+        "500 جم",
         100,
         500,
         65,
@@ -842,7 +842,7 @@ const products = [
     "image": "pack-66",
     "options": [
       [
-        "٥٠٠ جم",
+        "500 جم",
         110,
         500,
         66,
@@ -857,7 +857,7 @@ const products = [
     "image": "sku-68",
     "options": [
       [
-        "٣٠٠ مل",
+        "300 مل",
         130,
         null,
         68,
@@ -872,7 +872,7 @@ const products = [
     "image": null,
     "options": [
       [
-        "١٢٥ جم",
+        "125 جم",
         90,
         125,
         69,
@@ -887,7 +887,7 @@ const products = [
     "image": "pack-70",
     "options": [
       [
-        "١١٠ جم",
+        "110 جم",
         180,
         110,
         70,
@@ -902,7 +902,7 @@ const products = [
     "image": "sku-71",
     "options": [
       [
-        "١٠٠ جم",
+        "100 جم",
         140,
         100,
         71,
@@ -917,14 +917,14 @@ const products = [
     "image": "sku-72",
     "options": [
       [
-        "١٢٥ جم",
+        "125 جم",
         80,
         125,
         73,
         null
       ],
       [
-        "٢٥٠ جم",
+        "250 جم",
         140,
         250,
         72,
@@ -939,7 +939,7 @@ const products = [
     "image": "sku-74",
     "options": [
       [
-        "٣٦٠ جم",
+        "360 جم",
         70,
         360,
         74,
@@ -954,7 +954,7 @@ const products = [
     "image": "sku-75",
     "options": [
       [
-        "١٠٠ جم",
+        "100 جم",
         160,
         100,
         75,
@@ -969,7 +969,7 @@ const products = [
     "image": "sku-76",
     "options": [
       [
-        "٢٥٠ جم",
+        "250 جم",
         210,
         250,
         76,
@@ -984,7 +984,7 @@ const products = [
     "image": null,
     "options": [
       [
-        "١٨٠ جم",
+        "180 جم",
         100,
         180,
         77,
@@ -999,7 +999,7 @@ const products = [
     "image": null,
     "options": [
       [
-        "١٠٠ جم",
+        "100 جم",
         140,
         100,
         78,
@@ -1014,7 +1014,7 @@ const products = [
     "image": "pack-79-dark-cocoa",
     "options": [
       [
-        "١٠٠ جم",
+        "100 جم",
         140,
         100,
         79,
@@ -1029,7 +1029,7 @@ const products = [
     "image": "sku-80",
     "options": [
       [
-        "٧٥ جم",
+        "75 جم",
         60,
         75,
         80,
@@ -1045,7 +1045,7 @@ const products = [
     "image": "sku-81",
     "options": [
       [
-        "٨٥ جم",
+        "85 جم",
         60,
         85,
         81,
@@ -1061,7 +1061,7 @@ const products = [
     "image": "sku-82",
     "options": [
       [
-        "٧٥ جم",
+        "75 جم",
         80,
         75,
         82,
@@ -1077,7 +1077,7 @@ const products = [
     "image": "sku-83",
     "options": [
       [
-        "١٠٠ جم",
+        "100 جم",
         65,
         100,
         83,
@@ -1093,7 +1093,7 @@ const products = [
     "image": "sku-84",
     "options": [
       [
-        "٦٠ جم",
+        "60 جم",
         60,
         60,
         84,
@@ -1109,7 +1109,7 @@ const products = [
     "image": "sku-85",
     "options": [
       [
-        "٨٠ جم",
+        "80 جم",
         99,
         80,
         85,
@@ -1125,7 +1125,7 @@ const products = [
     "image": "sku-86",
     "options": [
       [
-        "٦٥ جم",
+        "65 جم",
         50,
         65,
         86,
@@ -1141,7 +1141,7 @@ const products = [
     "image": null,
     "options": [
       [
-        "٦٠ جم",
+        "60 جم",
         60,
         60,
         87,
@@ -1156,7 +1156,7 @@ const products = [
     "image": "pack-88",
     "options": [
       [
-        "٣٠ جم",
+        "30 جم",
         130,
         30,
         88,
@@ -1171,7 +1171,7 @@ const products = [
     "image": null,
     "options": [
       [
-        "٥٠٠ جم",
+        "500 جم",
         45,
         500,
         89,
@@ -1186,7 +1186,7 @@ const products = [
     "image": null,
     "options": [
       [
-        "٥٠٠ جم",
+        "500 جم",
         50,
         500,
         90,
@@ -1201,7 +1201,7 @@ const products = [
     "image": null,
     "options": [
       [
-        "٥٠٠ جم",
+        "500 جم",
         70,
         500,
         91,
@@ -1216,7 +1216,7 @@ const products = [
     "image": "sku-92",
     "options": [
       [
-        "٥٠٠ جم",
+        "500 جم",
         80,
         500,
         92,
@@ -1226,12 +1226,12 @@ const products = [
   },
   {
     "id": "sku-93",
-    "name": "زيت جوز الهند ١٢٥ مل",
+    "name": "زيت جوز الهند 125 مل",
     "category": "natural-oils",
     "image": "sku-93",
     "options": [
       [
-        "١٢٥ مل",
+        "125 مل",
         190,
         null,
         93,
@@ -1246,7 +1246,7 @@ const products = [
     "image": "sku-94",
     "options": [
       [
-        "٥٠ مل",
+        "50 مل",
         180,
         null,
         94,
@@ -1256,12 +1256,12 @@ const products = [
   },
   {
     "id": "sku-95",
-    "name": "زيت جوز الهند معصور على البارد ٢٥٠ مل",
+    "name": "زيت جوز الهند معصور على البارد 250 مل",
     "category": "natural-oils",
     "image": null,
     "options": [
       [
-        "٢٥٠ مل",
+        "250 مل",
         349,
         null,
         95,
@@ -1274,11 +1274,11 @@ const products = [
     "category": "bundles",
     "image": "breakfast",
     "name": "باكدج فطار الهنا",
-    "description": "شوفان ٥٠٠ جم، زبدة فول سوداني كريمي ٢٠٠ جم، عسل الموالح ٦٠٠ جم، وقرفة ٧٥ جم. إجمالي الأصناف منفردة ٤٧٠ جنيه.",
+    "description": "شوفان 500 جم، زبدة فول سوداني كريمي 200 جم، عسل الموالح 600 جم، وقرفة 75 جم. إجمالي الأصناف منفردة 470 جنيه.",
     "allergen": "يحتوي على فول سوداني.",
     "options": [
       [
-        "٤ منتجات",
+        "4 منتجات",
         429,
         1375,
         null,
@@ -1293,23 +1293,23 @@ const honeyOffers = [
   {
     id: "honey-offer-duo",
     name: "الاتنين اللي ما بنستغناش عنهم",
-    description: "عسل برسيم ١ كجم + عسل موالح ١ كجم.",
+    description: "عسل برسيم 1 كجم + عسل موالح 1 كجم.",
     components: [30, 32],
-    options: [["عبوتين · ٢ كجم", 569, 2000, null, null]]
+    options: [["عبوتين · 2 كجم", 569, 2000, null, null]]
   },
   {
     id: "honey-offer-five",
     name: "الخير كله في بيتك",
-    description: "برسيم، موالح، حبة البركة، أعشاب جبلي وبردقوش · ٦٠٠ جم من كل نوع.",
+    description: "برسيم، موالح، حبة البركة، أعشاب جبلي وبردقوش · 600 جم من كل نوع.",
     components: [31, 33, 37, 35, 28],
-    options: [["٥ عبوات · ٣ كجم", 799, 3000, null, null]]
+    options: [["5 عبوات · 3 كجم", 799, 3000, null, null]]
   },
   {
     id: "honey-offer-kings",
     name: "ملوك العسل",
-    description: "عسل سدر ٥٠٠ جم + عسل أعشاب جبلي ٦٠٠ جم + عسل بردقوش ٦٠٠ جم.",
+    description: "عسل سدر 500 جم + عسل أعشاب جبلي 600 جم + عسل بردقوش 600 جم.",
     components: [26, 35, 28],
-    options: [["٣ عبوات · ١٫٧ كجم", 999, 1700, null, null]]
+    options: [["3 عبوات · 1.7 كجم", 999, 1700, null, null]]
   }
 ];
 
