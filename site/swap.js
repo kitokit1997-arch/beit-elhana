@@ -110,84 +110,61 @@ function updateSwapCounter() {
   if (bar) bar.style.setProperty("--p", (count / swaps.length).toFixed(3));
 }
 
-/* ---------- ٢) شريط الباقة والوش ---------- */
-// اقتراح باقة قريبة من القيمة من منتجات البدايل، بحد أقصى عبوتين من كل صنف
+/* ---------- ٢) المتسوّق السريع: أقسام البيت + الميزانية + الباقة ---------- */
+/* أقسام البيت: كل قسم ليه منتجات الباقة بتاعته. دوسة على القسم بتشيله من الباقة (✕) ودوسة تانية بترجّعه. */
+const needs = [
+  {id: "breakfast", label: "فطار", tone: "#E0A85C", skus: ["sku-65", "sku-31", "sku-20"], svg: '<path d="M6 13h20a10 9 0 0 1-20 0z" fill="currentColor"/><path d="M11 10c0-2 2-2 2-4M16 10c0-2 2-2 2-4M21 10c0-2 2-2 2-4" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"/>'},
+  {id: "snacks", label: "سناكس", tone: "#B9772E", skus: ["sku-48", "sku-49"], svg: '<path d="M16 5c6 0 9 5 9 11s-4 11-9 11-9-5-9-11 3-11 9-11z" fill="currentColor"/><path d="M16 8c-2 4-2 12 0 16" stroke="#fff" stroke-opacity=".55" stroke-width="1.6" fill="none" stroke-linecap="round"/>'},
+  {id: "cooking", label: "طبخ", tone: "#3E7D5A", skus: ["sku-4", "sku-23", "sku-3", "sku-66"], svg: '<path d="M5 13h22v3a8 8 0 0 1-8 8h-6a8 8 0 0 1-8-8z" fill="currentColor"/><path d="M3 13h26M12 9c0-2 2-2 2-4M18 9c0-2 2-2 2-4" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"/>'},
+  {id: "sweets", label: "حلويات", tone: "#C9822F", skus: ["sku-39", "sku-76"], svg: '<path d="M8 16h16l-2 10H10z" fill="currentColor"/><path d="M7 16c0-6 4-9 9-9s9 3 9 9z" fill="currentColor" opacity=".7"/><circle cx="16" cy="6" r="2.2" fill="currentColor"/>'},
+  {id: "drinks", label: "مشروبات", tone: "#2E8B7E", skus: ["sku-79", "sku-71"], svg: '<path d="M6 11h16v7a7 7 0 0 1-7 7h-2a7 7 0 0 1-7-7z" fill="currentColor"/><path d="M22 13h2a3 3 0 0 1 0 6h-2" stroke="currentColor" stroke-width="2" fill="none"/><path d="M12 8c0-2 2-2 2-4" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"/>'},
+  {id: "spices", label: "توابل", tone: "#7A8F3A", skus: ["sku-80", "sku-82", "sku-83"], svg: '<path d="M16 27V13" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M16 17c-6 0-8-4-8-9 5 0 8 3 8 9zM16 14c0-6 3-9 8-9 0 5-2 9-8 9z" fill="currentColor"/>'},
+].map(need => ({...need, skus: need.skus.filter(sku => variants.has(sku))})).filter(need => need.skus.length);
+const offNeeds = new Set();
+const needsKey = "bh-quick-off";
+try { (JSON.parse(sessionStorage.getItem(needsKey) || "[]")).forEach(id => offNeeds.add(id)); } catch {}
+
+// اقتراح باقة من الأقسام المفعّلة: بالدور قسم قسم، بحد أقصى عبوتين من كل منتج
 function suggestBasket(target) {
+  const on = needs.filter(need => !offNeeds.has(need.id));
+  const order = [];
+  for (let i = 0; i < Math.max(0, ...on.map(need => need.skus.length)); i++) for (const need of on) if (need.skus[i]) order.push(need.skus[i]);
   const picks = new Map();
   let total = 0;
   for (let round = 0; round < 2; round++) {
-    for (const swap of swaps) {
-      const price = priceOf(swap.sku);
+    for (const sku of order) {
+      const price = priceOf(sku);
       if (total + price <= target) {
-        picks.set(swap.sku, (picks.get(swap.sku) ?? 0) + 1);
+        picks.set(sku, (picks.get(sku) ?? 0) + 1);
         total += price;
       }
     }
   }
   // لو العميل وصل ٢٠٠٠ بالسهم، نكمّل الباقة لحد ما توصل للهدية
-  if (target >= GIFT_MIN && total < GIFT_MIN) {
-    const filler = [...swaps].sort((a, b) => priceOf(a.sku) - priceOf(b.sku))
-      .find(swap => total + priceOf(swap.sku) >= GIFT_MIN) ?? swaps.reduce((a, b) => priceOf(a.sku) > priceOf(b.sku) ? a : b);
-    picks.set(filler.sku, (picks.get(filler.sku) ?? 0) + 1);
-    total += priceOf(filler.sku);
+  if (order.length && target >= GIFT_MIN && total < GIFT_MIN) {
+    const filler = [...order].sort((a, b) => priceOf(a) - priceOf(b)).find(sku => total + priceOf(sku) >= GIFT_MIN)
+      ?? order.reduce((a, b) => priceOf(a) > priceOf(b) ? a : b);
+    picks.set(filler, (picks.get(filler) ?? 0) + 1);
+    total += priceOf(filler);
   }
   return {picks, total};
 }
 
-function faceSVG() {
-  return `<svg class="face" viewBox="0 0 120 120" aria-hidden="true">
-    <circle class="face-bg" cx="60" cy="60" r="54"/>
-    <g class="face-cheeks"><ellipse cx="32" cy="72" rx="9" ry="5"/><ellipse cx="88" cy="72" rx="9" ry="5"/></g>
-    <g class="face-eyes"><ellipse class="eye" cx="42" cy="50" rx="5.5" ry="7"/><ellipse class="eye" cx="78" cy="50" rx="5.5" ry="7"/></g>
-    <g class="face-stars"><path d="M42 41l3 6 6.5 1-4.7 4.6 1.1 6.4L42 56l-5.9 3 1.1-6.4-4.7-4.6 6.5-1z"/><path d="M78 41l3 6 6.5 1-4.7 4.6 1.1 6.4L78 56l-5.9 3 1.1-6.4-4.7-4.6 6.5-1z"/></g>
-    <path class="face-brow" d="M32 42 Q40 36 50 35 M88 42 Q80 36 70 35"/>
-    <path class="face-mouth" d="M38 82 Q60 74 82 82"/>
-  </svg>`;
-}
-
-/* احتياجات البيت حوالين هنّو: بتنوّر واحدة ورا التانية لحد ما كلها تنوّر عند ٢٠٠٠ */
-const needs = [
-  {id: "breakfast", label: "فطار", tone: "#E0A85C", svg: '<path d="M6 13h20a10 9 0 0 1-20 0z" fill="currentColor"/><path d="M11 10c0-2 2-2 2-4M16 10c0-2 2-2 2-4M21 10c0-2 2-2 2-4" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"/>'},
-  {id: "snacks", label: "سناكس", tone: "#B9772E", svg: '<path d="M16 5c6 0 9 5 9 11s-4 11-9 11-9-5-9-11 3-11 9-11z" fill="currentColor"/><path d="M16 8c-2 4-2 12 0 16" stroke="#fff" stroke-opacity=".55" stroke-width="1.6" fill="none" stroke-linecap="round"/>'},
-  {id: "cooking", label: "طبخ", tone: "#3E7D5A", svg: '<path d="M5 13h22v3a8 8 0 0 1-8 8h-6a8 8 0 0 1-8-8z" fill="currentColor"/><path d="M3 13h26M12 9c0-2 2-2 2-4M18 9c0-2 2-2 2-4" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"/>'},
-  {id: "sweets", label: "حلويات", tone: "#C9822F", svg: '<path d="M8 16h16l-2 10H10z" fill="currentColor"/><path d="M7 16c0-6 4-9 9-9s9 3 9 9z" fill="currentColor" opacity=".7"/><circle cx="16" cy="6" r="2.2" fill="currentColor"/>'},
-  {id: "drinks", label: "مشروبات", full: "مشروبات صحية", tone: "#2E8B7E", svg: '<path d="M6 11h16v7a7 7 0 0 1-7 7h-2a7 7 0 0 1-7-7z" fill="currentColor"/><path d="M22 13h2a3 3 0 0 1 0 6h-2" stroke="currentColor" stroke-width="2" fill="none"/><path d="M12 8c0-2 2-2 2-4" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"/>'},
-  {id: "spices", label: "توابل", full: "توابل وأعشاب", tone: "#7A8F3A", svg: '<path d="M16 27V13" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M16 17c-6 0-8-4-8-9 5 0 8 3 8 9zM16 14c0-6 3-9 8-9 0 5-2 9-8 9z" fill="currentColor"/>'},
-];
-const needAt = i => Math.round(GIFT_MIN * (i + 1) / needs.length / 50) * 50;
-let litCount = -1;
 function setupNeeds() {
   const list = get("need-icons");
   if (!list) return;
-  list.innerHTML = needs.map((need, i) => {
-    const angle = Math.PI * i / (needs.length - 1);
-    const x = (50 - 38 * Math.cos(angle)).toFixed(2), y = (58 - 46 * Math.sin(angle)).toFixed(2);
-    return `<li class="nr-item" style="--x:${x}%;--y:${y}%;--tone:${need.tone}" title="${need.full ?? need.label} · من ${money(needAt(i))}"><span class="nr-ic"><svg viewBox="0 0 32 32" aria-hidden="true">${need.svg}</svg></span><small>${need.label}</small></li>`;
-  }).join("");
-  const gifts3 = get("mc-gifts");
-  if (gifts3) gifts3.innerHTML = gifts.map(gift => `<figure>${photo(imageOf(gift.sku), "mc-photo")}<figcaption>${gift.title}</figcaption></figure>`).join("");
-}
-function updateNeeds(value) {
-  const meter = get("swap-meter");
-  const items = meter.querySelectorAll(".nr-item");
-  const lit = needs.filter((need, i) => value >= needAt(i)).length;
-  items.forEach((item, i) => {
-    const on = i < lit;
-    if (on && !item.classList.contains("lit") && litCount >= 0 && !reduceMotion()) {
-      item.classList.remove("pop"); void item.offsetWidth; item.classList.add("pop");
-    }
-    item.classList.toggle("lit", on);
+  list.innerHTML = needs.map(need => `<li><button type="button" class="qs-need" data-need="${need.id}" aria-pressed="${!offNeeds.has(need.id)}" style="--tone:${need.tone}"><span class="qs-need-ic"><svg viewBox="0 0 32 32" aria-hidden="true">${need.svg}</svg><i class="qs-x" aria-hidden="true">✕</i></span><small>${need.label}</small></button></li>`).join("");
+  list.addEventListener("click", event => {
+    const button = event.target.closest("[data-need]");
+    if (!button) return;
+    const id = button.dataset.need;
+    const on = offNeeds.has(id);
+    if (!on && offNeeds.size >= needs.length - 1) { toast("خلّي قسم واحد على الأقل في الباقة"); button.classList.remove("nope"); void button.offsetWidth; button.classList.add("nope"); return; }
+    on ? offNeeds.delete(id) : offNeeds.add(id);
+    button.setAttribute("aria-pressed", String(on));
+    try { sessionStorage.setItem(needsKey, JSON.stringify([...offNeeds])); } catch {}
+    renderBasket(Number(get("swap-range").value));
   });
-  meter.style.setProperty("--lit", (lit / needs.length).toFixed(3));
-  const list = get("need-icons");
-  if (list) list.setAttribute("aria-label", `احتياجات البيت: ${number.format(lit)} من ${number.format(needs.length)}`);
-  const done = get("meter-complete");
-  if (done) {
-    const was = !done.hidden;
-    done.hidden = value < GIFT_MIN;
-    if (!done.hidden && !was && litCount >= 0) { done.classList.remove("in"); void done.offsetWidth; done.classList.add("in"); }
-  }
-  litCount = lit;
 }
 
 let lastMood = null;
@@ -200,33 +177,24 @@ function syncGiftPicker() {
 }
 function updateFace(value) {
   const meter = get("swap-meter");
-  const t = Math.min(value / GIFT_MIN, 1);
-  meter.style.setProperty("--t", t.toFixed(3));
+  meter.style.setProperty("--t", Math.min(value / GIFT_MIN, 1).toFixed(3));
   const mood = moodFor(value);
   if (mood.id === lastMood) return;
   const rising = lastMood !== null && moods.findIndex(m => m.id === mood.id) > moods.findIndex(m => m.id === lastMood);
   meter.dataset.mood = mood.id;
   get("mood-title").textContent = mood.title;
   get("mood-text").textContent = mood.text;
-  const say = meter.querySelector(".hanno-say");
-  say.classList.remove("in"); void say.offsetWidth; say.classList.add("in");
-  const pop = get("gift-pop");
-  const gift = mood.gift && gifts.find(g => g.id === mood.gift);
-  pop.innerHTML = gift ? `${photo(imageOf(gift.sku), "gift-pop-photo")}<b>${gift.title}</b>` : "";
-  pop.classList.remove("in"); void pop.offsetWidth; if (gift) pop.classList.add("in");
-  const stage = meter.querySelector(".meter-stage");
-  stage.classList.remove("hop", "cheer"); void stage.offsetWidth;
-  stage.classList.add(rising ? "cheer" : "hop");
+  const emblem = meter.querySelector(".qs-emblem");
+  if (emblem && rising && !reduceMotion()) { emblem.classList.remove("hop"); void emblem.offsetWidth; emblem.classList.add("hop"); }
   if (mood.id === "won" && rising) celebrate(meter);
   lastMood = mood.id;
 }
 
 function renderBasket(value) {
   const {picks, total} = suggestBasket(value);
-  const lines = [...picks].map(([sku, qty]) => `<li>${photo(imageOf(sku), "basket-photo")}<b>${nameOf(sku)}</b><small>${sizeOf(sku)}${qty > 1 ? " × " + number.format(qty) : ""}</small><em>${money(priceOf(sku) * qty)}</em></li>`).join("");
-  get("basket-lines").innerHTML = lines || `<li class="empty">حرّك السهم وشوف الباقة بتتكوّن قدامك</li>`;
+  const lines = [...picks].map(([sku, qty]) => `<li class="qs-item">${photo(imageOf(sku), "qs-ph")}${qty > 1 ? `<span class="qs-qty">×${number.format(qty)}</span>` : ""}<b>${nameOf(sku)}</b><em class="price">${money(priceOf(sku) * qty)}</em></li>`).join("");
+  get("basket-lines").innerHTML = lines || `<li class="empty">${offNeeds.size ? "زوّد الميزانية أو رجّع قسم عشان الباقة تتكوّن" : "حرّك السهم وشوف الباقة بتتكوّن قدامك"}</li>`;
   get("basket-total").textContent = money(total);
-  const remaining = Math.max(GIFT_MIN - total, 0);
   const up = nextGift(total), got = unlockedGifts(total);
   get("basket-hint").innerHTML = !total ? "" : up
     ? `${got.length ? `معاها <b>${got[got.length - 1].title}</b> هدية · ` : ""}باقي <b>${money(up.min - total)}</b> على <b>${up.title}</b>`
@@ -246,7 +214,7 @@ function renderGiftPicker(level = Math.max(lastBasketTotal, cartSubtotal())) {
     const locked = level < gift.min;
     return `<label class="gift-option${locked ? " locked" : ""}">
       <input type="radio" name="gift" value="${gift.id}" ${gift.id === chosen ? "checked" : ""} ${locked ? "disabled" : ""}>
-      <span class="gift-card">${photo(imageOf(gift.sku), "gift-photo")}<b>${gift.title}</b><small>${locked ? "تتفتح من " + money(gift.min) : gift.note}</small><em>قيمتها ${money(priceOf(gift.sku) * gift.qty)}</em></span>
+      <span class="gift-card">${photo(imageOf(gift.sku), "gift-photo")}<b>${gift.title}</b><small>${locked ? "🔒 من " + money(gift.min) : "قيمتها " + money(priceOf(gift.sku) * gift.qty)}</small></span>
     </label>`;
   }).join("");
 }
@@ -278,7 +246,6 @@ function setupMeter() {
       get("swap-value").textContent = money(value);
       range.setAttribute("aria-valuetext", money(value) + "، " + moodFor(value).title);
       updateFace(value);
-      updateNeeds(value);
       renderBasket(value);
     });
   };
@@ -399,11 +366,43 @@ window.swapNoteFor = (productId, option) => {
   const optionSku = option && option[3] !== null ? "sku-" + option[3] : null;
   const swap = list ? (list.find(item => item.sku === optionSku) ?? list[0]) : null;
   const picks = window.complementsFor ? window.complementsFor(productId, option, swap ? swap.pair : []) : [];
-  const chips = picks.map(sku => `
-    <button type="button" class="pair-chip" data-pair-add="${sku}">${photo(imageOf(sku), "pair-photo")}<span><b>${nameOf(sku)}</b><small>${sizeOf(sku)} · ${money(priceOf(sku))}</small></span><i aria-hidden="true">+</i></button>`).join("");
+  const cards = picks.map(sku => {
+    const qty = cart[sku] ?? 0, {product, option: o} = variants.get(sku);
+    const href = o[3] === null ? "#product=" + encodeURIComponent(product.id) : "#sku=" + o[3];
+    return `<div class="cx-card${qty ? " in" : ""}" data-cx="${sku}">
+      <button type="button" class="cx-btn cx-dec" data-cx-dec="${sku}" aria-label="شيل واحد ${nameOf(sku)} من السلة" ${qty ? "" : "disabled"}>−</button>
+      <button type="button" class="cx-btn cx-inc" data-cx-inc="${sku}" aria-label="أضف ${nameOf(sku)} للسلة">+</button>
+      <span class="cx-qty" aria-live="polite" ${qty ? "" : "hidden"}>${number.format(qty)} في السلة</span>
+      <a class="cx-body" data-product="${product.id}" href="${href}">${photo(imageOf(sku), "cx-ph")}<b>${nameOf(sku)}</b><small class="price">${money(priceOf(sku))}</small></a>
+    </div>`;
+  }).join("");
   return `${swap ? `<div class="swap-note"><span class="swap-icon" aria-hidden="true">${swap.icon}</span><p><b>بدّل بدل ما:</b> استخدمه بدل ${swap.from}. ${swap.why}</p></div>` : ""}
-    ${chips ? `<div class="pair-block"><h4>منتجات بتكمّل معاه</h4><div class="pair-list">${chips}</div></div>` : ""}`;
+    ${cards ? `<div class="cx-block"><h4>بيكمّل معاه</h4><div class="cx-row">${cards}</div>
+      <button type="button" class="cx-all" data-cx-all="${picks.join(",")}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2.5l2.2 11h10.6L20.5 7H7"/><circle cx="9.5" cy="19.5" r="1.4"/><circle cx="17" cy="19.5" r="1.4"/></svg>أضف الـ${number.format(picks.length)} للسلة · <span class="price">${money(picks.reduce((sum, sku) => sum + priceOf(sku), 0))}</span></button></div>` : ""}`;
 };
+function refreshCx(root = document) {
+  root.querySelectorAll(".cx-card").forEach(card => {
+    const sku = card.dataset.cx, qty = cart[sku] ?? 0;
+    card.classList.toggle("in", !!qty);
+    card.querySelector(".cx-dec").disabled = !qty;
+    const badge = card.querySelector(".cx-qty");
+    badge.hidden = !qty;
+    badge.textContent = number.format(qty) + " في السلة";
+  });
+}
+document.addEventListener("click", event => {
+  const inc = event.target.closest("[data-cx-inc]"), dec = event.target.closest("[data-cx-dec]"), all = event.target.closest("[data-cx-all]");
+  if (!inc && !dec && !all) return;
+  if (inc) { if (addCartSelection([inc.dataset.cxInc])) { toast("اتضاف: " + nameOf(inc.dataset.cxInc)); bumpCart(); } }
+  if (dec) { changeQuantity(dec.dataset.cxDec, -1); toast("اتشال واحد: " + nameOf(dec.dataset.cxDec)); }
+  if (all) {
+    const keys = all.dataset.cxAll.split(",");
+    if (addCartSelection(keys)) { toast("اتضافوا الـ" + number.format(keys.length) + " للسلة"); bumpCart(); }
+  }
+  refreshCx();
+  const card = (inc || dec)?.closest(".cx-card");
+  if (card && !reduceMotion()) { card.classList.remove("tick"); void card.offsetWidth; card.classList.add("tick"); }
+});
 
 // السلة: الهدايا بالصور (بتنوّر لما تتفتح) + "منتجات ممكن تعجبك" من غير تكرار ومن غير حاجة موجودة في السلة
 const upsellPool = () => {

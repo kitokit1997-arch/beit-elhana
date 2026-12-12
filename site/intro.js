@@ -7,8 +7,7 @@ let done = false;
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
 function target() {
-  const big = document.querySelector(".brand-hero img");
-  if (big && big.offsetParent && big.getBoundingClientRect().top < innerHeight) return big;
+  /* اللوجو بقى في الهيدر بس، فالمقدمة بتطير له */
   return document.querySelector("header .brand-logo");
 }
 function reveal() {

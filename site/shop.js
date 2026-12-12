@@ -59,7 +59,7 @@ try {
   }
 } catch {}
 let activeCategory = "all";
-let showAll = false;
+let showAll = true; // صفحة المنتجات بتفتح على كل المنتجات، والشريط اللاصق بيفلتر
 let toastTimeout;
 
 const matches = (terms, source) => terms.every(term => source.some(token =>
@@ -132,15 +132,18 @@ function renderCatalog() {
       Math.min(...b.options.map(option => option[1]))));
   }
   get("products").innerHTML = visible.map(({product, options}) => {
-    const cheapest = Math.min(...options.map(([, price]) => price));
-    const priceLabel = (options.length > 1 ? "من " : "") + money(cheapest);
-    const href = options.length === 1 ? optionHash(product, options[0]) : productHash(product.id);
-    const image = options.find(option => option[4])?.[4] ?? product.image;
+    /* كارت المنتج (تعديلات المالك ٣): صورة + سعر + وزن، وأزرار للأحجام، وزر أضف للسلة. الاسم للقارئ الصوتي بس. */
+    const name = product.name.replace(/"/g, "&quot;");
+    const first = options[0];
+    const imageOf3 = option => option[4] ?? product.image ?? options.find(o => o[4])?.[4] ?? null;
+    const img = image => image ? `<img src="assets/${image}.webp" alt="${name}" loading="lazy">` : `<div class="photo-pending"><span>الصورة قريبًا</span></div>`;
+    const badge = badgeFor(product);
     return `
-    <article class="product-card${product.components ? " catalog-offer" : ""}">
-      <a class="product-photo" data-product="${product.id}" href="${href}" aria-label="تفاصيل ${product.name}">${photo(image)}${badgeFor(product) ? `<span class="card-badge">${badgeFor(product)}</span>` : ""}</a>
-      <div class="product-copy"><h3>${product.name}</h3>${product.content ? `<p class="card-description">${product.content.intro}</p>` : ""}<p>${options.map(([label]) => label).join(" / ")}</p>
-      <div class="product-action"><strong>${priceLabel}</strong><a class="secondary" data-product="${product.id}" href="${href}">${options.length > 1 ? "اختار العبوة" : "اطلب المنتج"}</a>${options.length === 1 ? `<button type="button" class="card-add" data-add-card="${skuFor(product, options[0])}" aria-label="أضف ${product.name} للسلة">+ أضف للسلة</button>` : ""}</div></div>
+    <article class="pc3${product.components ? " pc3-offer" : ""}">
+      <a class="pc3-photo" data-product="${product.id}" href="${optionHash(product, first)}" aria-label="${name}، ${first[0]}">${img(imageOf3(first))}${badge ? `<span class="pc3-badge">${badge}</span>` : ""}</a>
+      <div class="pc3-meta"><strong class="pc3-price price">${money(first[1])}</strong>${options.length === 1 ? `<span class="pc3-size">${first[0]}</span>` : ""}</div>
+      ${options.length > 1 ? `<div class="pc3-sizes" role="group" aria-label="حجم ${name}">${options.map((option, i) => `<button type="button" class="pc3-pill" aria-pressed="${i === 0}" data-pc-sku="${skuFor(product, option)}" data-pc-price="${money(option[1])}" data-pc-img="${imageOf3(option) ?? ""}" data-pc-href="${optionHash(product, option)}" data-pc-label="${option[0]}">${option[0]}</button>`).join("")}</div>` : ""}
+      <button type="button" class="pc3-add" data-add-card="${skuFor(product, first)}" aria-label="أضف ${name} ${first[0]} للسلة"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2.5l2.2 11h10.6L20.5 7H7"/><circle cx="9.5" cy="19.5" r="1.4"/><circle cx="17" cy="19.5" r="1.4"/></svg><span>أضف للسلة</span></button>
     </article>`;
   }).join("");
   const visibleSkuCount = visible.reduce((count, {options}) => count + options.filter(option => option[3] !== null).length, 0);
@@ -226,21 +229,13 @@ function showProduct(product, selectedOption) {
     <div class="detail-actions"><button type="button" class="primary" id="add-product">أضف للسلة</button>
       <a class="pp-wa" href="${whatsappLink("عايز أسأل عن " + product.name)}" target="_blank" rel="noopener">اسأل على واتساب</a></div>
     <div id="swap-slot" class="swap-slot"></div>
-    <ul class="pp-trust">
-      <li><b>الشحن</b><span>تعريفة حسب المنطقة، والفريق بيأكد المدة والتكلفة على واتساب قبل التأكيد.</span></li>
-      <li><b>الضمان</b><span>لو المنتج وصل تالف أو مختلف عن الطلب، ابعت بيانات الطلب وصورة المنتج على واتساب والفريق يراجع الحالة ويبلغك بالخطوة المناسبة.</span></li>
-    </ul>
     </div>
     <div class="pp-lower">
     <section class="pp-specs"><h3>المواصفات</h3>
     <dl class="product-facts">
-      <div><dt>التوفر</dt><dd>بيتأكد مع الفريق على واتساب</dd></div>
       <div><dt>العبوة</dt><dd id="spec-size"></dd></div>
       ${product.allergen ? `<div><dt>الحساسية</dt><dd>${product.allergen}</dd></div>` : ""}
     </dl></section>
-    <section class="pp-ship"><h3>مدة الشحن حسب المنطقة</h3>
-      <table><tbody>${shippingTimes.map(([label, cost, time]) => `<tr><th>${label}</th><td>${time}</td><td>${money(cost)}</td></tr>`).join("")}</tbody></table>
-      <p class="pp-note">للشحنات حتى ٢ كجم. باقي المناطق في سلة الشراء.</p></section>
     ${product.content ? `<div class="product-editorial">
       <section><h3>مميزات المنتج</h3><ul>${product.content.highlights.map(text => `<li>${text}</li>`).join("")}</ul></section>
       <section><h3>أفكار للاستخدام</h3><ul>${product.content.uses.map(text => `<li>${text}</li>`).join("")}</ul></section>
@@ -347,9 +342,13 @@ function renderCart() {
   const totalQty = lines.reduce((sum, line) => sum + line.quantity, 0);
   get("cart-count").textContent = number.format(totalQty);
   get("cart-count").toggleAttribute("data-zero", !totalQty);
-  document.querySelectorAll(".bottom-nav .nav-count, .bottom-nav [id*=count]").forEach(el => el.toggleAttribute("data-zero", !totalQty));
-  get("bn-count").textContent = get("cart-count").textContent;
-  get("bn-count").toggleAttribute("data-zero", !totalQty);
+  /* السلة في الهيدر بس: نطّة صغيرة لما عدد المنتجات يزيد */
+  if (totalQty > (renderCart.lastQty ?? totalQty)) {
+    const trigger = get("open-cart");
+    trigger.classList.remove("bump"); void trigger.offsetWidth; trigger.classList.add("bump");
+  }
+  renderCart.lastQty = totalQty;
+  get("open-cart").setAttribute("aria-label", totalQty ? "السلة، فيها " + number.format(totalQty) + (totalQty === 1 ? " منتج" : " منتجات") : "السلة فاضية");
   updateFreeShip(subtotal);
   const upsell = get("cart-upsell");
   if (upsell) upsell.innerHTML = window.cartUpsell ? window.cartUpsell(lines, subtotal) : "";
@@ -363,7 +362,9 @@ function renderCart() {
   const csCount = get("cs-count");
   if (csCount) csCount.textContent = totalQty ? number.format(totalQty) : "";
   const csTotal = get("cs-total");
-  if (csTotal) csTotal.textContent = money(subtotal + (shipping ?? 0));
+  if (csTotal) csTotal.textContent = money(subtotal);
+  const csTotal2 = get("cs-total2");
+  if (csTotal2) csTotal2.textContent = money(subtotal + (shipping ?? 0));
   get("cart-dialog").classList.toggle("is-empty", !lines.length);
   get("shipping-info").textContent = zone && lines.length
     ? (needsConfirmation ? "هنأكد سعر الشحن على واتساب بعد مراجعة الوزن بالتغليف." : "مدة التوصيل: " + zone[2] + " · التقدير بيتأكد بعد وزن الشحنة بالتغليف.")
@@ -373,7 +374,7 @@ function renderCart() {
     <div><dt>تقدير الشحن</dt><dd>${shipping !== null ? money(shipping) : (zone && lines.length ? "يتأكد على واتساب" : "—")}</dd></div>
     <div><dt>${shipping !== null ? "الإجمالي التقديري" : "إجمالي المنتجات قبل الشحن"}</dt><dd>${money(subtotal + (shipping ?? 0))}</dd></div>`;
   const link = get("send-order");
-  link.hidden = !lines.length;
+  link.hidden = !lines.length || get("cart-dialog").dataset.step !== "checkout";
   get("order-note").hidden = !lines.length;
   get("order-fallback").hidden = !lines.length;
   get("copy-order-status").textContent = "";
@@ -386,6 +387,7 @@ function renderCart() {
     ...lines.map(line => `• ${number.format(line.quantity)} × ${line.name} (${line.label}${line.sku === null ? "" : " · كود " + number.format(line.sku)}) — ${money(line.price * line.quantity)}`),
     ...(gift ? [`🎁 هدية الباقة: ${gift.title} (${gift.note})`] : []),
     ...(window.quizWinLine?.() ? [window.quizWinLine()] : []),
+    ...checkoutLines(),
     "المنتجات: " + money(subtotal),
     "المنطقة: " + (zone?.[0] ?? "تتحدد عند التأكيد"),
     "الشحن: " + (shipping === null ? "يتأكد مع فريق بيت الهنا" : money(shipping) + " تقديريًا"),
@@ -448,14 +450,15 @@ document.addEventListener("click", event => {
     changeQuantity(data.quantity, Number(data.change));
     const replacement = [...get("cart-lines").querySelectorAll("button")].find(button =>
       button.dataset.quantity === data.quantity && button.dataset.change === data.change);
-    (replacement ?? get("shipping-zone")).focus();
+    (replacement ?? (get("to-checkout")?.offsetParent ? get("to-checkout") : get("cart-dialog").querySelector("[data-close]"))).focus();
   }
 });
 
 document.addEventListener("click", event => { if (event.target.closest("[data-close-cart]")) get("cart-dialog").close(); });
 function openCart() {
+  setCartStep("cart");
   renderCart();
-  get("cart-dialog").showModal();
+  if (!get("cart-dialog").open) get("cart-dialog").showModal();
 }
 get("open-cart").addEventListener("click", openCart);
 get("shipping-zone").addEventListener("change", renderCart);
@@ -561,5 +564,108 @@ document.addEventListener("click", event => {
   if (!event.target.closest(".searchbar")) suggBox.hidden = true;
 });
 
-/* bottom nav: cart */
-get("bn-cart").addEventListener("click", openCart);
+/* ===== خطوة بيانات الطلب (checkout) قبل واتساب =====
+   الاسم والموبايل والعنوان بيتحفظوا محليًا بس (localStorage + bhData provider "none")،
+   والمنطقة هي نفس #shipping-zone اللي بيحسب الشحن (مفيش state تانية). */
+var CHECKOUT_KEY = "bh-checkout-v1";
+function ckPhone(v) {
+  return String(v).replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[۰-۹]/g, d => d.charCodeAt(0) - 1776)
+    .replace(/[\s\-()]/g, "").replace(/^\+?20(?=1)/, "0");
+}
+function checkoutValues() {
+  return {
+    name: (get("ck-name")?.value ?? "").trim().replace(/\s+/g, " "),
+    phone: ckPhone(get("ck-phone")?.value ?? ""),
+    address: (get("ck-address")?.value ?? "").trim().replace(/\s+/g, " ")
+  };
+}
+function checkoutLines() {
+  const {name, phone, address} = checkoutValues();
+  return [
+    ...(name ? ["الاسم: " + name] : []),
+    ...(phone ? ["الموبايل: " + phone] : []),
+    ...(address ? ["العنوان: " + address] : [])
+  ];
+}
+function setCartStep(step) {
+  const dlg = get("cart-dialog");
+  dlg.dataset.step = step;
+  get("cs-title-text").textContent = step === "checkout" ? "بيانات الطلب" : "سلتك";
+  get("send-order").hidden = step !== "checkout" || !currentLines().length;
+}
+function checkoutErrors() {
+  const {name, phone, address} = checkoutValues();
+  return {
+    "ck-name": name.length < 2 ? "اكتب اسمك (حرفين على الأقل)." : "",
+    "ck-phone": !phone ? "اكتب رقم الموبايل." : !/^01[0125]\d{8}$/.test(phone) ? "الرقم لازم يكون ١١ رقم ويبدأ بـ ٠١٠ أو ٠١١ أو ٠١٢ أو ٠١٥." : "",
+    "ck-address": address.length < 8 ? "اكتب العنوان بالتفصيل (الشارع ورقم العمارة)." : "",
+    "shipping-zone": get("shipping-zone").value ? "" : "اختار المنطقة عشان نحسب الشحن."
+  };
+}
+function showCheckoutErrors(only) {
+  const errors = checkoutErrors();
+  let first = null;
+  for (const [id, msg] of Object.entries(errors)) {
+    if (only && id !== only) continue;
+    const input = get(id), box = get(id === "shipping-zone" ? "ck-zone-err" : id + "-err");
+    box.textContent = msg;
+    if (msg) { input.setAttribute("aria-invalid", "true"); first ??= input; }
+    else input.removeAttribute("aria-invalid");
+  }
+  return first;
+}
+function saveCheckoutDraft() {
+  const {name, phone, address} = checkoutValues();
+  try { localStorage.setItem(CHECKOUT_KEY, JSON.stringify({name, phone, address})); } catch {}
+}
+function prefillCheckout() {
+  let draft = null;
+  try { draft = JSON.parse(localStorage.getItem(CHECKOUT_KEY) || "null"); } catch {}
+  const user = window.bhUser?.();
+  const fill = (id, value) => { const el = get(id); if (el && !el.value && value) el.value = value; };
+  fill("ck-name", draft?.name || user?.name);
+  fill("ck-phone", draft?.phone || user?.phone);
+  fill("ck-address", draft?.address);
+}
+get("to-checkout")?.addEventListener("click", () => {
+  if (!currentLines().length) return;
+  prefillCheckout();
+  setCartStep("checkout");
+  renderCart();
+  get("cart-dialog").querySelector(".cs-step-checkout").scrollTop = 0;
+  const empty = ["ck-name", "ck-phone", "ck-address", "shipping-zone"].map(get).find(el => !el.value);
+  (empty ?? get("send-order")).focus({preventScroll: true});
+});
+get("cs-back")?.addEventListener("click", () => { setCartStep("cart"); get("to-checkout").focus(); });
+get("checkout-form")?.addEventListener("input", event => {
+  if (event.target.getAttribute("aria-invalid")) showCheckoutErrors(event.target.id);
+  saveCheckoutDraft();
+  renderCart();
+});
+get("checkout-form")?.addEventListener("focusout", event => {
+  if (event.target.matches("input,textarea") && event.target.value) showCheckoutErrors(event.target.id);
+});
+get("checkout-form")?.addEventListener("submit", event => event.preventDefault());
+get("send-order").addEventListener("click", event => {
+  const first = showCheckoutErrors();
+  if (first) {
+    event.preventDefault();
+    first.focus();
+    const form = get("checkout-form");
+    form.classList.remove("shake"); void form.offsetWidth; form.classList.add("shake");
+    return;
+  }
+  renderCart();
+  const lines = currentLines();
+  const {subtotal, zone, shipping} = summarize(lines);
+  const {name, phone, address} = checkoutValues();
+  window.bhData?.save("order", {
+    id: crypto.randomUUID?.() ?? String(Date.now()), created_at: new Date().toISOString(),
+    name, phone, address, zone: get("shipping-zone").value, zone_label: zone?.[0] ?? "",
+    items: lines.map(({name, label, sku, price, quantity}) => ({name, label, sku, price, quantity})),
+    subtotal, shipping, total: subtotal + (shipping ?? 0),
+    gift: window.swapGiftFor?.(subtotal)?.title ?? "", quiz_gift: window.quizWin?.()?.giftTitle ?? ""
+  });
+  saveCheckoutDraft();
+});
+get("cart-dialog").addEventListener("close", () => setCartStep("cart"));

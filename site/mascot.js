@@ -37,7 +37,6 @@ const hint = text => show(`<button type="button" class="m-hint" data-open-menu>$
 function menu() {
   show(`<b class="m-title">أهلًا! أنا هنّو 👋 تحب نعمل إيه؟</b>
     <span class="m-actions m-three">
-      <a href="#recipes"><span>🍯</span>وصفات الهنا</a>
       <a href="#offers"><span>🏷️</span>العروض</a>
       <button type="button" data-open-quiz><span>🎮</span>لعبة الهنا</button>
     </span>`, {menu: true});
@@ -49,6 +48,8 @@ bubble.addEventListener("click", e => {
   if (e.target.closest("[data-open-menu]")) return menu();
   if (e.target.closest("[data-mascot-hide]")) { hidden = true; root.hidden = true; try { sessionStorage.setItem(HIDE_KEY, "1"); } catch {} return; }
   if (e.target.closest("[data-open-cart]")) { close(); typeof openCart === "function" && openCart(); return; }
+  /* stopPropagation فوق بيمنع هاندلر quiz.js العام، فبنفتح اللعبة هنا مباشرة */
+  if (e.target.closest("[data-open-quiz]")) { e.preventDefault(); close(); window.openQuiz?.(); return; }
   if (e.target.closest("a,button")) close();
 });
 /* دوسة برّه الرسالة تقفلها */

@@ -272,14 +272,62 @@ const catImages = (id, fallback) => {
     .flatMap(p => [p.options.find(o => o[4])?.[4] ?? p.image]).filter(Boolean);
   return [...new Set([...list, fallback].filter(Boolean))].slice(0, 4);
 };
-if (strip && typeof categories !== "undefined") strip.innerHTML = categories.map(([id, label, image], index) => {
+const card = ([id, label, image], index, clone) => {
   const pics = catImages(id, image);
   const count = products.filter(p => p.category === id).length;
-  return `<a class="cat-card" href="#shop" data-home-cat="${id}" style="--tone:${index % 3}">
+  return `<a class="cat-card" href="#shop" data-home-cat="${id}" style="--tone:${index % 3}"${clone ? ' data-clone aria-hidden="true" tabindex="-1"' : ""}>
     <span class="cc-collage" data-n="${pics.length}">${pics.map((pic, i) => `<span class="cc-pic" style="--k:${i}">${photo(pic, "cc-img")}</span>`).join("")}</span>
     <span class="cc-txt"><b>${label}</b><small>${countLabel(count)}</small></span>
   </a>`;
-}).join("");
+};
+/* شريط لا نهائي: ٣ نسخ من الأقسام (النسخة اللي في النص هي الأصلية)، بنبدأ من النص
+   فيبقى فيه أقسام يمين وشمال، ولما يقرب من الطرف بنرجّعه نسخة كاملة من غير ما يبان. */
+if (strip && typeof categories !== "undefined") {
+  const n = categories.length;
+  const loop = n > 1;
+  strip.innerHTML = loop
+    ? [0, 1, 2].map(set => categories.map((c, i) => card(c, i, set !== 1)).join("")).join("")
+    : categories.map((c, i) => card(c, i, false)).join("");
+  const cards = () => strip.querySelectorAll(".cat-card");
+  const sign = () => getComputedStyle(strip).direction === "rtl" ? -1 : 1;
+  const setWidth = () => { const list = cards(); return loop ? Math.abs(list[n].offsetLeft - list[0].offsetLeft) : 0; };
+  const step = () => { const list = cards(); return list.length > 1 ? Math.abs(list[1].offsetLeft - list[0].offsetLeft) : strip.clientWidth; };
+  /* يحط الكارت رقم i في نص الشريط */
+  const centerOn = i => {
+    const el = cards()[i]; if (!el) return;
+    strip.scrollLeft += (el.offsetLeft + el.offsetWidth / 2) - (strip.scrollLeft + strip.clientWidth / 2) + 0;
+  };
+  const jump = delta => {
+    strip.style.scrollSnapType = "none";
+    strip.scrollLeft += delta;
+    requestAnimationFrame(() => { strip.style.scrollSnapType = ""; });
+  };
+  const wrap = () => {
+    if (!loop) return;
+    const W = setWidth(); if (!W) return;
+    const pos = Math.abs(strip.scrollLeft);
+    if (pos < W * .5) jump(sign() * W);
+    else if (pos > W * 1.5) jump(-sign() * W);
+  };
+  const start = () => { if (loop) { strip.style.scrollBehavior = "auto"; centerOn(n); strip.style.scrollBehavior = ""; } };
+  requestAnimationFrame(start);
+  addEventListener("load", start, {once: true});
+  let resizeT; addEventListener("resize", () => { clearTimeout(resizeT); resizeT = setTimeout(start, 150); });
+  let endT;
+  const settle = () => { clearTimeout(endT); endT = setTimeout(wrap, 140); };
+  if ("onscrollend" in window) strip.addEventListener("scrollend", wrap); else strip.addEventListener("scroll", settle, {passive: true});
+  /* أسهم يمين وشمال: "اللي بعده" في اتجاه القراءة (شمال في العربي) */
+  document.querySelectorAll("[data-hpc]").forEach(btn => btn.addEventListener("click", () => {
+    wrap();
+    strip.scrollBy({left: Number(btn.dataset.hpc) * sign() * step(), behavior: motionOK ? "smooth" : "auto"});
+  }));
+  strip.addEventListener("keydown", e => {
+    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+    e.preventDefault();
+    const forward = (e.key === "ArrowLeft") === (sign() === -1);
+    document.querySelector(`[data-hpc="${forward ? 1 : -1}"]`)?.click();
+  });
+}
 document.addEventListener("click", e => {
   const a = e.target.closest("[data-home-cat]");
   if (!a || e.ctrlKey || e.metaKey || e.shiftKey) return;

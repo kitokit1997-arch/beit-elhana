@@ -1,0 +1,89 @@
+/* صفحة المنتجات (تعديلات المالك ٣): شريط أقسام لاصق + كروت بأحجام + دوسة الكارت بتفتح صفحة المنتج. */
+(() => {
+const grid = document.getElementById("products");
+const bar = document.getElementById("filters");
+const header = document.querySelector("header");
+if (!grid || !bar) return;
+
+/* ارتفاع الهيدر عشان الشريط يلزق تحته بالظبط */
+/* بنحسب كمان أي جزء من الهيدر نازل تحته (زي شريط الروابط على الشاشات الكبيرة) */
+const headerBottom = () => {
+  if (!header) return 0;
+  const top = header.getBoundingClientRect().top;
+  let bottom = header.getBoundingClientRect().bottom;
+  header.querySelectorAll("nav").forEach(nav => {
+    if (!nav.offsetParent && getComputedStyle(nav).position !== "fixed") return;
+    const r = nav.getBoundingClientRect();
+    if (r.height) bottom = Math.max(bottom, r.bottom);
+  });
+  return Math.round(bottom - top);
+};
+const setHeader = () => document.documentElement.style.setProperty("--hdr-h", headerBottom() + "px");
+setHeader();
+window.addEventListener("resize", setHeader, {passive: true});
+if (header && "ResizeObserver" in window) new ResizeObserver(setHeader).observe(header);
+
+/* القسم الحالي متعلّم من أول ما الصفحة تفتح */
+const markAll = () => {
+  if (!bar.querySelector('[aria-pressed="true"]')) bar.querySelector('[data-filter="all"]')?.setAttribute("aria-pressed", "true");
+};
+markAll();
+
+/* الشريط لاصق؟ نضيف ظل خفيف */
+const sentinel = document.createElement("div");
+sentinel.className = "cat-sentinel";
+sentinel.setAttribute("aria-hidden", "true");
+bar.before(sentinel);
+if ("IntersectionObserver" in window) {
+  new IntersectionObserver(([entry]) => bar.classList.toggle("is-stuck", !entry.isIntersecting && entry.boundingClientRect.top < 200),
+    {rootMargin: `-${parseInt(getComputedStyle(document.documentElement).getPropertyValue("--hdr-h")) + 1 || 72}px 0px 0px 0px`}).observe(sentinel);
+}
+
+/* اختيار قسم وانت نازل في النتايج: نرجع لأول النتايج تحت الشريط */
+bar.addEventListener("click", event => {
+  if (!event.target.closest("[data-filter]")) return;
+  requestAnimationFrame(() => {
+    const hdr = headerBottom();
+    const top = grid.getBoundingClientRect().top;
+    const limit = hdr + bar.offsetHeight + 12;
+    if (top < limit) {
+      const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      window.scrollTo({top: window.scrollY + top - limit, behavior: reduce ? "auto" : "smooth"});
+    }
+  });
+});
+
+/* أزرار الأحجام: السعر والصورة والرابط وزر السلة بيتغيّروا */
+grid.addEventListener("click", event => {
+  const pill = event.target.closest(".pc3-pill");
+  if (pill) {
+    const card = pill.closest(".pc3");
+    card.querySelectorAll(".pc3-pill").forEach(p => p.setAttribute("aria-pressed", String(p === pill)));
+    const {pcSku, pcPrice, pcImg, pcHref, pcLabel} = pill.dataset;
+    card.querySelector(".pc3-price").textContent = pcPrice;
+    const link = card.querySelector(".pc3-photo");
+    link.setAttribute("href", pcHref);
+    const name = link.getAttribute("aria-label").split("،")[0];
+    link.setAttribute("aria-label", name + "، " + pcLabel);
+    const img = link.querySelector("img");
+    if (pcImg && img) img.src = "assets/" + pcImg + ".webp";
+    const add = card.querySelector(".pc3-add");
+    add.dataset.addCard = pcSku;
+    add.setAttribute("aria-label", "أضف " + name + " " + pcLabel + " للسلة");
+    return;
+  }
+  const add = event.target.closest(".pc3-add");
+  if (add) {
+    /* الإضافة نفسها في shop.js (data-add-card)، هنا بس تأكيد بصري */
+    add.classList.remove("done"); void add.offsetWidth; add.classList.add("done");
+    const label = add.querySelector("span");
+    label.textContent = "اتضاف ✓";
+    clearTimeout(add._t);
+    add._t = setTimeout(() => { add.classList.remove("done"); label.textContent = "أضف للسلة"; }, 1400);
+    return;
+  }
+  /* أي دوسة على الكارت نفسه (مش الأزرار) بتفتح صفحة المنتج */
+  const card = event.target.closest(".pc3");
+  if (card && !event.target.closest("a, button")) card.querySelector(".pc3-photo").click();
+});
+})();

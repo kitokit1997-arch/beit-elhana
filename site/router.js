@@ -1,4 +1,4 @@
-/* راوتر بسيط: ٤ صفحات.
+/* راوتر بسيط: ٥ صفحات (+ من نحن #about).
    الرئيسية (#home) · المنتجات (#shop) · العروض (#offers) · الوصفات (#recipes)
    أي رابط لقسم جوه صفحة بيفتح الصفحة دي، وروابط المنتج (#sku= / #product=) بتفتح النافذة فوق الصفحة الحالية. */
 (() => {
@@ -6,9 +6,10 @@ const VIEW_OF = {
   home: "home", "home-products": "home", help: "home", locations: "home", "swap-hero": "home",
   shop: "shop", "swap-meter": "shop", swap: "shop", "why-swap": "shop", "gift-picker": "shop", budget: "shop", featured: "shop", categories: "shop",
   offers: "offers", "honey-offers": "offers",
-  recipes: "recipes"
+  recipes: "recipes",
+  about: "about"
 };
-const NAV_HASH = {home: "#home", shop: "#shop", offers: "#offers", recipes: "#recipes"};
+const NAV_HASH = {home: "#home", shop: "#shop", offers: "#offers", recipes: "#recipes", about: "#about"};
 let view = null;
 const reduce = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const isProduct = h => h.startsWith("#product=") || h.startsWith("#sku=");

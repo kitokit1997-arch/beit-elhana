@@ -15,7 +15,8 @@ window.bhUser = read;
 function paint() {
   const user = read();
   const first = user ? user.name.trim().split(/\s+/)[0] : "";
-  label.textContent = user ? "أهلًا " + first : "تسجيل الدخول";
+  /* دايرة صغيرة: أيقونة لما مش مسجّل، وأول حرف من الاسم لما يسجّل */
+  label.textContent = user ? [...first][0] ?? "" : "";
   btn.classList.toggle("is-in", !!user);
   btn.setAttribute("aria-label", user ? "حسابك: " + user.name : "تسجيل الدخول");
 }

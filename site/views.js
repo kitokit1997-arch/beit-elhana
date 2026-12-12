@@ -33,8 +33,8 @@ if (box && map && chips.length) {
 }
 
 /* ---------- العروض: صور الهدايا الثلاثة ---------- */
-const host = document.getElementById("go-gifts");
-if (host && window.giftTiers && typeof photo === "function") {
+/* كارت الهدايا موجود في العروض وفي الرئيسية */
+if (window.giftTiers && typeof photo === "function") for (const host of document.querySelectorAll("[data-go-gifts]")) {
   host.innerHTML = window.giftTiers.gifts.map((gift, i) => `<figure class="go-gift" style="--k:${i}">${photo(imageOf(gift.sku), "go-img")}<figcaption><b>${gift.title}</b><small>من ${money(gift.min)}</small></figcaption></figure>`).join("");
 }
 })();

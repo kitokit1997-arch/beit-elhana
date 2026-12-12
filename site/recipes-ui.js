@@ -17,21 +17,34 @@ const byId = new Map(recipes.map(r => [r.id, r]));
 /* المنتج + الوصفات اللي بيدخل فيها */
 window.recipesFor = productId => recipes.filter(r => r.products.some(k => resolve(k)?.product.id === productId));
 window.recipeStrip = productId => {
-  const list = window.recipesFor(productId).slice(0, 6);
+  const list = window.recipesFor(productId).slice(0, 4);
   if (!list.length) return "";
-  return `<div class="pp-recipes"><h4>بيدخل في ${recipeCount(list.length)}</h4>
-    <div class="rx-mini">${list.map(r => `<button type="button" class="rx-chip" data-recipe="${r.id}"><img src="${r.photo}" alt="" loading="lazy" width="56" height="56"><span><b>${esc(r.title)}</b><small>${esc(cleanTime(r.time))}</small></span></button>`).join("")}</div></div>`;
+  return `<section class="pp-rx" aria-labelledby="pp-rx-title"><h3 id="pp-rx-title">بيدخل في ${recipeCount(window.recipesFor(productId).length)}</h3>
+    <div class="pp-rx-grid">${list.map(r => `<button type="button" class="pp-rx-card" data-recipe="${r.id}"><img src="${r.photo}" alt="" loading="lazy" width="320" height="200"><span><b>${esc(r.title)}</b><small>⏱ ${esc(cleanTime(r.time))}</small></span></button>`).join("")}</div></section>`;
 };
+
+/* الوصفات المحفوظة */
+const SAVED_KEY = "bh-saved-recipes";
+const loadSaved = () => { try { const v = JSON.parse(localStorage.getItem(SAVED_KEY) || "[]"); return new Set(Array.isArray(v) ? v.filter(id => byId.has(id)) : []); } catch { return new Set(); } };
+let saved = loadSaved();
+const persistSaved = () => { try { localStorage.setItem(SAVED_KEY, JSON.stringify([...saved])); } catch {} };
+const recipeUrl = id => location.origin + location.pathname + "#recipe=" + encodeURIComponent(id);
+let rerenderPage = () => {};
 
 /* الصفحة */
 const page = document.getElementById("recipes");
 if (page) {
   const chips = page.querySelector(".rx-cats"), grid = page.querySelector(".rx-grid");
   let cat = "all";
-  chips.innerHTML = recipeCategories.map(([id, label]) => `<button type="button" data-rx-cat="${id}" aria-pressed="${id === cat}">${esc(label)}</button>`).join("");
+  chips.innerHTML = recipeCategories.map(([id, label]) => `<button type="button" data-rx-cat="${id}" aria-pressed="${id === cat}">${esc(label)}</button>`).join("")
+    + `<button type="button" class="rx-saved-chip" data-rx-cat="saved" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h12v17l-6-4.2-6 4.2z"/></svg>الوصفات المحفوظة <span class="rx-saved-n"></span></button>`;
   const render = () => {
-    grid.innerHTML = recipes.filter(r => cat === "all" || r.cat === cat).map(r => `
-      <button type="button" class="rx-card" data-recipe="${r.id}">
+    const n = chips.querySelector(".rx-saved-n");
+    if (n) n.textContent = saved.size ? "(" + new Intl.NumberFormat("ar-EG").format(saved.size) + ")" : "";
+    const list = recipes.filter(r => cat === "all" || (cat === "saved" ? saved.has(r.id) : r.cat === cat));
+    if (cat === "saved" && !list.length) { grid.innerHTML = `<p class="rx-empty">لسه مفيش وصفات محفوظة. افتح أي وصفة ودوس «حفظ» عشان ترجعلها هنا.</p>`; return; }
+    grid.innerHTML = list.map(r => `
+      <button type="button" class="rx-card${saved.has(r.id) ? " is-saved" : ""}" data-recipe="${r.id}">
         <img src="${r.photo}" alt="" loading="lazy" width="320" height="240">
         <span class="rx-body"><b>${esc(r.title)}</b><small>⏱ ${esc(cleanTime(r.time))} · ${r.products.length === 1 ? "منتج واحد" : r.products.length === 2 ? "منتجين" : new Intl.NumberFormat("ar-EG").format(r.products.length) + " منتجات"} من عندنا</small></span>
       </button>`).join("");
@@ -43,6 +56,7 @@ if (page) {
     render();
   });
   render();
+  rerenderPage = render;
   /* شريط وصفات صغير في الرئيسية */
   const teaser = document.getElementById("rx-teaser");
   /* وصفات كبيرة في الرئيسية: كارت صورة بعرض الشاشة تقريبًا */
@@ -66,6 +80,10 @@ function openRecipe(id) {
     <div class="rx-in">
       <h2 id="rx-title">${esc(r.title)}</h2>
       <p class="rx-meta">⏱ ${esc(cleanTime(r.time))}</p>
+      <div class="rx-actions">
+        <button type="button" class="rx-act rx-save" data-rx-save="${r.id}" aria-pressed="${saved.has(r.id)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h12v17l-6-4.2-6 4.2z"/></svg><span>${saved.has(r.id) ? "محفوظة" : "حفظ"}</span></button>
+        <button type="button" class="rx-act rx-share" data-rx-share="${r.id}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5.5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="18.5" r="2.5"/><path d="M8.2 10.8l7.6-4.1M8.2 13.2l7.6 4.1"/></svg><span>مشاركة</span></button>
+      </div>
       <h3>المكونات</h3>
       <ul class="rx-ings">${r.ings.map(i => {
         const it = i.sku ? resolve(i.sku) : null;
@@ -81,6 +99,19 @@ function openRecipe(id) {
 }
 dlg.addEventListener("click", e => {
   if (e.target === dlg || e.target.closest("[data-rx-close]")) return dlg.close();
+  const sv = e.target.closest("[data-rx-save]");
+  if (sv) {
+    const id = sv.dataset.rxSave, on = !saved.has(id);
+    on ? saved.add(id) : saved.delete(id);
+    persistSaved();
+    sv.setAttribute("aria-pressed", String(on));
+    sv.querySelector("span").textContent = on ? "محفوظة" : "حفظ";
+    toast(on ? "اتحفظت الوصفة. تلاقيها في «الوصفات المحفوظة»" : "اتشالت من المحفوظة");
+    rerenderPage();
+    return;
+  }
+  const sh = e.target.closest("[data-rx-share]");
+  if (sh) { shareRecipe(sh.dataset.rxShare); return; }
   const add = e.target.closest("[data-rx-add]");
   if (add) {
     const keys = add.dataset.rxAdd.split(",");
@@ -98,5 +129,40 @@ document.addEventListener("click", e => {
   if (pd?.open && pd.contains(b)) { pd.close(); history.replaceState(null, "", location.pathname + "#recipes"); }
   openRecipe(b.dataset.recipe);
 });
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); return true; } catch {}
+  const ta = document.createElement("textarea");
+  ta.value = text; ta.setAttribute("readonly", ""); ta.style.position = "fixed"; ta.style.opacity = "0";
+  (dlg.open ? dlg : document.body).append(ta); ta.select();
+  let ok = false; try { ok = document.execCommand("copy"); } catch {}
+  ta.remove();
+  return ok;
+}
+async function shareRecipe(id) {
+  const r = byId.get(id); if (!r) return;
+  const url = recipeUrl(id), title = r.title + " | وصفات بيت الهنا";
+  if (navigator.share) {
+    try { await navigator.share({title, text: title, url}); return; }
+    catch (err) { if (err && err.name === "AbortError") return; }
+  }
+  toast(await copyText(url) ? "اتنسخ رابط الوصفة، ابعته لحد بتحبه" : "رابط الوصفة: " + url);
+}
+/* فتح وصفة من الرابط: #recipe=<id> */
+const recipeFromHash = () => {
+  const m = location.hash.match(/^#recipe=(.+)$/);
+  if (!m) return;
+  const id = decodeURIComponent(m[1]);
+  if (byId.has(id)) openRecipe(id);
+};
+window.addEventListener("hashchange", recipeFromHash);
+recipeFromHash();
+dlg.addEventListener("close", () => {
+  if (/^#recipe=/.test(location.hash)) location.replace("#recipes");
+});
 window.openRecipe = openRecipe;
+/* لو صفحة المنتج اتفتحت من الرابط قبل ما الملف ده يتحمّل، نضيف الوصفات تحت الصورة */
+try {
+  const media = document.querySelector("#product-dialog[open] .pp-media");
+  if (media && !media.querySelector(".pp-rx") && typeof displayedProduct !== "undefined" && displayedProduct) media.insertAdjacentHTML("beforeend", window.recipeStrip(displayedProduct));
+} catch {}
 })();
