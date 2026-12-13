@@ -6,3 +6,6 @@
 h1 .em-a,h2 .em-a,h3 .em-a{color:var(--c-honey,#C9822F);font-size:1em}
 h2 .em-a{background:linear-gradient(transparent 64%,var(--c-honey-wash,#F9F1DF) 64%);padding-inline:2px}
 .gift-offer .em-a{color:var(--c-gold,#E0A85C)}
+/* على الكروت الغامقة: الكلمة المبروزة لازم تتقري */
+.ab-mission .em{color:#fff}
+.ab-mission .em-a{color:var(--c-gold,#E0A85C)}
