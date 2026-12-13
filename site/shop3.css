@@ -577,3 +577,39 @@
   #product-dialog .pp4 .pp-stage{cursor:auto}
   #product-dialog .pp4 .pp-chip,#product-dialog .pp4 .pp-chip-add,#product-dialog .pp4 .pp-rx2-card img{transition:none!important;animation:none!important}
 }
+
+/* الأقسام: باهتة لحد ما الباقة يبقى فيها منتجات منها، وبعدها تنوّر (تعديلات المالك 6) */
+#swap-meter .qs-need[aria-pressed=true]:not(.lit) .qs-need-ic{filter:grayscale(.9) opacity(.5);box-shadow:0 0 0 1.5px #C9D3D1}
+#swap-meter .qs-need[aria-pressed=true]:not(.lit) small{color:#7D908D}
+#swap-meter .qs-need.lit .qs-need-ic{filter:none;box-shadow:0 0 0 2.5px var(--c-honey),0 6px 16px #C9822F55}
+#swap-meter .qs-need .qs-need-ic{transition:filter 320ms,box-shadow 320ms,transform 200ms}
+#swap-meter .qs-need.lit-pop .qs-need-ic{animation:qs-lit 450ms cubic-bezier(.34,1.56,.64,1)}
+@keyframes qs-lit{0%{transform:scale(.85)}60%{transform:scale(1.12)}100%{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){#swap-meter .qs-need.lit-pop .qs-need-ic{animation:none}}
+
+/* صفحة المنتج (تعديلات المالك 6): من غير إطارات، الوصفات فوق كبيرة، الأحجام أكبر، الترشيحات قبل آراء العملاء */
+#product-dialog .pp4 .pp-sec{background:none;border-radius:0;box-shadow:none}
+#product-dialog .pp4 .pp-sec-h{padding:14px 0 6px;font-size:1.08rem}
+#product-dialog .pp4 .pp-sec-body{padding:0 0 8px}
+#product-dialog .pp4 .pp-list li{font-size:.98rem;line-height:1.85}
+#product-dialog .pp4 .pp-size{min-height:44px;padding:0 18px;font-size:1.06rem;font-weight:700}
+#product-dialog .pp4 .pp-sizes-label{font-size:.95rem;font-weight:700}
+#product-dialog .pp4 .product-intro{font-size:1rem;line-height:1.85}
+#product-dialog .pp4 .pp-rx-top{margin-top:14px;min-width:0}
+#product-dialog .pp4 .pp-rx-top .pp-rx2{margin:0}
+#product-dialog .pp4 .pp-rx-top .pp-rx2 h3{font-size:1.12rem}
+#product-dialog .pp4 .pp-rx-top .pp-rx2-card{flex-basis:min(62vw,230px)}
+#product-dialog .pp4 .pp-rx-top .pp-rx2-card img{height:auto;aspect-ratio:4/3}
+#product-dialog .pp4 .pp-rx-top .pp-rx2-card b,#product-dialog .pp4 .pp-rx-top .pp-rx2-card strong{font-size:1rem}
+#product-dialog .pp4 .pp-recs{margin-top:22px;min-width:0}
+#product-dialog .pp4 .pp-recs[hidden]{display:none}
+#product-dialog .pp4 .pp-recs h3{margin:0 0 10px;font-size:1.1rem;font-weight:600;color:var(--c-olive-deep)}
+#product-dialog .pp4 .pp-recs h3 b{font-weight:800;color:var(--c-honey-text)}
+#product-dialog .pp4 .pp-recs .pp-chips{gap:12px;padding:4px 2px 6px}
+#product-dialog .pp4 .pp-recs .pp-chip{position:relative;flex:0 0 132px;display:block;padding:0;border-radius:0;background:none;box-shadow:none}
+#product-dialog .pp4 .pp-recs .pp-chip-open{display:grid;justify-items:center;gap:2px;min-height:0;padding:0;border-radius:0;text-align:center}
+#product-dialog .pp4 .pp-recs .pp-chip-open img,#product-dialog .pp4 .pp-recs .pp-chip-ph{width:112px;height:112px;border-radius:0;background:none}
+#product-dialog .pp4 .pp-recs .pp-chip-name{font-size:.86rem;font-weight:600;line-height:1.4;color:var(--c-olive-deep);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#product-dialog .pp4 .pp-recs .pp-chip-open .price{font-size:1rem;font-weight:800;color:var(--c-honey-text)}
+#product-dialog .pp4 .pp-recs .pp-chip-add{position:absolute;top:4px;inset-inline-end:4px}
+#product-dialog .pp4 .pp-recs .pp-chip.in .pp-chip-open img{outline:2px solid var(--c-olive);outline-offset:2px;border-radius:12px}

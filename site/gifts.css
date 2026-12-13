@@ -27,3 +27,16 @@ body:has(#main-nav.open) .gift-rail{display:none}
 .gift-option.locked .gift-card{border-style:dashed}
 @media (prefers-reduced-motion:reduce){.gr-fill,.gr-tip,.gr-mark{transition-duration:1ms}.gift-rail.pop .gr-track{animation:none}}
 .swap-slot.swap-in .pair-list{animation:slot-in 360ms var(--ease-out,ease) both}@keyframes slot-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}@media (prefers-reduced-motion:reduce){.swap-slot.swap-in .pair-list{animation:none}}
+
+/* انفجار الهدايا: "مبروك كسبت" */
+.gift-burst{position:fixed;inset:0;z-index:80;pointer-events:none;display:grid;place-items:center}
+.gift-burst i{position:absolute;left:50%;top:50%;font-style:normal;font-size:1.7rem;translate:-50% -50%;animation:gb-fly 1.3s cubic-bezier(.2,.8,.3,1) var(--d) both}
+.gb-card{display:grid;justify-items:center;gap:2px;background:#fff;border-radius:28px;padding:18px 26px;box-shadow:0 24px 60px #07292A40,0 0 0 3px var(--c-honey,#C9822F);color:var(--c-olive-deep,#07292A);text-align:center;animation:gb-card 2.1s cubic-bezier(.34,1.56,.64,1) both}
+.gb-card b{font-size:1.7rem;font-weight:800;color:var(--c-honey-text,#7E4A12)}
+.gb-card span{font-size:1rem;font-weight:700}
+.gb-card em{font-style:normal;color:var(--c-honey,#C9822F)}
+.gb-gift{font-size:2.6rem;line-height:1;animation:gb-shake 600ms ease-in-out 2}
+@keyframes gb-fly{0%{transform:translate(0,0) scale(.3) rotate(0);opacity:0}15%{opacity:1}100%{transform:translate(var(--dx),var(--dy)) scale(1) rotate(var(--r));opacity:0}}
+@keyframes gb-card{0%{transform:scale(.4);opacity:0}18%{transform:scale(1);opacity:1}82%{transform:scale(1);opacity:1}100%{transform:scale(.9);opacity:0}}
+@keyframes gb-shake{0%,100%{transform:rotate(0)}25%{transform:rotate(-12deg)}75%{transform:rotate(12deg)}}
+@media (prefers-reduced-motion:reduce){.gift-burst{display:none}}

@@ -28,6 +28,27 @@ function showTip(ms = 3800) {
   tipTimer = setTimeout(() => bar.classList.remove("tip-on"), ms);
 }
 
+/* انفجار هدايا على الشاشة كلها + "مبروك كسبت" (طلب المالك). الصفحة بتفضل شغالة تحته */
+let burstTimer;
+window.bhGiftBurst = tier => {
+  const title = tier?.title ?? "هدية";
+  toast("مبروك! كسبت " + title + " 🎁");
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  document.querySelector(".gift-burst")?.remove();
+  clearTimeout(burstTimer);
+  const layer = document.createElement("div");
+  layer.className = "gift-burst"; layer.setAttribute("aria-hidden", "true");
+  const bits = ["🎁", "🎉", "✨", "🍯", "🎁", "⭐"];
+  let html = `<div class="gb-card"><span class="gb-gift">🎁</span><b>مبروك!</b><span>كسبت <em>${title}</em></span></div>`;
+  for (let i = 0; i < 28; i++) {
+    const a = (i / 28) * Math.PI * 2 + Math.random() * .3, d = 120 + Math.random() * 170;
+    html += `<i style="--dx:${Math.round(Math.cos(a) * d)}px;--dy:${Math.round(Math.sin(a) * d)}px;--r:${Math.round(Math.random() * 540 - 270)}deg;--d:${(Math.random() * .15).toFixed(2)}s">${bits[i % bits.length]}</i>`;
+  }
+  layer.innerHTML = html;
+  document.body.append(layer);
+  burstTimer = setTimeout(() => layer.remove(), 2200);
+};
+
 window.giftBarUpdate = subtotal => {
   const open = unlocked(subtotal), upcoming = next(subtotal);
   const p = pct(subtotal);
@@ -41,7 +62,7 @@ window.giftBarUpdate = subtotal => {
   if (last >= 0 && open.length > unlocked(last).length) {
     const gift = open[open.length - 1];
     bar.classList.remove("pop"); void bar.offsetWidth; bar.classList.add("pop");
-    toast("كسبت هدية: " + gift.title + " 🎁");
+    window.bhGiftBurst ? window.bhGiftBurst(gift) : toast("كسبت هدية: " + gift.title + " 🎁");
     document.dispatchEvent(new CustomEvent("bh:gift", {detail: {gift, subtotal, final: !upcoming}}));
   }
   if (last >= 0 && subtotal !== last) showTip();

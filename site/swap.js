@@ -45,7 +45,14 @@ const unlockedGifts = subtotal => gifts.filter(gift => subtotal >= gift.min);
 const nextGift = subtotal => gifts.find(gift => subtotal < gift.min) ?? null;
 const truckSVG = '<svg class="gift-truck" viewBox="0 0 48 48" aria-hidden="true"><path d="M4 14h24v18H4zM28 20h9l7 7v5H28z" fill="var(--c-olive-wash)" stroke="var(--c-olive)" stroke-width="2.4" stroke-linejoin="round"/><circle cx="13" cy="34" r="4.2" fill="#fff" stroke="var(--c-olive)" stroke-width="2.4"/><circle cx="36" cy="34" r="4.2" fill="#fff" stroke="var(--c-olive)" stroke-width="2.4"/><path d="M9 20h10M9 25h6" stroke="var(--c-honey)" stroke-width="2.4" stroke-linecap="round"/></svg>';
 /* صورة الخيار: منتج أو عربية توصيل */
-const giftArt = (id, cls = "gift-photo") => id === "ship" ? `<span class="${cls} gift-ship">${truckSVG}</span>` : photo(imageOf(giftOption(id).sku), cls);
+/* على الخلفية الزيتي (كارت العروض) بنستخدم صورة العبوة مقصوصة من غير خلفية (assets/cut/) */
+const cutImages = new Set(["white-catalog-sku-68", "marjoram-250-white", "pack-65"]);
+const giftArt = (id, cls = "gift-photo") => {
+  if (id === "ship") return `<span class="${cls} gift-ship">${truckSVG}</span>`;
+  const name = imageOf(giftOption(id).sku);
+  if (cls.includes("go-img") && cutImages.has(name)) return `<img class="${cls} go-cut" src="assets/cut/${name}.webp" alt="" loading="lazy">`;
+  return photo(name, cls);
+};
 window.giftTiers = {gifts, unlocked: unlockedGifts, next: nextGift, products: giftProducts, option: giftOption, art: giftArt};
 
 // مراحل الوش: الحد الأدنى لكل مرحلة
@@ -168,9 +175,10 @@ function suggestBasket(target) {
       }
     }
   }
-  // لو العميل وصل 2000 بالسهم، نكمّل الباقة لحد ما توصل للهدية
-  if (order.length && target >= GIFT_MIN && total < GIFT_MIN) {
-    const filler = [...order].sort((a, b) => priceOf(a) - priceOf(b)).find(sku => total + priceOf(sku) >= GIFT_MIN)
+  // لو الميزانية وصلت لمرحلة هدية (500 / 1,000 / 2,000) والباقة نقصت شوية، نكمّلها لحد الهدية
+  const goal = [...gifts].reverse().find(g => target >= g.min)?.min;
+  if (order.length && goal && total < goal) {
+    const filler = [...order].sort((a, b) => priceOf(a) - priceOf(b)).find(sku => total + priceOf(sku) >= goal)
       ?? order.reduce((a, b) => priceOf(a) > priceOf(b) ? a : b);
     picks.set(filler, (picks.get(filler) ?? 0) + 1);
     total += priceOf(filler);
@@ -284,6 +292,26 @@ function renderBasket(value, bump = false) {
   get("basket-add").dataset.picks = JSON.stringify([...picks]);
   lastBasketTotal = total;
   syncGiftPicker();
+  lightNeeds(picks);
+  burstIfNewTier(total);
+}
+
+/* الأقسام باهتة، وأي قسم ليه منتجات في الباقة بينوّر (طلب المالك) */
+function lightNeeds(picks) {
+  for (const button of document.querySelectorAll("#need-icons [data-need]")) {
+    const need = needs.find(n => n.id === button.dataset.need);
+    const lit = !!need && need.skus.some(sku => picks.has(sku));
+    if (lit && !button.classList.contains("lit") && !reduceMotion()) { button.classList.remove("lit-pop"); void button.offsetWidth; button.classList.add("lit-pop"); }
+    button.classList.toggle("lit", lit);
+  }
+}
+/* انفجار هدايا "مبروك كسبت" لما الباقة توصل مرحلة هدية جديدة */
+let burstTier;
+function burstIfNewTier(total) {
+  const tier = unlockedGifts(total).pop() ?? null;
+  const rank = t => t ? gifts.indexOf(t) : -1;
+  if (burstTier !== undefined && rank(tier) > rank(burstTier)) window.bhGiftBurst?.(tier);
+  burstTier = tier;
 }
 
 // ✕ و + و "رجّع" جوه الباقة
@@ -312,7 +340,9 @@ let giftToast;
 function renderGiftPicker(level = Math.max(lastBasketTotal, cartSubtotal())) {
   const box = get("gift-options");
   const current = unlockedGifts(level).pop();
-  box.innerHTML = gifts.map(tier => {
+  /* طلب المالك: هدية واحدة بس ظاهرة، مرحلة الطلب الحالية (أو أول مرحلة لو لسه ما وصلش 500) */
+  const shown = current ?? gifts[0];
+  box.innerHTML = [shown].map(tier => {
     const locked = level < tier.min, live = current && current.id === tier.id;
     const pick = chosenOption(tier);
     const opts = tier.options.map(id => {

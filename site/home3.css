@@ -155,3 +155,7 @@ footer.foot3 .social a:hover{background:#ffffff1a}
 .loc-box:not([open]) .loc-panel{display:none}
 /* مساحة الشريط السفلي بقت جوه الفوتر الغامق بدل فراغ أبيض تحت الصفحة */
 @media (max-width:760px){body{padding-bottom:0!important}}
+/* الفوتر (تعديلات المالك 6): "تنفيذ: TACT" أكبر، ومسافة واضحة بينه وبين شريط التنقل اللي تحت */
+.f3-meta .f3-credit{font-size:.95rem;font-weight:700;color:#E4F0EE}
+.f3-meta .f3-credit a{font-size:1.15rem;font-weight:800;letter-spacing:.04em}
+@media (max-width:760px){footer.foot3,footer{padding-bottom:calc(124px + env(safe-area-inset-bottom))!important}}

@@ -273,3 +273,11 @@ header,.searchbar{background:var(--c-cream)}
 .gift-offer .em{color:#fff;font-weight:800}
 .gift-offer .go-num{font-weight:800;font-size:1.12em}
 .go-gift small{font-weight:700}
+
+/* أيقونات الهدايا على الخلفية الزيتي: من غير دواير، شكل العبوة نفسه (تعديلات المالك 6) */
+.gift-offer .go-gift .go-img,.gift-offer .go-gift .photo-pending{background:none;border-radius:0;padding:0;box-shadow:none;aspect-ratio:auto;width:auto;max-width:100%;height:clamp(110px,26vw,170px);object-fit:contain;filter:drop-shadow(0 14px 14px #0000004d)}
+.gift-offer .go-gift[style*="--k:2"] .go-img{box-shadow:none;filter:drop-shadow(0 0 22px #E0A85C80) drop-shadow(0 14px 14px #0000004d)}
+.gift-offer .go-gift .gift-ship{display:grid;place-items:center;width:clamp(120px,30vw,190px);background:none}
+.gift-offer .go-gift .gift-ship .gift-truck{width:100%;height:auto}
+.gift-offer .go-gift .gift-truck path:first-child{fill:#F9F1DF;stroke:var(--c-gold)}
+.gift-offer .go-gift .gift-truck circle{fill:var(--c-olive-deep);stroke:var(--c-gold)}

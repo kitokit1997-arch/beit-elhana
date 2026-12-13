@@ -300,7 +300,7 @@ function complementChip(key) {
   const {product: item, option} = variant;
   const image = option[4] ?? item.image ?? null;
   return `<div class="pp-chip${cart[key] ? " in" : ""}" data-chip="${key}">
-    <a class="pp-chip-open" data-product="${item.id}" href="${optionHash(item, option)}" title="${attr(item.name)}" aria-label="${attr(item.name + "، " + option[0] + "، " + money(option[1]))}">${image ? `<img src="assets/${image}.webp" alt="" loading="lazy" width="40" height="40">` : `<span class="pp-chip-ph" aria-hidden="true"></span>`}<b class="price">${money(option[1])}</b></a>
+    <a class="pp-chip-open" data-product="${item.id}" href="${optionHash(item, option)}" title="${attr(item.name)}" aria-label="${attr(item.name + "، " + option[0] + "، " + money(option[1]))}">${image ? `<img src="assets/${image}.webp" alt="" loading="lazy" width="96" height="96">` : `<span class="pp-chip-ph" aria-hidden="true"></span>`}<span class="pp-chip-name">${item.name}</span><b class="price">${money(option[1])}</b></a>
     <button type="button" class="pp-chip-add" data-chip-add="${key}" aria-label="أضف ${attr(item.name)} للسلة">+</button></div>`;
 }
 const shippingTimes = ["cairo", "canal", "delta", "upper", "south"].map(id => zones[id]);
@@ -312,6 +312,22 @@ const cartIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2.5l
    وتحت شريط طلب لاصق فوقه ٣ منتجات مكمّلة صغيرة */
 let ppRerender = null;
 const spinIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3"/><path d="M18 3v4h-4M6 21v-4h4"/></svg>';
+/* إبراز الكلمة المهمة في كل سطر: بولد وأكبر ولونها مختلف (طلب المالك).
+   بنختار كلمة من قايمة كلمات مهمة لو موجودة، وإلا أطول كلمة "معنى" في السطر (مش حروف جر وكلام عام) */
+const EMPH_STOP = new Set("من في على عن مع إلى الى أو او و ثم كل بعد قبل حسب لكل ده دي اللي التي الذي هو هي هذا هذه ممكن يمكن بيتم يتم لما عشان علشان بدل غير زي مثل بين جدا كمان".split(" "));
+const EMPH_KEYS = /طبيعي|طبيعية|صحي|صحية|طاقة|مشبع|يشبع|ألياف|بروتين|فيتامين|معادن|خام|نقي|بكر|عسل|زيت|زيتون|سكر|حلاوة|فطار|سناك|سلطة|طبخ|قرمش|طعم|نكهة|مضاد|هضم|مناعة|قلب|دهون|خفيف|غني|غنية|سريع|سهل|بيتي|أطفال|ريجيم/;
+function emph(text, _n, cls) {
+  if (!text || /<[a-z]/i.test(text)) return text ?? "";
+  const words = String(text).split(" ");
+  if (words.length < 3) return text;
+  const core = w => w.replace(/[.,،:؛!؟()"«»\-]/g, "");
+  const ok = words.map((w, i) => ({w, i, c: core(w)})).filter(x => x.c.length >= 3 && !EMPH_STOP.has(x.c) && !/^\d/.test(x.c));
+  if (!ok.length) return text;
+  const pick = ok.find(x => EMPH_KEYS.test(x.c)) ?? ok.reduce((a, b) => b.c.length > a.c.length ? b : a);
+  const w = words[pick.i], lead = w.match(/^[(«"]*/)[0], tail = w.slice(lead.length).match(/[.,،:؛!؟)"»]*$/)[0];
+  words[pick.i] = `${lead}<b class="${cls}">${w.slice(lead.length, w.length - tail.length)}</b>${tail}`;
+  return words.join(" ");
+}
 function showProduct(product, selectedOption) {
   displayedProduct = product.id;
   get("wa-float-product").href = whatsappLink("عايز أسأل عن " + product.name);
@@ -320,7 +336,7 @@ function showProduct(product, selectedOption) {
   const intro = content ? content.intro : (product.description ?? "");
   const many = product.options.length > 1;
   const section = (title, body) => `<section class="pp-sec"><h3 class="pp-sec-h">${title}</h3><div class="pp-sec-body">${body}</div></section>`;
-  const list = items => `<ul class="pp-list">${items.map(text => `<li>${text}</li>`).join("")}</ul>`;
+  const list = items => `<ul class="pp-list">${items.map((text, i) => `<li>${emph(text, 2, i % 2 ? "em" : "em-a")}</li>`).join("")}</ul>`;
   const reviews = reviewsOf(product);
   const rating = `<button type="button" class="pp-rating" data-pp-jump="pp-reviews">${starRow(reviews.reduce((x, r) => x + r.stars, 0) / reviews.length)}<span>${reviewCount(reviews.length)}</span></button>`;
   get("product-details").innerHTML = `
@@ -336,22 +352,22 @@ function showProduct(product, selectedOption) {
         <span class="pp-sizes-label" id="sizes-label">${many ? "الحجم" : "العبوة"}</span>
         <div class="pp-sizes" role="radiogroup" aria-labelledby="sizes-label">${product.options.map(option => `<button type="button" class="pp-size" role="radio" aria-checked="false" data-sku="${skuFor(product, option)}">${option[0]}</button>`).join("")}</div>
       </div>
-      ${intro ? `<div class="pp-intro"><p class="product-intro">${intro}</p></div>` : ""}
+      <div class="pp-rx-host pp-rx-top" id="pp-rx-host">${recipesRow(product)}</div>
+      ${intro ? `<div class="pp-intro"><p class="product-intro">${emph(intro, 3, "em-a")}</p></div>` : ""}
     </div>
     <div class="pp-lower">
       <div class="pp-info">
         ${content?.highlights?.length ? section("مميزات <b>المنتج</b>", list(content.highlights)) : ""}
         ${content?.uses?.length ? section("أفكار <b>للاستخدام</b>", list(content.uses)) : ""}
         ${section("المواصفات", `<dl class="product-facts"><div><dt>العبوة</dt><dd id="spec-size"></dd></div>${product.allergen ? `<div><dt>الحساسية</dt><dd>${product.allergen}</dd></div>` : ""}</dl>`)}
-        ${content?.note ? section("تفاصيل <b>الاستخدام</b>", `<p>${content.note}</p>`) : ""}
+        ${content?.note ? section("تفاصيل <b>الاستخدام</b>", `<p>${emph(content.note, 3, "em-a")}</p>`) : ""}
         ${content?.sources?.length ? section("اعرف أكتر عن <b>المكوّن</b>", `<p class="pp-fine">معلومات عامة عن المكوّن؛ مواصفات العبوة هي المرجع لتركيبة المنتج وطريقة استخدامه.</p><ul class="pp-list">${content.sources.map(([label, url]) => `<li><a href="${url}" target="_blank" rel="noopener">${label} ↗</a></li>`).join("")}</ul>`) : ""}
       </div>
       <div id="swap-slot" class="swap-slot"></div>
-      <div class="pp-rx-host" id="pp-rx-host">${recipesRow(product)}</div>
+      <section class="pp-recs" id="pp-recs" aria-labelledby="pp-recs-title" hidden><h3 id="pp-recs-title">ترشيحات <b>تكمّل طلبك</b></h3><div class="pp-chips" id="pp-chips" role="group" aria-label="منتجات بتكمّل طلبك"></div></section>
       ${reviewsBlock(product)}
     </div>
     <div class="pp-dock">
-      <div class="pp-chips" id="pp-chips" role="group" aria-label="منتجات بتكمّل طلبك" hidden></div>
       <div class="pp-cta" role="group" aria-label="اطلب المنتج">
         <div class="pp-qty" role="group" aria-label="الكمية">
           <button type="button" class="pp-qbtn" data-pp-q="1" aria-label="زوّد الكمية">+</button>
@@ -388,7 +404,7 @@ function showProduct(product, selectedOption) {
     const chips = get("pp-chips");
     const picks = window.complementsFor ? window.complementsFor(product.id, option) : [];
     chips.innerHTML = picks.map(complementChip).join("");
-    chips.hidden = !chips.children.length;
+    get("pp-recs").hidden = !chips.children.length;
     sizeButtons.forEach(button => {
       const on = button.dataset.sku === selectedSku;
       button.setAttribute("aria-checked", String(on));

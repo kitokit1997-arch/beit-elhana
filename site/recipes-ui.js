@@ -166,7 +166,7 @@ function openRecipe(id, {push = true} = {}) {
       <div class="rx-bchips" role="list" aria-labelledby="rx-bar-h">${items.map(it => `<div class="rx-bchip" role="listitem">
           <button type="button" class="rx-bchip-open" data-rx-open="${it.key}" aria-label="افتح ${esc(it.product.name)}، ${esc(latin(it.option[0]))}، ${price(it.option[1])}">
             ${photo(imageOf(it.key) ?? it.product.image, "rx-bchip-ph")}
-            <bdi>${price(it.option[1])}</bdi>
+            <span class="rx-bchip-name">${esc(it.product.name)}</span>
           </button>
           <button type="button" class="rx-bplus" data-rx-plus="${it.key}" aria-label="ضيف واحدة كمان من ${esc(it.product.name)} للسلة"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
         </div>`).join("")}</div>
