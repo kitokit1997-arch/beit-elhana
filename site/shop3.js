@@ -39,8 +39,8 @@ if ("IntersectionObserver" in window) {
     {rootMargin: `-${parseInt(getComputedStyle(document.documentElement).getPropertyValue("--hdr-h")) + 1 || 72}px 0px 0px 0px`}).observe(sentinel);
 }
 
-/* اختيار قسم وانت نازل في النتايج: نرجع لأول النتايج تحت الشريط */
-bar.addEventListener("click", event => {
+/* اختيار قسم وانت نازل في النتايج (من الشريط أو "شوف الكل" في صف القسم): نرجع لأول النتايج تحت الشريط */
+const toResults = event => {
   if (!event.target.closest("[data-filter]")) return;
   requestAnimationFrame(() => {
     const hdr = headerBottom();
@@ -51,6 +51,33 @@ bar.addEventListener("click", event => {
       window.scrollTo({top: window.scrollY + top - limit, behavior: reduce ? "auto" : "smooth"});
     }
   });
+};
+bar.addEventListener("click", toResults);
+grid.addEventListener("click", toResults);
+
+/* صفوف الأقسام: كل قسم صف بيتسحب، وأسهم على الكمبيوتر بتتقفل في الأطراف */
+const syncRow = track => {
+  const wrap = track.closest(".pc-row-wrap");
+  if (!wrap) return;
+  const max = track.scrollWidth - track.clientWidth, pos = Math.abs(track.scrollLeft);
+  wrap.querySelector(".pc-prev").disabled = pos < 4;
+  wrap.querySelector(".pc-next").disabled = max - pos < 4;
+  wrap.classList.toggle("pc-static", max < 4);
+};
+const syncRows = () => grid.querySelectorAll(".pc-track").forEach(syncRow);
+grid.addEventListener("scroll", event => { if (event.target.classList?.contains("pc-track")) syncRow(event.target); }, {capture: true, passive: true});
+window.addEventListener("resize", syncRows, {passive: true});
+window.addEventListener("hashchange", () => requestAnimationFrame(syncRows));
+if ("MutationObserver" in window) new MutationObserver(() => requestAnimationFrame(syncRows)).observe(grid, {childList: true});
+requestAnimationFrame(syncRows);
+grid.addEventListener("click", event => {
+  const arrow = event.target.closest("[data-pcr]");
+  if (!arrow) return;
+  const track = arrow.closest(".pc-row-wrap").querySelector(".pc-track");
+  const card = track.querySelector(".pc3");
+  const step = card ? (card.getBoundingClientRect().width + 12) * Math.max(1, Math.floor(track.clientWidth / (card.getBoundingClientRect().width + 12))) : track.clientWidth * .8;
+  /* RTL: "اللي بعده" يعني نروح ناحية الشمال (scrollLeft بالسالب) */
+  track.scrollBy({left: -Number(arrow.dataset.pcr) * step, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"});
 });
 
 /* أزرار الأحجام: السعر والصورة والرابط وزر السلة بيتغيّروا */

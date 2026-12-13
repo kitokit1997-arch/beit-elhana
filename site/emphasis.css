@@ -1,0 +1,8 @@
+/* إبراز كلمة أو اتنين في كل سطر (طلب المالك): بولد وأكبر شوية، وكلمة بلون مختلف تشد العين.
+   .em = لون البراند الغامق · .em-a = لون التمييز (العسلي الغامق عشان يتقري) */
+.em,.em-a{font-weight:800;font-size:1.08em;line-height:inherit}
+.em{color:var(--c-olive-deep,#07292A)}
+.em-a{color:var(--c-honey-text,#7E4A12)}
+h1 .em-a,h2 .em-a,h3 .em-a{color:var(--c-honey,#C9822F);font-size:1em}
+h2 .em-a{background:linear-gradient(transparent 64%,var(--c-honey-wash,#F9F1DF) 64%);padding-inline:2px}
+.gift-offer .em-a{color:var(--c-gold,#E0A85C)}

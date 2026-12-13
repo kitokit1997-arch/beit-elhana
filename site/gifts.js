@@ -1,4 +1,4 @@
-/* شريط الهدايا العمودي على حافة الشاشة: ٥٠٠ شاي الأنوثة · ١٠٠٠ عسل · ٢٠٠٠ زيت زيتون.
+/* شريط الهدايا العمودي على حافة الشاشة: 500 شاي الأنوثة · 1000 توصيل مجاني أو هدية · 2000 توصيل مجاني + هدية.
    بيتملّى من تحت لفوق حسب إجمالي السلة، والدوسة عليه بتفتح السلة. */
 (() => {
 const bar = document.getElementById("gift-bar");
@@ -8,14 +8,14 @@ const MAX = 2000;
 const text = document.getElementById("gb-text");
 const fill = document.getElementById("gb-fill");
 const marks = [...bar.querySelectorAll(".gr-mark")];
-const short = {500: "شاي الأنوثة", 1000: "عسل", 2000: "زيت زيتون"};
+const short = Object.fromEntries(gifts.map(g => [g.min, g.short]));
 let last = -1, tipTimer;
 
 /* صورة الهدية جوه كل علامة */
 marks.forEach(mark => {
   const gift = gifts.find(g => g.min === Number(mark.dataset.min));
   if (!gift) { mark.hidden = true; return; }
-  mark.innerHTML = photo(imageOf(gift.sku), "gr-photo");
+  mark.innerHTML = window.giftTiers.art(gift.id === "t1000" ? "ship" : gift.options[0], "gr-photo");
   mark.title = gift.title;
 });
 

@@ -1,0 +1,713 @@
+{
+  "about": "قايمة بكل الصور والبيانات الناقصة في موقع بيت الهنا (13 ديسمبر 2026). ابعتها لـ ChatGPT/Gemini عشان يجهّز الصور أو يساعدك تجمع البيانات، ورجّع الملفات بنفس الأسامي المكتوبة في file.",
+  "how_to_use_en": "Each item lists what is missing, the exact file name/path the website expects, and the spec. Product photos must be REAL photos of the real Beit El Hana packages (do not invent labels or brands). Generated images are only acceptable for generic illustrations (hero 'before' items, category tiles). Return files with the exact names given.",
+  "brand": {
+    "name": "بيت الهنا / Beit El Hana",
+    "colours": {
+      "background": "#FBFDFD",
+      "brand_teal": "#0F3D3E",
+      "brand_teal_dark": "#07292A",
+      "accent_honey": "#C9822F"
+    },
+    "logo": "assets/brand.webp"
+  },
+  "1_product_photos_missing": {
+    "why": "These products/sizes show a 'الصورة قريبًا' placeholder or reuse another size's photo.",
+    "spec": "1000x1000 px, pure white background (#FFFFFF), product centred filling ~80% of the frame, soft natural studio light, no text, no props, save as .webp (or PNG and we convert)",
+    "items": [
+      {
+        "product_id": "sku-5",
+        "name": "زيت زيتون عرايشي بلاستيك",
+        "size": "250 مل",
+        "catalog_code": 5,
+        "file": "assets/sku-5.webp"
+      },
+      {
+        "product_id": "sku-5",
+        "name": "زيت زيتون عرايشي بلاستيك",
+        "size": "500 مل",
+        "catalog_code": 6,
+        "file": "assets/sku-6.webp"
+      },
+      {
+        "product_id": "sku-5",
+        "name": "زيت زيتون عرايشي بلاستيك",
+        "size": "1 لتر",
+        "catalog_code": 7,
+        "file": "assets/sku-7.webp"
+      },
+      {
+        "product_id": "sku-11",
+        "name": "خل تفاح بلاستيك",
+        "size": "300 مل",
+        "catalog_code": 12,
+        "file": "assets/sku-12.webp"
+      },
+      {
+        "product_id": "sku-13",
+        "name": "خل ثوم زجاج",
+        "size": "250 مل",
+        "catalog_code": 14,
+        "file": "assets/sku-14.webp"
+      },
+      {
+        "product_id": "sku-17",
+        "name": "سبريد شوكولاتة دارك سادة",
+        "size": "350 جم",
+        "catalog_code": 17,
+        "file": "assets/sku-17.webp"
+      },
+      {
+        "product_id": "sku-19",
+        "name": "سبريد قهوة دارك",
+        "size": "200 جم",
+        "catalog_code": 19,
+        "file": "assets/sku-19.webp"
+      },
+      {
+        "product_id": "sku-25",
+        "name": "شمع العسل / لقمة الخلية",
+        "size": "500 جم",
+        "catalog_code": 25,
+        "file": "assets/sku-25.webp"
+      },
+      {
+        "product_id": "dates",
+        "name": "تمر القصيم الرطب الملكي",
+        "size": "500 جم",
+        "catalog_code": 39,
+        "file": "assets/sku-39.webp"
+      },
+      {
+        "product_id": "dates",
+        "name": "تمر القصيم الرطب الملكي",
+        "size": "1 كجم",
+        "catalog_code": 38,
+        "file": "assets/sku-38.webp"
+      },
+      {
+        "product_id": "sku-69",
+        "name": "مورينجا",
+        "size": "125 جم",
+        "catalog_code": 69,
+        "file": "assets/sku-69.webp"
+      },
+      {
+        "product_id": "sku-77",
+        "name": "بودرة تمر",
+        "size": "180 جم",
+        "catalog_code": 77,
+        "file": "assets/sku-77.webp"
+      },
+      {
+        "product_id": "sku-78",
+        "name": "كاكاو طبيعي فاتح",
+        "size": "100 جم",
+        "catalog_code": 78,
+        "file": "assets/sku-78.webp"
+      },
+      {
+        "product_id": "sku-90",
+        "name": "ملح بحري طبيعي ناعم",
+        "size": "500 جم",
+        "catalog_code": 90,
+        "file": "assets/sku-90.webp"
+      },
+      {
+        "product_id": "sku-91",
+        "name": "ملح هيمالايا طبيعي خشن",
+        "size": "500 جم",
+        "catalog_code": 91,
+        "file": "assets/sku-91.webp"
+      },
+      {
+        "product_id": "sku-28",
+        "name": "عسل البردقوش",
+        "size": "main photo",
+        "catalog_code": null,
+        "file": "assets/sku-28.webp",
+        "note": "main photo of the product (other sizes have photos)"
+      },
+      {
+        "product_id": "clover",
+        "name": "عسل زهرة البرسيم",
+        "size": "main photo",
+        "catalog_code": null,
+        "file": "assets/clover.webp",
+        "note": "main photo of the product (other sizes have photos)"
+      },
+      {
+        "product_id": "citrus",
+        "name": "عسل الموالح",
+        "size": "main photo",
+        "catalog_code": null,
+        "file": "assets/citrus.webp",
+        "note": "main photo of the product (other sizes have photos)"
+      },
+      {
+        "product_id": "sku-34",
+        "name": "عسل الأعشاب الجبلي",
+        "size": "main photo",
+        "catalog_code": null,
+        "file": "assets/sku-34.webp",
+        "note": "main photo of the product (other sizes have photos)"
+      },
+      {
+        "product_id": "sku-36",
+        "name": "عسل حبة البركة",
+        "size": "main photo",
+        "catalog_code": null,
+        "file": "assets/sku-36.webp",
+        "note": "main photo of the product (other sizes have photos)"
+      }
+    ]
+  },
+  "2_product_multi_angle_photos_for_360": {
+    "why": "The owner wants to turn the product around (360). Today each product has ONE photo, so the site does a 3D tilt illusion. For a real spin we need 8 photos per product, same light and distance, product rotated 45 degrees each time on a turntable.",
+    "spec": "8 photos per size: angles 000,045,090,135,180,225,270,315 degrees. 1000x1000 px, pure white background (#FFFFFF), product centred filling ~80% of the frame, soft natural studio light, no text, no props, save as .webp (or PNG and we convert). Same camera height and zoom for all 8.",
+    "file_pattern": "assets/360/<product_id>-<angle>.webp  e.g. assets/360/olive-045.webp",
+    "priority": "Start with the best sellers and gift products: olive, sku-68 (شاي الأنوثة), sku-29 (عسل البردقوش), sku-65 (شوفان), honey offers.",
+    "products": [
+      {
+        "product_id": "sku-1",
+        "name": "سمنة بلدي"
+      },
+      {
+        "product_id": "olive",
+        "name": "زيت زيتون عرايشي زجاج"
+      },
+      {
+        "product_id": "sku-5",
+        "name": "زيت زيتون عرايشي بلاستيك"
+      },
+      {
+        "product_id": "sku-8",
+        "name": "دقة زعتر"
+      },
+      {
+        "product_id": "sku-9",
+        "name": "خل تفاح زجاج"
+      },
+      {
+        "product_id": "sku-11",
+        "name": "خل تفاح بلاستيك"
+      },
+      {
+        "product_id": "sku-13",
+        "name": "خل ثوم زجاج"
+      },
+      {
+        "product_id": "sku-15",
+        "name": "خل عنب زجاج"
+      },
+      {
+        "product_id": "sku-17",
+        "name": "سبريد شوكولاتة دارك سادة"
+      },
+      {
+        "product_id": "sku-18",
+        "name": "سبريد كابتشينو"
+      },
+      {
+        "product_id": "sku-19",
+        "name": "سبريد قهوة دارك"
+      },
+      {
+        "product_id": "sku-20",
+        "name": "بديل النوتيلا الصحي"
+      },
+      {
+        "product_id": "peanut",
+        "name": "زبدة فول سوداني كريمي"
+      },
+      {
+        "product_id": "sku-22",
+        "name": "زبدة فول سوداني بالشوكولاتة"
+      },
+      {
+        "product_id": "sku-23",
+        "name": "طحينة سمسم خام"
+      },
+      {
+        "product_id": "sku-25",
+        "name": "شمع العسل / لقمة الخلية"
+      },
+      {
+        "product_id": "sku-26",
+        "name": "عسل السدر"
+      },
+      {
+        "product_id": "sku-28",
+        "name": "عسل البردقوش"
+      },
+      {
+        "product_id": "clover",
+        "name": "عسل زهرة البرسيم"
+      },
+      {
+        "product_id": "citrus",
+        "name": "عسل الموالح"
+      },
+      {
+        "product_id": "sku-34",
+        "name": "عسل الأعشاب الجبلي"
+      },
+      {
+        "product_id": "sku-36",
+        "name": "عسل حبة البركة"
+      },
+      {
+        "product_id": "dates",
+        "name": "تمر القصيم الرطب الملكي"
+      },
+      {
+        "product_id": "sku-40",
+        "name": "عين جمل جامبو"
+      },
+      {
+        "product_id": "almonds",
+        "name": "لوز محمص"
+      },
+      {
+        "product_id": "sku-44",
+        "name": "كاجو محمص مملح"
+      },
+      {
+        "product_id": "sku-46",
+        "name": "فستق محمص مملح"
+      },
+      {
+        "product_id": "nuts",
+        "name": "مكسرات مشكلة"
+      },
+      {
+        "product_id": "sku-50",
+        "name": "ميكس البذور"
+      },
+      {
+        "product_id": "sku-52",
+        "name": "بذور اليقطين"
+      },
+      {
+        "product_id": "sku-54",
+        "name": "بذور دوار الشمس"
+      },
+      {
+        "product_id": "sku-56",
+        "name": "بذور الشيا"
+      },
+      {
+        "product_id": "sku-57",
+        "name": "بذور الكتان"
+      },
+      {
+        "product_id": "sku-59",
+        "name": "صمغ عربي"
+      },
+      {
+        "product_id": "sku-60",
+        "name": "قشور السيليوم"
+      },
+      {
+        "product_id": "sku-61",
+        "name": "دقيق اللوز"
+      },
+      {
+        "product_id": "sku-62",
+        "name": "دقيق شعير (تلبينة)"
+      },
+      {
+        "product_id": "sku-64",
+        "name": "دقيق جوز الهند"
+      },
+      {
+        "product_id": "sku-65",
+        "name": "شوفان كامل الحبة"
+      },
+      {
+        "product_id": "sku-66",
+        "name": "دقيق الشوفان"
+      },
+      {
+        "product_id": "sku-68",
+        "name": "شاي الأنوثة"
+      },
+      {
+        "product_id": "sku-69",
+        "name": "مورينجا"
+      },
+      {
+        "product_id": "sku-70",
+        "name": "أشواجندا"
+      },
+      {
+        "product_id": "sku-71",
+        "name": "قسط هندي"
+      },
+      {
+        "product_id": "sku-72",
+        "name": "سدر مطحون"
+      },
+      {
+        "product_id": "sku-74",
+        "name": "زعتر عرايشي"
+      },
+      {
+        "product_id": "sku-75",
+        "name": "جينكو بيلوبا"
+      },
+      {
+        "product_id": "sku-76",
+        "name": "سكر استيفيا"
+      },
+      {
+        "product_id": "sku-77",
+        "name": "بودرة تمر"
+      },
+      {
+        "product_id": "sku-78",
+        "name": "كاكاو طبيعي فاتح"
+      },
+      {
+        "product_id": "sku-79",
+        "name": "كاكاو طبيعي غامق"
+      },
+      {
+        "product_id": "sku-80",
+        "name": "قرفة"
+      },
+      {
+        "product_id": "sku-81",
+        "name": "كاري"
+      },
+      {
+        "product_id": "sku-82",
+        "name": "كمون"
+      },
+      {
+        "product_id": "sku-83",
+        "name": "كركم عالي الجودة"
+      },
+      {
+        "product_id": "sku-84",
+        "name": "شطة أسواني"
+      },
+      {
+        "product_id": "sku-85",
+        "name": "فلفل أسود"
+      },
+      {
+        "product_id": "sku-86",
+        "name": "كزبرة"
+      },
+      {
+        "product_id": "sku-87",
+        "name": "زنجبيل"
+      },
+      {
+        "product_id": "sku-88",
+        "name": "حبهان بودر عالي الجودة"
+      },
+      {
+        "product_id": "sku-89",
+        "name": "ملح بحري طبيعي خشن"
+      },
+      {
+        "product_id": "sku-90",
+        "name": "ملح بحري طبيعي ناعم"
+      },
+      {
+        "product_id": "sku-91",
+        "name": "ملح هيمالايا طبيعي خشن"
+      },
+      {
+        "product_id": "sku-92",
+        "name": "ملح هيمالايا طبيعي ناعم"
+      },
+      {
+        "product_id": "sku-93",
+        "name": "زيت جوز الهند 125 مل"
+      },
+      {
+        "product_id": "sku-94",
+        "name": "زيت السعد"
+      },
+      {
+        "product_id": "sku-95",
+        "name": "زيت جوز الهند معصور على البارد 250 مل"
+      }
+    ]
+  },
+  "3_hero_before_items": {
+    "why": "The home hero shows an everyday product (left) flipping into the Beit El Hana alternative. The everyday product is a flat drawing today; the owner wants real-looking images (e.g. الشيبسي). Must be GENERIC with no real brand names or logos.",
+    "spec": "800x960 px, transparent background PNG (or white), generic unbranded package, slightly glossy 3D product shot, no text or logo.",
+    "items": [
+      {
+        "item": "مشروب غازي",
+        "looks_like": "bottle",
+        "replaced_by_catalog_code": "sku-68",
+        "file": "assets/hero/soda.webp"
+      },
+      {
+        "item": "الشيبسي",
+        "looks_like": "bag",
+        "replaced_by_catalog_code": "sku-48",
+        "file": "assets/hero/chips.webp"
+      },
+      {
+        "item": "سبريد الشوكولاتة",
+        "looks_like": "jar",
+        "replaced_by_catalog_code": "sku-20",
+        "file": "assets/hero/choc-spread.webp"
+      },
+      {
+        "item": "المارجرين",
+        "looks_like": "tub",
+        "replaced_by_catalog_code": "sku-3",
+        "file": "assets/hero/margarine.webp"
+      },
+      {
+        "item": "زيت الطبخ المكرر",
+        "looks_like": "oil",
+        "replaced_by_catalog_code": "sku-4",
+        "file": "assets/hero/refined-oil.webp"
+      },
+      {
+        "item": "المربى",
+        "looks_like": "jar",
+        "replaced_by_catalog_code": "sku-31",
+        "file": "assets/hero/jam.webp"
+      },
+      {
+        "item": "الشوكولاتة والبارات",
+        "looks_like": "bar",
+        "replaced_by_catalog_code": "sku-39",
+        "file": "assets/hero/choc-bars.webp"
+      },
+      {
+        "item": "الكورن فليكس",
+        "looks_like": "box",
+        "replaced_by_catalog_code": "sku-65",
+        "file": "assets/hero/cornflakes.webp"
+      },
+      {
+        "item": "البقسماط الجاهز",
+        "looks_like": "box",
+        "replaced_by_catalog_code": "sku-66",
+        "file": "assets/hero/breadcrumbs.webp"
+      },
+      {
+        "item": "المايونيز",
+        "looks_like": "jar",
+        "replaced_by_catalog_code": "sku-23",
+        "file": "assets/hero/mayonnaise.webp"
+      },
+      {
+        "item": "السكر الأبيض",
+        "looks_like": "sugar",
+        "replaced_by_catalog_code": "sku-76",
+        "file": "assets/hero/white-sugar.webp"
+      }
+    ]
+  },
+  "4_category_photos": {
+    "why": "Shop page quick-shopper categories now use crops of our recipe photos (stock sites were blocked). Real, appetising photos would look better.",
+    "spec": "600x600 px square, close-up food photo, warm light, plain or light background, the food fills the frame (it is shown in a small circle), no text.",
+    "items": [
+      {
+        "category": "فطار (breakfast)",
+        "file": "assets/cats/breakfast.webp",
+        "now_using": "local site photo: square crop of assets/recipes/01.webp (oat pancakes with honey), resized to 240px webp"
+      },
+      {
+        "category": "سناكس (snacks)",
+        "file": "assets/cats/snacks.webp",
+        "now_using": "local site photo: square crop of assets/recipes/21.webp (oat and date energy balls), resized to 240px webp"
+      },
+      {
+        "category": "طبخ (cooking)",
+        "file": "assets/cats/cooking.webp",
+        "now_using": "local site photo: square crop of assets/recipes/05.webp (grilled chicken), resized to 240px webp"
+      },
+      {
+        "category": "حلويات (sweets)",
+        "file": "assets/cats/sweets.webp",
+        "now_using": "local site photo: square crop of assets/recipes/26.webp (oat-flour chocolate cake), resized to 240px webp"
+      },
+      {
+        "category": "مشروبات (drinks)",
+        "file": "assets/cats/drinks.webp",
+        "now_using": "local site photo: square crop of assets/recipes/29.webp (hot chocolate with natural cocoa), resized to 240px webp"
+      },
+      {
+        "category": "توابل (spices)",
+        "file": "assets/cats/spices.webp",
+        "now_using": "local site photo: square crop of assets/recipes/20.webp (zaatar and spices with olive oil), resized to 240px webp"
+      }
+    ]
+  },
+  "5_shipping_weights_missing": {
+    "why": "Without a weight the cart can't estimate shipping and says 'يتأكد على واتساب'. Needed: packed weight in grams for each size.",
+    "items": [
+      {
+        "product_id": "olive",
+        "name": "زيت زيتون عرايشي زجاج",
+        "size": "250 مل",
+        "catalog_code": 2
+      },
+      {
+        "product_id": "olive",
+        "name": "زيت زيتون عرايشي زجاج",
+        "size": "500 مل",
+        "catalog_code": 3
+      },
+      {
+        "product_id": "olive",
+        "name": "زيت زيتون عرايشي زجاج",
+        "size": "1 لتر",
+        "catalog_code": 4
+      },
+      {
+        "product_id": "sku-5",
+        "name": "زيت زيتون عرايشي بلاستيك",
+        "size": "250 مل",
+        "catalog_code": 5
+      },
+      {
+        "product_id": "sku-5",
+        "name": "زيت زيتون عرايشي بلاستيك",
+        "size": "500 مل",
+        "catalog_code": 6
+      },
+      {
+        "product_id": "sku-5",
+        "name": "زيت زيتون عرايشي بلاستيك",
+        "size": "1 لتر",
+        "catalog_code": 7
+      },
+      {
+        "product_id": "sku-9",
+        "name": "خل تفاح زجاج",
+        "size": "250 مل",
+        "catalog_code": 9
+      },
+      {
+        "product_id": "sku-9",
+        "name": "خل تفاح زجاج",
+        "size": "500 مل",
+        "catalog_code": 10
+      },
+      {
+        "product_id": "sku-11",
+        "name": "خل تفاح بلاستيك",
+        "size": "300 مل",
+        "catalog_code": 12
+      },
+      {
+        "product_id": "sku-11",
+        "name": "خل تفاح بلاستيك",
+        "size": "500 مل",
+        "catalog_code": 11
+      },
+      {
+        "product_id": "sku-13",
+        "name": "خل ثوم زجاج",
+        "size": "250 مل",
+        "catalog_code": 14
+      },
+      {
+        "product_id": "sku-13",
+        "name": "خل ثوم زجاج",
+        "size": "500 مل",
+        "catalog_code": 13
+      },
+      {
+        "product_id": "sku-15",
+        "name": "خل عنب زجاج",
+        "size": "250 مل",
+        "catalog_code": 16
+      },
+      {
+        "product_id": "sku-15",
+        "name": "خل عنب زجاج",
+        "size": "500 مل",
+        "catalog_code": 15
+      },
+      {
+        "product_id": "sku-68",
+        "name": "شاي الأنوثة",
+        "size": "300 مل",
+        "catalog_code": 68
+      },
+      {
+        "product_id": "sku-93",
+        "name": "زيت جوز الهند 125 مل",
+        "size": "125 مل",
+        "catalog_code": 93
+      },
+      {
+        "product_id": "sku-94",
+        "name": "زيت السعد",
+        "size": "50 مل",
+        "catalog_code": 94
+      },
+      {
+        "product_id": "sku-95",
+        "name": "زيت جوز الهند معصور على البارد 250 مل",
+        "size": "250 مل",
+        "catalog_code": 95
+      }
+    ]
+  },
+  "6_reviews": {
+    "why": "Every product page now shows 2 SAMPLE reviews written by us so the layout is complete. They must be replaced with real customer reviews before launch.",
+    "needed_per_product": "2 or more real reviews: first name, city/area, stars 1-5, one or two lines, date.",
+    "products_count": 67
+  },
+  "7_recipes_links": {
+    "why": "Product pages show 'وصفات بتستخدم المنتج ده'. Only about 21 of 71 products match a recipe today.",
+    "needed": "For each product with no recipe: 1-2 simple recipes (title, time, ingredients, steps, a real photo 1200x900) that use it, or tell us which existing recipe uses it."
+  },
+  "8_business_data_missing": [
+    {
+      "item": "Facebook page link",
+      "where": "Hanno menu and footer",
+      "status": "missing"
+    },
+    {
+      "item": "Messenger link (m.me/...)",
+      "where": "Hanno menu",
+      "status": "missing"
+    },
+    {
+      "item": "Instagram / TikTok links (if any)",
+      "where": "footer",
+      "status": "missing"
+    },
+    {
+      "item": "Confirm gift products: 500 = شاي الأنوثة, 1000 = توصيل مجاني أو عسل البردقوش 300 جم, 2000 = توصيل مجاني + (شاي الأنوثة أو عسل البردقوش أو شوفان كامل الحبة)",
+      "where": "offers + cart",
+      "status": "chosen by us, needs owner OK"
+    },
+    {
+      "item": "Free-delivery rule outside the gifts (minimum order, if any)",
+      "where": "cart",
+      "status": "not set"
+    },
+    {
+      "item": "Delivery price per area and time",
+      "where": "checkout",
+      "status": "check zones list is current"
+    }
+  ],
+  "9_mascot_hanno_pngs": {
+    "why": "Hanno is drawn in code today. Optional real 3D renders; prompts are in docs/image-prompts.md.",
+    "files": [
+      "mascot/hanno-idle.png",
+      "mascot/hanno-happy.png",
+      "mascot/hanno-gift.png",
+      "mascot/hanno-think.png",
+      "mascot/hanno-cheer.png"
+    ]
+  }
+}

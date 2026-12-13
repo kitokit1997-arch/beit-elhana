@@ -73,9 +73,13 @@ place();
 let rz; addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => { pos = clamp(pos.x, pos.y); place(); }, 120); });
 
 let drag = null, justDragged = false;
+const reduceMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 btn.addEventListener("pointerdown", e => {
   if (e.button > 0) return;
-  drag = {id: e.pointerId, sx: e.clientX, sy: e.clientY, ox: pos.x, oy: pos.y, moved: false};
+  drag = {id: e.pointerId, sx: e.clientX, sy: e.clientY, ox: pos.x, oy: pos.y, moved: false, raf: 0};
+  /* بنمسك المؤشر من أول لمسة، عشان الصباع ما يفلتش منه وهو بيتسحب */
+  try { btn.setPointerCapture(e.pointerId); } catch {}
+  root.classList.remove("snapping");
 });
 btn.addEventListener("pointermove", e => {
   if (!drag || e.pointerId !== drag.id) return;
@@ -83,24 +87,37 @@ btn.addEventListener("pointermove", e => {
   if (!drag.moved) {
     if (Math.hypot(dx, dy) < 6) return;
     drag.moved = true;
-    try { btn.setPointerCapture(drag.id); } catch {}
     root.classList.add("dragging");
     close();
   }
   pos = clamp(drag.ox + dx, drag.oy + dy);
-  root.style.setProperty("--tilt", Math.max(-14, Math.min(14, (e.movementX || 0) * 1.5)).toFixed(1) + "deg");
-  place();
+  const tilt = Math.max(-14, Math.min(14, (e.movementX || 0) * 1.5)).toFixed(1) + "deg";
+  /* تحديث واحد لكل فريم: حركة ناعمة ورا الصباع */
+  if (!drag.raf) drag.raf = requestAnimationFrame(() => { if (drag) drag.raf = 0; root.style.setProperty("--tilt", tilt); place(); });
 });
+/* لما يسيبه: يلزق بنعومة في أقرب جنب من الشاشة */
+function snapToSide() {
+  const toLeft = pos.x + FACE_W / 2 < innerWidth / 2;
+  const target = clamp(toLeft ? EDGE : innerWidth - FACE_W - EDGE, pos.y);
+  if (target.x === pos.x && target.y === pos.y) return;
+  pos = target;
+  if (!reduceMotion()) root.classList.add("snapping");
+  place();
+  setTimeout(() => root.classList.remove("snapping"), 460);
+}
 const endDrag = e => {
   if (!drag || (e && e.pointerId !== drag.id)) return;
   if (drag.moved) {
     justDragged = true; setTimeout(() => { justDragged = false; }, 0);
+    if (drag.raf) cancelAnimationFrame(drag.raf);
     root.classList.remove("dragging");
     root.style.setProperty("--tilt", "0deg");
+    snapToSide();
     store.set(POS_KEY, pos);
     bounce();
   }
-  drag = null;
+  const id = drag.id; drag = null;
+  try { btn.releasePointerCapture(id); } catch {}
 };
 btn.addEventListener("pointerup", endDrag);
 btn.addEventListener("pointercancel", endDrag);

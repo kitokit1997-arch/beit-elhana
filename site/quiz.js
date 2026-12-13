@@ -53,7 +53,7 @@ function answer(btn) {
   }
 }
 function form() {
-  const gifts = window.giftTiers?.gifts ?? [];
+  const gifts = window.giftTiers?.products ?? [];
   const zoneOpts = typeof zones !== "undefined" ? Object.entries(zones).map(([id, [label]]) => `<option value="${id}">${label}</option>`).join("") : "";
   const year = new Date().getFullYear();
   shell(`<h2 id="quiz-title">كسبت! 🎉 سجّل علشان تستلم هديتك</h2>
@@ -87,7 +87,7 @@ async function submit(formEl) {
   if (!f.get("area")) return fail("اختار منطقة السكن.");
   if (!f.get("heard")) return fail("قولنا عرفتنا منين.");
   if (!f.get("consent")) return fail("محتاجين موافقتك علشان نسجّل هديتك.");
-  const gift = (window.giftTiers?.gifts ?? []).find(g => g.id === f.get("gift"));
+  const gift = (window.giftTiers?.products ?? []).find(g => g.id === f.get("gift"));
   const record = {id: crypto.randomUUID?.() ?? String(Date.now()), created_at: new Date().toISOString(), name, phone, gender: f.get("gender"), birth_year: birth, area: f.get("area"), heard_from: f.get("heard"), consent: 1, gift_id: gift?.id ?? "", score: QUESTIONS.length};
   const btn = formEl.querySelector("button[type=submit]"); btn.disabled = true;
   await window.bhData?.save("quiz_player", record);

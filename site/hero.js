@@ -248,15 +248,22 @@ root.querySelector(".hero-stage-host").addEventListener("click", e => {
   if (!e.target.closest(".coin")) return;
   state.flipped = !state.flipped; paint(); if (motionOK) start();
 });
-root.querySelector(".hero-pause")?.addEventListener("click", e => {
-  state.userPaused = !state.userPaused;
-  e.currentTarget.setAttribute("aria-pressed", String(state.userPaused));
-  e.currentTarget.textContent = state.userPaused ? "كمّل ▶" : "وقّف ❚❚";
+/* سحب يمين/شمال: في العربي السحب لليسار يجيب اللي بعده، ولليمين يرجّع اللي قبله */
+const host = root.querySelector(".hero-stage-host");
+let sw = null, swiped = false;
+const go = delta => {
+  state.i = (state.i + delta + items.length) % items.length; state.flipped = false; paint();
+  if (motionOK) start();
+};
+host.addEventListener("pointerdown", e => { if (e.button > 0) return; sw = {x: e.clientX, y: e.clientY}; swiped = false; });
+host.addEventListener("pointermove", e => {
+  if (!sw) return;
+  const dx = e.clientX - sw.x, dy = e.clientY - sw.y;
+  if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.3) { swiped = true; sw = null; go(dx < 0 ? 1 : -1); }
 });
-root.addEventListener("pointerenter", e => { if (e.pointerType === "mouse") state.paused = true; });
-root.addEventListener("pointerleave", () => { state.paused = false; });
-root.addEventListener("focusin", () => { state.paused = true; });
-root.addEventListener("focusout", () => { state.paused = false; });
+const endSw = () => { sw = null; };
+host.addEventListener("pointerup", endSw); host.addEventListener("pointercancel", endSw);
+host.addEventListener("click", e => { if (swiped) { swiped = false; e.stopImmediatePropagation(); e.preventDefault(); } }, true);
 document.addEventListener("visibilitychange", () => document.hidden ? stop() : motionOK && start());
 
 paint();

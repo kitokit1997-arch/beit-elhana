@@ -66,15 +66,15 @@
 /* نافذة الوصفة: شيت بيتسحب لفوق ولتحت */
 .rx-dialog{border:0;padding:0;background:transparent;width:min(560px,100vw);max-width:100vw;max-height:100dvh;height:fit-content;margin:auto auto 0;overflow:visible}
 @media(min-width:768px){.rx-dialog{margin:auto}}
-.rx-dialog::backdrop{background:#07292A80;animation:rx-fade 300ms ease both}
+.rx-dialog::backdrop{background:#07292A80;animation:rx-fade 300ms ease both;opacity:calc(1 - var(--rx-drag,0) * .8)}
 .rx-dialog.is-closing::backdrop{opacity:0;transition:opacity 260ms}
-.rx-sheet{position:relative;display:flex;flex-direction:column;height:86dvh;background:var(--c-cream,#FBFDFD);border-radius:28px 28px 0 0;overflow:hidden;animation:rx-up 460ms cubic-bezier(.2,1.1,.3,1) both;transition:height 420ms cubic-bezier(.2,1.15,.35,1),border-radius 300ms,transform 380ms cubic-bezier(.2,1.15,.35,1);will-change:transform}
+.rx-sheet{position:relative;display:flex;flex-direction:column;height:86dvh;background:var(--c-cream,#FBFDFD);border-radius:28px 28px 0 0;overflow:hidden;animation:rx-up 420ms cubic-bezier(.2,1.1,.3,1) backwards;transition:height 420ms cubic-bezier(.2,1.15,.35,1),border-radius 300ms,transform 380ms cubic-bezier(.2,1.15,.35,1);will-change:transform}
 .rx-dialog.is-expanded .rx-sheet{height:100dvh;border-radius:0}
 @media(min-width:768px){.rx-sheet{height:min(86dvh,820px);border-radius:28px}.rx-dialog.is-expanded .rx-sheet{height:min(100dvh,980px);border-radius:28px}}
 .rx-grab{position:absolute;top:0;inset-inline:0;height:34px;z-index:2;display:grid;place-items:center;touch-action:none;cursor:grab}
 .rx-handle{width:44px;height:5px;border-radius:99px;background:#ffffffd9;box-shadow:0 1px 4px #07292A55}
 .rx-scroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}
-.rx-hero-wrap{touch-action:pan-x;cursor:grab;overflow:hidden;height:30dvh;transition:height 420ms cubic-bezier(.2,1.15,.35,1)}
+.rx-hero-wrap{position:relative;touch-action:pan-y;cursor:grab;overflow:hidden;height:30dvh;transition:height 420ms cubic-bezier(.2,1.15,.35,1)}
 .rx-dialog.is-expanded .rx-hero-wrap{height:min(75vw,56dvh)}
 @media(min-width:560px){.rx-dialog.is-expanded .rx-hero-wrap{height:min(420px,56dvh)}}
 .rx-hero{width:100%;height:100%;object-fit:cover;display:block;user-select:none;-webkit-user-drag:none;pointer-events:none}
@@ -87,26 +87,35 @@
 .rx-ings{margin:0;padding-inline-start:20px;display:grid;gap:6px;line-height:1.6}
 .rx-prod{display:inline-flex;align-items:center;min-height:32px;padding:2px 10px;margin-inline-start:4px;border-radius:999px;border:0;background:var(--c-olive-wash);color:var(--c-olive);font:inherit;font-size:.78rem;font-weight:700;cursor:pointer}
 .rx-method{line-height:1.8;margin:0}
-/* منتجات الوصفة: الكارت يفتح المنتج، و+ يضيف للسلة */
-.rx-prods{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;margin-inline:-18px;padding:4px 18px 8px;scroll-padding-inline:18px;scrollbar-width:none;overscroll-behavior-x:contain}
-.rx-prods::-webkit-scrollbar{display:none}
-.rx-pcard{position:relative;flex:0 0 132px;scroll-snap-align:start}
-.rx-pcard-open{display:grid;gap:4px;width:100%;height:100%;padding:10px 10px 12px;border:1px solid var(--c-line);border-radius:22px;background:#fff;font:inherit;color:inherit;text-align:start;cursor:pointer;transition:transform 160ms,box-shadow 200ms}
-.rx-pcard-open:hover{box-shadow:0 10px 22px -16px #07292A99}
-.rx-pcard-open:active{transform:scale(.97)}
-.rx-pcard-ph{width:100%;aspect-ratio:1;object-fit:contain;background:var(--c-sand);border-radius:16px;padding:8px;box-sizing:border-box}
-.rx-pcard-open b{font-size:.8rem;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.rx-pcard-open small{font-size:.74rem;color:var(--c-muted);display:flex;flex-wrap:wrap;gap:2px 6px}
-.rx-pcard-open small bdi{color:var(--c-olive);font-weight:700;white-space:nowrap}
-.rx-plus{position:absolute;top:6px;inset-inline-end:6px;width:40px;height:40px;border-radius:50%;border:2px solid #fff;background:var(--c-honey,#C9822F);color:#fff;display:grid;place-items:center;cursor:pointer;box-shadow:0 6px 14px -6px #7a4a1499;transition:transform 160ms}
-.rx-plus::before{content:"";position:absolute;inset:-4px}
-.rx-plus svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.8;stroke-linecap:round}
-.rx-plus:active{transform:scale(.9)}
-.rx-plus:focus-visible,.rx-pcard-open:focus-visible,.rx-x:focus-visible{outline:3px solid var(--c-olive);outline-offset:2px}
-.rx-plus.is-added{animation:rx-pop 420ms cubic-bezier(.2,1.4,.4,1)}
-.rx-buy{margin-top:18px;padding:12px;border-radius:22px;background:var(--c-sand)}
-.rx-buy .cta-honey{width:100%;flex-wrap:wrap;column-gap:6px;line-height:1.5}
+/* حفظ ومشاركة: أيقونتين بس فوق الصورة */
+.rx-hero-acts{position:absolute;top:12px;inset-inline-end:12px;z-index:3;display:flex;gap:8px}
+.rx-ico{width:44px;height:44px;border-radius:50%;border:0;padding:0;display:grid;place-items:center;background:#ffffffe6;color:var(--c-olive-deep);cursor:pointer;box-shadow:0 4px 12px -4px #07292A66;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);transition:background 200ms,color 200ms,transform 160ms}
+.rx-ico svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.rx-ico:active{transform:scale(.9)}
+.rx-ico.rx-save[aria-pressed=true]{background:var(--c-olive);color:#fff}
+.rx-ico.rx-save[aria-pressed=true] svg{fill:currentColor}
+.rx-ico.is-added{animation:rx-pop 360ms cubic-bezier(.2,1.4,.4,1)}
+.rx-ico:focus-visible{outline:3px solid var(--c-honey,#C9822F);outline-offset:2px}
+.rx-meta b{color:var(--c-olive);font-weight:800}
+/* الشريط الثابت تحت: منتجات الوصفة + زرار ضيف الكل */
+.rx-bar{flex:none;display:grid;gap:8px;padding:10px 16px calc(12px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid var(--c-line);box-shadow:0 -12px 24px -18px #07292A88}
+.rx-bar-h{margin:0;font-size:.8rem;color:var(--c-muted)}
+.rx-bar-h b{color:var(--c-olive-deep);font-size:.92rem;font-weight:800}
+.rx-bchips{display:flex;gap:8px;overflow-x:auto;margin-inline:-16px;padding:2px 16px 4px;scroll-padding-inline:16px;scroll-snap-type:x proximity;scrollbar-width:none;overscroll-behavior-x:contain}
+.rx-bchips::-webkit-scrollbar{display:none}
+.rx-bchip{flex:none;display:flex;align-items:center;gap:2px;padding:3px;border-radius:999px;background:var(--c-cream,#FBFDFD);border:1px solid var(--c-line);scroll-snap-align:start}
+.rx-bchip-open{display:flex;align-items:center;gap:6px;min-height:44px;padding:0;padding-inline-end:6px;border:0;border-radius:999px;background:none;font:inherit;color:inherit;cursor:pointer;transition:transform 160ms}
+.rx-bchip-open:active{transform:scale(.95)}
+.rx-bchip-ph{width:44px;height:44px;border-radius:50%;object-fit:contain;background:var(--c-sand);padding:4px;box-sizing:border-box;flex:none;overflow:hidden}
+.rx-bchip-ph.photo-pending span{display:none}
+.rx-bchip-open bdi{font-weight:800;font-size:.86rem;color:var(--c-honey-text,#7E4A12);white-space:nowrap}
+.rx-bplus{flex:none;width:44px;height:44px;border-radius:50%;border:0;padding:0;background:var(--c-honey,#C9822F);color:var(--c-olive-deep);display:grid;place-items:center;cursor:pointer;transition:transform 160ms}
+.rx-bplus svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.8;stroke-linecap:round}
+.rx-bplus:active{transform:scale(.9)}
+.rx-bplus.is-added{animation:rx-pop 420ms cubic-bezier(.2,1.4,.4,1)}
+.rx-bplus:focus-visible,.rx-bchip-open:focus-visible,.rx-x:focus-visible{outline:3px solid var(--c-olive);outline-offset:2px}
+.rx-addall{width:100%;flex-wrap:wrap;column-gap:6px;line-height:1.5}
 @keyframes rx-up{from{transform:translateY(60%);opacity:.4}to{transform:none;opacity:1}}
 @keyframes rx-fade{from{opacity:0}}
 @keyframes rx-pop{0%{transform:scale(1)}40%{transform:scale(1.25)}100%{transform:scale(1)}}
-@media (prefers-reduced-motion:reduce){.rx-sheet,.rx-card,.rx-card img,.rx-hero-wrap,.rx-plus,.rx-dialog::backdrop{animation:none!important;transition:none!important}}
+@media (prefers-reduced-motion:reduce){.rx-sheet,.rx-card,.rx-card img,.rx-hero-wrap,.rx-bplus,.rx-ico,.rx-bchip-open,.rx-dialog::backdrop{animation:none!important;transition:none!important}}

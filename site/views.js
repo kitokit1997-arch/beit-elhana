@@ -35,6 +35,6 @@ if (box && map && chips.length) {
 /* ---------- العروض: صور الهدايا الثلاثة ---------- */
 /* كارت الهدايا موجود في العروض وفي الرئيسية */
 if (window.giftTiers && typeof photo === "function") for (const host of document.querySelectorAll("[data-go-gifts]")) {
-  host.innerHTML = window.giftTiers.gifts.map((gift, i) => `<figure class="go-gift" style="--k:${i}">${photo(imageOf(gift.sku), "go-img")}<figcaption><b>${gift.title}</b><small>من ${money(gift.min)}</small></figcaption></figure>`).join("");
+  host.innerHTML = window.giftTiers.gifts.map((gift, i) => `<figure class="go-gift" style="--k:${i}">${window.giftTiers.art(gift.id === "t1000" ? "ship" : gift.options[0], "go-img")}<figcaption><b>${gift.short}</b><small>من ${money(gift.min)}</small></figcaption></figure>`).join("");
 }
 })();

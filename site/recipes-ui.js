@@ -53,7 +53,6 @@ const page = document.getElementById("recipes");
 if (page) {
   const chips = page.querySelector(".rx-cats"), grid = page.querySelector(".rx-grid");
   const lead = page.querySelector(".rx-lead");
-  if (lead) lead.textContent = latin(lead.textContent);
   let cat = "all";
   chips.innerHTML = recipeCategories.map(([id, label]) => `<button type="button" data-rx-cat="${id}" aria-pressed="${id === cat}">${esc(id === "all" ? "عرض الكل" : label)}</button>`).join("")
     + `<button type="button" class="rx-saved-chip" data-rx-cat="saved" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h12v17l-6-4.2-6 4.2z"/></svg>الوصفات المحفوظة <span class="rx-saved-n"></span></button>`;
@@ -145,24 +144,15 @@ function openRecipe(id, {push = true} = {}) {
     <div class="rx-grab" aria-hidden="true"><span class="rx-handle"></span></div>
     <button type="button" class="rx-x" aria-label="إغلاق الوصفة" data-rx-close>✕</button>
     <div class="rx-scroll">
-    <div class="rx-hero-wrap"><img class="rx-hero" src="${r.photo}" alt="" width="640" height="480"></div>
+    <div class="rx-hero-wrap"><img class="rx-hero" src="${r.photo}" alt="" width="640" height="480">
+      <div class="rx-hero-acts">
+        <button type="button" class="rx-ico rx-save" data-rx-save="${r.id}" aria-label="احفظ الوصفة" aria-pressed="${saved.has(r.id)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h12v17l-6-4.2-6 4.2z"/></svg></button>
+        <button type="button" class="rx-ico rx-share" data-rx-share="${r.id}" aria-label="شارك الوصفة"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5.5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="18.5" r="2.5"/><path d="M8.2 10.8l7.6-4.1M8.2 13.2l7.6 4.1"/></svg></button>
+      </div></div>
     <div class="rx-in">
       <p class="rx-kicker">${esc(catLabel.get(r.cat) || "")}</p>
       <h2 id="rx-title">${esc(r.title)}</h2>
-      <p class="rx-meta">⏱ ${esc(cleanTime(r.time))} · ${prodCount(items.length)} من بيت الهنا</p>
-      <div class="rx-actions">
-        <button type="button" class="rx-act rx-save" data-rx-save="${r.id}" aria-pressed="${saved.has(r.id)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h12v17l-6-4.2-6 4.2z"/></svg><span>${saved.has(r.id) ? "محفوظة" : "حفظ"}</span></button>
-        <button type="button" class="rx-act rx-share" data-rx-share="${r.id}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5.5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="18.5" r="2.5"/><path d="M8.2 10.8l7.6-4.1M8.2 13.2l7.6 4.1"/></svg><span>مشاركة</span></button>
-      </div>
-      ${items.length ? `<h3>منتجات الوصفة من عندنا</h3>
-      <div class="rx-prods">${items.map(it => `<div class="rx-pcard">
-          <button type="button" class="rx-pcard-open" data-rx-open="${it.key}" aria-label="افتح ${esc(it.product.name)}">
-            ${photo(imageOf(it.key) ?? it.product.image, "rx-pcard-ph")}
-            <b>${esc(it.product.name)}</b>
-            <small><span>${esc(latin(it.option[0]))}</span> <bdi>${price(it.option[1])}</bdi></small>
-          </button>
-          <button type="button" class="rx-plus" data-rx-plus="${it.key}" aria-label="ضيف ${esc(it.product.name)} للسلة"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
-        </div>`).join("")}</div>` : ""}
+      <p class="rx-meta">⏱ ${esc(cleanTime(r.time))} · <b>${prodCount(items.length)}</b> من بيت الهنا</p>
       <h3>المكونات</h3>
       <ul class="rx-ings">${r.ings.map(i => {
         const it = i.sku ? resolve(i.sku) : null;
@@ -170,8 +160,19 @@ function openRecipe(id, {push = true} = {}) {
       }).join("")}</ul>
       <h3>الطريقة</h3>
       <p class="rx-method">${esc(latin(r.method))}</p>
-      ${items.length ? `<div class="rx-buy"><button type="button" class="cta-honey" data-rx-add="${items.map(it => it.key).join(",")}">ضيف كل المكونات للسلة <bdi>${price(items.reduce((s, it) => s + it.option[1], 0))}</bdi></button></div>` : ""}
-    </div></div></div>`;
+    </div></div>
+    ${items.length ? `<div class="rx-bar">
+      <p class="rx-bar-h" id="rx-bar-h"><b>منتجات الوصفة</b> من عندنا</p>
+      <div class="rx-bchips" role="list" aria-labelledby="rx-bar-h">${items.map(it => `<div class="rx-bchip" role="listitem">
+          <button type="button" class="rx-bchip-open" data-rx-open="${it.key}" aria-label="افتح ${esc(it.product.name)}، ${esc(latin(it.option[0]))}، ${price(it.option[1])}">
+            ${photo(imageOf(it.key) ?? it.product.image, "rx-bchip-ph")}
+            <bdi>${price(it.option[1])}</bdi>
+          </button>
+          <button type="button" class="rx-bplus" data-rx-plus="${it.key}" aria-label="ضيف واحدة كمان من ${esc(it.product.name)} للسلة"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+        </div>`).join("")}</div>
+      <button type="button" class="cta-honey rx-addall" data-rx-add="${items.map(it => it.key).join(",")}">ضيف كل المكونات للسلة <bdi>${price(items.reduce((s, it) => s + it.option[1], 0))}</bdi></button>
+    </div>` : ""}
+    </div>`;
   setState("partial");
   if (!dlg.open) {
     dlg.showModal();
@@ -218,39 +219,104 @@ window.addEventListener("popstate", e => {
   }
 });
 
-/* السحب: لفوق = الوصفة تكبر بالطول كله والصورة تبان كاملة، لتحت = تصغر، وسحبة كمان = تقفل */
+/* السحب: لفوق (من المقبض أو الصورة) = الوصفة تكبر بالطول كله،
+   لتحت = الشيت بينزل مع الصباع ويقفل لو عدّى حد معيّن أو السحبة كانت سريعة، وإلا يرجع مكانه.
+   السحب لتحت من جوه المحتوى بيشتغل بس لما يكون المحتوى في أوله، فالسكرول العادي مايتأثرش. */
 function setState(s) { dlg.classList.toggle("is-expanded", s === "expanded"); }
 (() => {
-  let startY = 0, dy = 0, dragging = false, pid = null, sheet = null;
-  dlg.addEventListener("pointerdown", e => {
-    const zone = e.target.closest(".rx-grab, .rx-hero-wrap");
-    if (!zone || e.button > 0 || e.target.closest("button")) return;
-    /* الصورة جوه الجزء اللي بيسكرول: نسحب بيها بس لو احنا في أول المحتوى */
-    if (zone.classList.contains("rx-hero-wrap") && dlg.querySelector(".rx-scroll").scrollTop > 4) return;
-    sheet = dlg.querySelector(".rx-sheet");
-    dragging = true; startY = e.clientY; dy = 0; pid = e.pointerId;
-    try { zone.setPointerCapture(pid); } catch {}
-    sheet.style.transition = "none";
-  });
-  dlg.addEventListener("pointermove", e => {
-    if (!dragging || e.pointerId !== pid) return;
-    dy = e.clientY - startY;
-    /* لتحت: الشيت بينزل مع الصباع. لفوق: مقاومة خفيفة */
+  let sheet = null, scroller = null, startY = 0, startX = 0, dy = 0, zone = false, active = false, cand = false;
+  let samples = [], pid = null;
+  const atTop = () => !scroller || scroller.scrollTop <= 1;
+  const begin = (y, x, fromZone) => {
+    sheet = dlg.querySelector(".rx-sheet"); scroller = dlg.querySelector(".rx-scroll");
+    if (!sheet || dlg.classList.contains("is-closing")) return false;
+    startY = y; startX = x; dy = 0; zone = fromZone; active = false; cand = true;
+    samples = [[y, performance.now()]];
+    return true;
+  };
+  const move = y => {
+    dy = y - startY;
+    const t = performance.now();
+    samples.push([y, t]);
+    while (samples.length > 2 && t - samples[0][1] > 100) samples.shift();
+    if (!active) { active = true; sheet.style.transition = "none"; }
+    /* لتحت: مع الصباع. لفوق: مقاومة خفيفة */
     sheet.style.transform = `translateY(${dy > 0 ? dy : dy * .25}px)`;
-    e.preventDefault();
-  });
-  const end = e => {
-    if (!dragging || (e && e.pointerId !== pid)) return;
-    dragging = false;
-    sheet.style.transition = "";
-    sheet.style.transform = "";
+    const h = sheet.offsetHeight || 1;
+    dlg.style.setProperty("--rx-drag", Math.max(0, Math.min(1, dy / h)).toFixed(3));
+  };
+  const finish = () => {
+    const was = active;
+    cand = false; active = false;
+    if (!was || !sheet) return;
+    const [y0, t0] = samples[0], [y1, t1] = samples[samples.length - 1];
+    const v = t1 > t0 ? (y1 - y0) / (t1 - t0) : 0; /* px لكل ms، موجب = لتحت */
+    const h = sheet.offsetHeight || 600;
     const expanded = dlg.classList.contains("is-expanded");
-    if (dy < -40) setState("expanded");
-    else if (dy > 70) { if (expanded) setState("partial"); else { sheet.style.transform = `translateY(${dy}px)`; requestAnimationFrame(closeSheet); } }
+    dlg.style.removeProperty("--rx-drag");
+    if (dy > Math.min(150, h * .25) || (v > .55 && dy > 24)) {
+      /* نقفل من نفس المكان اللي الصباع ساب فيه الشيت */
+      sheet.style.transition = "";
+      requestAnimationFrame(closeSheet);
+    } else {
+      sheet.style.transition = "";
+      sheet.style.transform = "";
+      if (dy < -40 && zone) setState("expanded");
+      else if (dy > 60 && expanded) setState("partial");
+    }
     dy = 0;
   };
-  dlg.addEventListener("pointerup", end);
-  dlg.addEventListener("pointercancel", end);
+
+  /* اللمس: touch events عشان نقدر نوقف السكرول بالظبط لما السحبة تبقى لتحت وإحنا في أول المحتوى */
+  dlg.addEventListener("touchstart", e => {
+    if (e.touches.length !== 1) { cand = false; return; }
+    const tg = e.target;
+    if (!tg.closest?.(".rx-sheet") || tg.closest(".rx-bar")) return;
+    const fromZone = !!tg.closest(".rx-grab, .rx-hero-wrap");
+    const inScroll = !!tg.closest(".rx-scroll");
+    if (!fromZone && !inScroll) return;
+    const t = e.touches[0];
+    begin(t.clientY, t.clientX, fromZone);
+  }, {passive: true});
+  dlg.addEventListener("touchmove", e => {
+    if (!cand) return;
+    const t = e.touches[0];
+    if (!active) {
+      const ddy = t.clientY - startY, ddx = t.clientX - startX;
+      if (Math.abs(ddx) > Math.abs(ddy)) { if (Math.abs(ddx) > 6) cand = false; return; }
+      if (ddy > 0) {
+        /* لتحت: بس لو المحتوى في أوله (أو من المقبض والصورة وهما ظاهرين أصلًا في الأول) */
+        if (!atTop()) { cand = false; return; }
+      } else if (ddy < 0) {
+        /* لفوق من المقبض/الصورة = تكبير، من المحتوى = سكرول عادي */
+        if (!zone || dlg.classList.contains("is-expanded")) { cand = false; return; }
+      } else return;
+    }
+    if (e.cancelable) e.preventDefault();
+    move(t.clientY);
+  }, {passive: false});
+  dlg.addEventListener("touchend", finish);
+  dlg.addEventListener("touchcancel", finish);
+
+  /* الماوس والقلم: من المقبض أو الصورة */
+  dlg.addEventListener("pointerdown", e => {
+    if (e.pointerType === "touch" || e.button > 0) return;
+    const z = e.target.closest(".rx-grab, .rx-hero-wrap");
+    if (!z || e.target.closest("button")) return;
+    if (z.classList.contains("rx-hero-wrap") && !atTop()) return;
+    if (!begin(e.clientY, e.clientX, true)) return;
+    pid = e.pointerId;
+    try { z.setPointerCapture(pid); } catch {}
+  });
+  dlg.addEventListener("pointermove", e => {
+    if (!cand || e.pointerId !== pid || e.pointerType === "touch") return;
+    if (!active && Math.abs(e.clientY - startY) < 4) return;
+    move(e.clientY);
+    e.preventDefault();
+  });
+  const pend = e => { if (e.pointerId === pid && e.pointerType !== "touch") { pid = null; finish(); } };
+  dlg.addEventListener("pointerup", pend);
+  dlg.addEventListener("pointercancel", pend);
 })();
 
 dlg.addEventListener("click", e => {
@@ -261,7 +327,7 @@ dlg.addEventListener("click", e => {
     on ? saved.add(id) : saved.delete(id);
     persistSaved();
     sv.setAttribute("aria-pressed", String(on));
-    sv.querySelector("span").textContent = on ? "محفوظة" : "حفظ";
+    sv.classList.remove("is-added"); void sv.offsetWidth; sv.classList.add("is-added");
     toast(on ? "اتحفظت الوصفة. تلاقيها في «الوصفات المحفوظة»" : "اتشالت من المحفوظة");
     rerenderPage();
     return;

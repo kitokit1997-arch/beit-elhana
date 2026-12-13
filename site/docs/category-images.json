@@ -1,0 +1,8 @@
+[
+  {"category": "فطار (breakfast)", "file": "assets/cats/breakfast.webp", "source": "local site photo: square crop of assets/recipes/01.webp (oat pancakes with honey), resized to 240px webp", "licence": "site's own recipe photo (owner-supplied asset)"},
+  {"category": "سناكس (snacks)", "file": "assets/cats/snacks.webp", "source": "local site photo: square crop of assets/recipes/21.webp (oat and date energy balls), resized to 240px webp", "licence": "site's own recipe photo (owner-supplied asset)"},
+  {"category": "طبخ (cooking)", "file": "assets/cats/cooking.webp", "source": "local site photo: square crop of assets/recipes/05.webp (grilled chicken), resized to 240px webp", "licence": "site's own recipe photo (owner-supplied asset)"},
+  {"category": "حلويات (sweets)", "file": "assets/cats/sweets.webp", "source": "local site photo: square crop of assets/recipes/26.webp (oat-flour chocolate cake), resized to 240px webp", "licence": "site's own recipe photo (owner-supplied asset)"},
+  {"category": "مشروبات (drinks)", "file": "assets/cats/drinks.webp", "source": "local site photo: square crop of assets/recipes/29.webp (hot chocolate with natural cocoa), resized to 240px webp", "licence": "site's own recipe photo (owner-supplied asset)"},
+  {"category": "توابل (spices)", "file": "assets/cats/spices.webp", "source": "local site photo: square crop of assets/recipes/20.webp (zaatar and spices with olive oil), resized to 240px webp", "licence": "site's own recipe photo (owner-supplied asset)"}
+]
