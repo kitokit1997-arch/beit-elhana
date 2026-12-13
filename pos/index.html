@@ -91,6 +91,24 @@ td.cell:hover{background:var(--wash)}
 .tag.in{background:#DDF1E7;color:var(--ok)} .tag.out{background:#F7DAD6;color:var(--bad)}
 @media (max-width:899px){main{padding-bottom:190px}.cartbar{bottom:74px}.tabs button{flex:1 1 0;min-width:52px;padding-inline:2px}.tabs button span,.tabs button{font-size:11.5px}}
 @media (min-width:900px){.tabs{position:sticky;top:52px;bottom:auto;border-top:0;border-bottom:1px solid var(--line);justify-content:center}.cartbar{bottom:16px}}
+.wopen{display:flex;flex-direction:column;gap:2px;width:100%;text-align:start;border:1.5px solid var(--line);border-radius:12px;background:#fff;padding:12px 14px;font-weight:700}
+.wopen .whint{font-weight:400;font-size:13px;color:var(--muted)}
+.wpanel{margin-top:10px;border:1px solid var(--line);border-radius:14px;background:var(--wash);padding:12px}
+.whead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+.wdone{border:0;border-radius:10px;background:var(--green);color:#fff;font-weight:700;padding:10px 18px}
+.wcount{margin:8px 0}
+.wpick{display:grid;grid-template-columns:44px 1fr auto;grid-template-areas:"code main price" "code main add";gap:2px 10px;align-items:center;width:100%;min-height:56px;padding:10px 12px;margin-bottom:6px;border:1.5px solid var(--line);border-radius:12px;background:#fff;text-align:start}
+.wpick.on{border-color:var(--cta);box-shadow:0 0 0 2px rgba(201,130,47,.2)}
+.wcode{grid-area:code;color:var(--muted);font-size:13px;direction:ltr;text-align:center}
+.wmain{grid-area:main;display:flex;flex-direction:column;gap:2px;min-width:0}
+.wname{font-weight:700;font-size:15px;line-height:1.35}
+.wsize{font-size:13px;color:var(--muted)}
+.wprice{grid-area:price;font-weight:800;color:var(--green);white-space:nowrap}
+.wprice.unset{font-weight:400;color:var(--muted)}
+.wadd{grid-area:add;justify-self:end;font-size:13px;color:var(--muted)}
+.wpick.on .wadd{color:var(--cta-d);font-weight:800}
+.wmore{width:100%;margin-top:6px;border:1.5px solid var(--line);border-radius:12px;background:#fff;padding:12px}
+@media (min-width:760px){.wpick{grid-template-columns:56px 1fr auto auto;grid-template-areas:"code main price add"}}
 </style>
 </head>
 <body>
@@ -392,9 +410,9 @@ function openImport(){
 /* ---------- expenses ---------- */
 const EXP_KIND={expense:"مصروف",personal:"استخدام شخصي",withdrawal:"مسحوبات"};
 const expState={kind:"expense",amount:"",details:"",date:"",loc:"",req:null};
-const wdState={kind:"personal",person:"",note:"",lines:new Map()};
+const wdState={kind:"personal",person:"",note:"",lines:new Map(),open:false,q:"",limit:20};
 function wdLinesHtml(){if(!wdState.lines.size)return `<div class="muted">مفيش أصناف لسه</div>`;
-  return [...wdState.lines].map(([id,q])=>{const p=S.byId.get(id);return `<div class="line"><div class="nm">${esc(p.name)} <span class="muted">${esc(p.size_label||"")}</span></div><div class="step"><button data-wm="${id}">−</button><b>${num(q)}</b><button data-wp2="${id}">+</button></div></div>`}).join("")}
+  return [...wdState.lines].map(([id,q])=>{const p=S.byId.get(id);return `<div class="line"><div class="nm">${esc(p.name)} <span class="muted">${esc(p.code)} · ${esc(p.size_label||"")}</span></div><div class="step"><button data-wm="${id}">−</button><b>${num(q)}</b><button data-wp2="${id}">+</button></div></div>`}).join("")}
 function wdTotal(){let t=0;for(const [id,q] of wdState.lines)t+=(S.byId.get(id).price||0)*q;return t}
 function wireWdLines(){
   document.querySelectorAll("#wlines [data-wm]").forEach(b=>b.onclick=()=>{const id=b.dataset.wm,q=(wdState.lines.get(id)||0)-1;q<=0?wdState.lines.delete(id):wdState.lines.set(id,q);$("#wlines").innerHTML=wdLinesHtml();if($("#wtot"))wireWdLines()});
@@ -416,8 +434,16 @@ async function vExp(){
       ${wdState.kind==="salary"?`<label class="sp">الموظف<select id="wp">${(S.staff.filter(s=>s.active&&s.location_id===expState.loc).map(s=>`<option ${wdState.person===s.name?"selected":""}>${esc(s.name)}</option>`).join(""))||`<option value="">مفيش موظفين في المكان ده</option>`}</select></label>`:`<label class="sp">الاسم<input type="text" id="wp" value="${esc(wdState.person)}" placeholder="اسم اللي خد المنتجات"></label>`}
       <label class="sp">التاريخ<input type="date" id="wdt" value="${esc(expState.date)}"></label>
     </div>
-    <div style="margin-top:10px"><input type="search" id="wq" placeholder="اكتب الكود أو الاسم تضيف صنف"></div>
-    <div id="wsug"></div>
+    <div style="margin-top:10px">
+      <button type="button" class="wopen" id="wopen" aria-expanded="${wdState.open?"true":"false"}" aria-controls="wpanel"><span>اختار صنف</span><span class="whint">تفتح القائمة، وبدون كتابة</span></button>
+      <div class="wpanel" id="wpanel" ${wdState.open?"":"hidden"}>
+        <div class="whead"><b>القائمة</b><button type="button" class="wdone" id="wdone">تم</button></div>
+        <input type="search" id="wq" placeholder="ابحث بالاسم أو الكود (اختياري)">
+        <div class="muted wcount" id="wcount"></div>
+        <div id="wlist"></div>
+        <button type="button" class="wmore" id="wmore" hidden></button>
+      </div>
+    </div>
     <div id="wlines" style="margin-top:10px">${wdLinesHtml()}</div>
         <input type="text" id="wn" placeholder="ملاحظة (اختياري)" value="${esc(wdState.note)}" style="margin:10px 0">
     <button class="btn cta" id="wgo" style="width:100%">تسجيل السحب</button>
@@ -434,13 +460,22 @@ async function vExp(){
   if($("#wp")){$("#wp").oninput=e=>wdState.person=e.target.value;$("#wp").onchange=e=>wdState.person=e.target.value;}
   if($("#wdt"))$("#wdt").onchange=e=>expState.date=e.target.value;
   if($("#wn"))$("#wn").oninput=e=>wdState.note=e.target.value;
-  if($("#wq"))$("#wq").oninput=e=>{
-    const q=norm(e.target.value);const box=$("#wsug");
-    if(!q){box.innerHTML="";return}
-    const hits=S.prods.filter(p=>!wdState.lines.has(p.id)&&(norm(p.name).includes(q)||p.code.includes(q))).slice(0,6);
-    box.innerHTML=hits.map(p=>`<div class="line" data-add="${p.id}"><div class="nm">${esc(p.name)} <span class="muted">${esc(p.size_label||"")}</span></div><div class="muted">${esc(p.code)}</div></div>`).join("")||`<div class="muted" style="padding:6px">مفيش نتايج</div>`;
-    box.querySelectorAll("[data-add]").forEach(r=>r.onclick=()=>{wdState.lines.set(r.dataset.add,1);$("#wq").value="";box.innerHTML="";$("#wlines").innerHTML=wdLinesHtml();wireWdLines()});
+  const wdRender=()=>{
+    if(!$("#wlist"))return;
+    const q=norm(wdState.q||"");
+    const all=S.prods.filter(p=>!q||norm(p.name).includes(q)||String(p.code).includes(q));
+    const lim=wdState.limit||20,shown=all.slice(0,lim);
+    if($("#wcount"))$("#wcount").textContent=q?("نتائج البحث: "+num(all.length)+" من "+num(S.prods.length)):("كل الأصناف: "+num(S.prods.length));
+    $("#wlist").innerHTML=shown.map(p=>{const n=wdState.lines.get(p.id)||0;return `<button type="button" class="wpick${n?" on":""}" data-add="${p.id}" aria-label="أضف ${esc(p.name)} ${esc(p.size_label||"")}"><span class="wcode">${esc(p.code)}</span><span class="wmain"><span class="wname">${esc(p.name)}</span><span class="wsize">${esc(p.size_label||"")}</span></span><span class="wprice${p.price==null?" unset":""}">${p.price==null?"بدون سعر":money2(p.price)}</span><span class="wadd">${n?num(n):"أضف"}</span></button>`}).join("")||`<div class="muted" style="padding:8px">مفيش صنف بالاسم أو الكود ده</div>`;
+    const more=$("#wmore");if(more){more.hidden=all.length<=lim;more.textContent="عرض باقي النتائج ("+num(Math.max(all.length-lim,0))+")"}
+    $("#wlist").querySelectorAll("[data-add]").forEach(b=>b.onclick=()=>{const id=b.dataset.add;wdState.lines.set(id,(wdState.lines.get(id)||0)+1);$("#wlines").innerHTML=wdLinesHtml();wireWdLines();wdRender()});
   };
+  const wdOpen=o=>{wdState.open=!!o;if($("#wpanel"))$("#wpanel").hidden=!o;if($("#wopen"))$("#wopen").setAttribute("aria-expanded",o?"true":"false");if(o){wdRender();setTimeout(()=>{if($("#wq"))$("#wq").focus()},30)}};
+  if($("#wopen"))$("#wopen").onclick=()=>wdOpen(!wdState.open);
+  if($("#wdone"))$("#wdone").onclick=()=>wdOpen(false);
+  if($("#wq")){$("#wq").value=wdState.q||"";$("#wq").oninput=e=>{wdState.q=e.target.value;wdState.limit=20;wdRender()}}
+  if($("#wmore"))$("#wmore").onclick=()=>{wdState.limit=(wdState.limit||20)+40;wdRender()};
+  wdRender();
   wireWdLines();
   if($("#wgo"))$("#wgo").onclick=async e=>{
     if(!wdState.lines.size){toast("ضيف صنف واحد على الأقل",true);return}
