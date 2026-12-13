@@ -287,10 +287,26 @@ function productRecipes(product) {
     ? recipes.filter(r => !direct.includes(r) && (r.ings ?? []).some(i => i.sku == null && rxNorm(i.t).includes(core))) : [];
   return [...direct, ...byText];
 }
+/* لو مفيش وصفة بتستخدم المنتج مباشرة: وصفات فيها منتجات من نفس القسم، أو فيها كلمة من اسمه، وإلا اختيارات ثابتة للمنتج ده */
+function relatedRecipes(product) {
+  if (typeof recipes === "undefined" || !Array.isArray(recipes) || isOffer(product)) return [];
+  const catOf = key => (variants.get(key)?.product ?? catalog.get(key))?.category;
+  const sameCat = recipes.filter(r => (r.products ?? []).some(key => catOf(key) === product.category));
+  const words = rxNorm(product.name).replace(/\(.*?\)/g, "").split(/\s+/).filter(w => w.length >= 2 && !/\d/.test(w) && !rxDrop.has(w));
+  const byWord = recipes.filter(r => !sameCat.includes(r) && (r.ings ?? []).some(i => words.some(w => rxNorm(i.t ?? "").split(/\s+/).includes(w))));
+  let list = [...byWord, ...sameCat];
+  if (list.length < 4) {
+    let seed = [...product.id].reduce((a, c) => a + c.charCodeAt(0), 0);
+    const rest = recipes.filter(r => !list.includes(r));
+    while (list.length < 6 && rest.length) list.push(rest.splice(seed++ % rest.length, 1)[0]);
+  }
+  return list;
+}
 function recipesRow(product) {
-  const list = productRecipes(product);
+  const direct = productRecipes(product);
+  const list = direct.length ? direct : relatedRecipes(product);
   if (!list.length) return "";
-  return `<section class="pp-rx2" aria-labelledby="pp-rx2-title"><h3 id="pp-rx2-title">وصفات <b>بتستخدم المنتج ده</b> <span class="pp-rx2-n">${number.format(list.length)}</span></h3>
+  return `<section class="pp-rx2" aria-labelledby="pp-rx2-title"><h3 id="pp-rx2-title">${direct.length ? "وصفات <b>بتستخدم المنتج ده</b>" : "وصفات <b>تحلو معاه</b>"} <span class="pp-rx2-n">${number.format(Math.min(list.length, 10))}</span></h3>
     <div class="pp-rx2-row">${list.slice(0, 10).map(r => `<button type="button" class="pp-rx2-card" data-recipe="${attr(r.id)}"><img src="${attr(r.photo)}" alt="" loading="lazy" width="160" height="120"><b>${attr(latinDigits(r.title))}</b>${r.time ? `<small>${attr(latinDigits(String(r.time).replace(/\.$/, "")))}</small>` : ""}</button>`).join("")}</div></section>`;
 }
 /* شرايح المنتجات المكمّلة فوق شريط الطلب: صورة + سعر، الضغط يفتح المنتج، و+ تضيف واحدة */
@@ -321,7 +337,7 @@ function emph(text, _n, cls) {
   const words = String(text).split(" ");
   if (words.length < 3) return text;
   const core = w => w.replace(/[.,،:؛!؟()"«»\-]/g, "");
-  const ok = words.map((w, i) => ({w, i, c: core(w)})).filter(x => x.c.length >= 3 && !EMPH_STOP.has(x.c) && !/^\d/.test(x.c));
+  const ok = words.map((w, i) => ({w, i, c: core(w)})).filter(x => x.i < words.length - 1 && x.c.length >= 3 && !EMPH_STOP.has(x.c) && !/^\d/.test(x.c));
   if (!ok.length) return text;
   const pick = ok.find(x => EMPH_KEYS.test(x.c)) ?? ok.reduce((a, b) => b.c.length > a.c.length ? b : a);
   const w = words[pick.i], lead = w.match(/^[(«"]*/)[0], tail = w.slice(lead.length).match(/[.,،:؛!؟)"»]*$/)[0];
@@ -336,7 +352,7 @@ function showProduct(product, selectedOption) {
   const intro = content ? content.intro : (product.description ?? "");
   const many = product.options.length > 1;
   const section = (title, body) => `<section class="pp-sec"><h3 class="pp-sec-h">${title}</h3><div class="pp-sec-body">${body}</div></section>`;
-  const list = items => `<ul class="pp-list">${items.map((text, i) => `<li>${emph(text, 2, i % 2 ? "em" : "em-a")}</li>`).join("")}</ul>`;
+  const list = items => `<ul class="pp-list">${items.map((text, i) => `<li>${emph(text, 2, "em-a")}</li>`).join("")}</ul>`;
   const reviews = reviewsOf(product);
   const rating = `<button type="button" class="pp-rating" data-pp-jump="pp-reviews">${starRow(reviews.reduce((x, r) => x + r.stars, 0) / reviews.length)}<span>${reviewCount(reviews.length)}</span></button>`;
   get("product-details").innerHTML = `
@@ -359,9 +375,8 @@ function showProduct(product, selectedOption) {
       <div class="pp-info">
         ${content?.highlights?.length ? section("مميزات <b>المنتج</b>", list(content.highlights)) : ""}
         ${content?.uses?.length ? section("أفكار <b>للاستخدام</b>", list(content.uses)) : ""}
-        ${section("المواصفات", `<dl class="product-facts"><div><dt>العبوة</dt><dd id="spec-size"></dd></div>${product.allergen ? `<div><dt>الحساسية</dt><dd>${product.allergen}</dd></div>` : ""}</dl>`)}
+        <span id="spec-size" hidden></span>
         ${content?.note ? section("تفاصيل <b>الاستخدام</b>", `<p>${emph(content.note, 3, "em-a")}</p>`) : ""}
-        ${content?.sources?.length ? section("اعرف أكتر عن <b>المكوّن</b>", `<p class="pp-fine">معلومات عامة عن المكوّن؛ مواصفات العبوة هي المرجع لتركيبة المنتج وطريقة استخدامه.</p><ul class="pp-list">${content.sources.map(([label, url]) => `<li><a href="${url}" target="_blank" rel="noopener">${label} ↗</a></li>`).join("")}</ul>`) : ""}
       </div>
       <div id="swap-slot" class="swap-slot"></div>
       <section class="pp-recs" id="pp-recs" aria-labelledby="pp-recs-title" hidden><h3 id="pp-recs-title">ترشيحات <b>تكمّل طلبك</b></h3><div class="pp-chips" id="pp-chips" role="group" aria-label="منتجات بتكمّل طلبك"></div></section>

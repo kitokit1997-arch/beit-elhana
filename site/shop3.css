@@ -613,3 +613,16 @@
 #product-dialog .pp4 .pp-recs .pp-chip-open .price{font-size:1rem;font-weight:800;color:var(--c-honey-text)}
 #product-dialog .pp4 .pp-recs .pp-chip-add{position:absolute;top:4px;inset-inline-end:4px}
 #product-dialog .pp4 .pp-recs .pp-chip.in .pp-chip-open img{outline:2px solid var(--c-olive);outline-offset:2px;border-radius:12px}
+
+/* صفحة المنتج (مراجعة المالك على الموبايل): لون تمييز واحد، عناوين متساوية، مسافات أقل */
+#product-dialog .pp4 .em,#product-dialog .pp4 .em-a{color:var(--c-honey-text);font-size:1em;font-weight:800}
+#product-dialog .pp4 .pp-sec-h{display:block;padding:10px 0 2px;font-size:1.05rem;font-weight:700}
+#product-dialog .pp4 .pp-sec-h::before{display:inline-block;vertical-align:-.12em;margin-inline-end:8px}
+#product-dialog .pp4 .pp-sec-h b,#product-dialog .pp4 .pp-rx2 h3 b,#product-dialog .pp4 .pp-reviews h3 b,#product-dialog .pp4 .pp-recs h3 b{font-size:1em;font-weight:800;color:var(--c-honey-text)}
+#product-dialog .pp4 .pp-info{gap:4px}
+#product-dialog .pp4 .pp-sec+.pp-sec{margin-top:2px}
+#product-dialog .pp4 .pp-list{margin:0}
+#product-dialog .pp4 .pp-list li{line-height:1.7;padding-block:2px}
+#product-dialog .pp4 .product-intro{line-height:1.75;margin:0}
+#product-dialog .pp4 .pp-intro{margin-top:10px}
+#product-dialog .pp4 .pp-recs{margin-top:14px}
