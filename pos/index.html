@@ -198,7 +198,7 @@ function render(){
   <nav class="tabs">${tabsFor().map(([k,t,i])=>`<button data-v="${k}" class="${S.view===k?"on":""}">${i}<span>${t}</span></button>`).join("")}</nav><main id="main"></main><div id="cartbar"></div></div>`;
   $("#out").onclick=async()=>{await sb.auth.signOut();S.me=null;S.view=null;S.cart.clear();S.emp={};renderLogin()};
   document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{S.view=b.dataset.v;S.q="";S.cat="";render()});
-  ({sell:vSell,stock:vStock,all:vAll,issue:vIssue,recv:vRecv,exp:vExp,prod:vProd,staff:vStaff,rep:vRep,log:vLog,wd:vWithdraw,vissue:()=>vVoucher("issue"),vrecv:()=>vVoucher("receive"),ret:vReturn,review:vReview})[S.view]();
+  ({sell:vSell,stock:vStock,all:vAll,issue:()=>vVoucher("issue"),recv:()=>vVoucher("receive"),exp:vExp,prod:vProd,staff:vStaff,rep:vRep,log:vLog,wd:vWithdraw,vissue:()=>vVoucher("issue"),vrecv:()=>vVoucher("receive"),ret:vReturn,review:vReview})[S.view]();
 }
 function locPicker(id,onchange){
   if(S.me.role!=="manager")return"";
@@ -710,15 +710,21 @@ function vpick(host,st,loc){
 }
 const VSTATUS={posted:["اتنفذ","in"],reversed:["معكوس",""],pending:["مستني",""],approved:["اتوافق","in"],rejected:["مرفوض",""]};
 async function vVoucher(kind){
-  const st=vreq[kind],loc=S.loc,isIssue=kind==="issue";
+  const st=vreq[kind],isIssue=kind==="issue",mgr=S.me.role==="manager";
+  if(mgr&&!st.loc)st.loc="main";
+  const loc=mgr?st.loc:S.loc;
   $("#main").innerHTML=`<h2>${isIssue?"إذن صرف":"إذن استلام"}</h2><div class="card">
    <div class="muted" style="margin-bottom:8px">${isIssue?"خروج أصناف من "+esc(locShort(loc))+" لجهة تانية. المخزون بيتخصم فوراً، والمدير بيوصله إشعار ويقدر يعكسه.":"دخول أصناف لمخزون "+esc(locShort(loc))+" من مورد. المخزون بيتزود فوراً، والمدير بيوصله إشعار ويقدر يعكسه."}</div>
-   ${isIssue?`<label>الجهة المستلمة<select id="to"><option value="">اختار</option>${S.locs.filter(l=>l.id!==loc).map(l=>`<option value="${l.id}" ${st.other===l.id?"selected":""}>${esc(locShort(l.id))}</option>`).join("")}</select></label>`
-            :`<label>المورد (اختياري)<input type="text" id="sup" placeholder="اكتب اسم المورد" value="${esc(st.sup||"")}"></label>`}
+   <div class="row" style="flex-wrap:wrap;gap:8px">
+   ${mgr?`<label class="sp">${isIssue?"من":"المكان"}<select id="loc">${S.locs.map(l=>`<option value="${l.id}" ${st.loc===l.id?"selected":""}>${esc(locShort(l.id))}</option>`).join("")}</select></label>`:""}
+   ${isIssue?`<label class="sp">الجهة المستلمة<select id="to"><option value="">اختار</option>${S.locs.filter(l=>l.id!==loc).map(l=>`<option value="${l.id}" ${st.other===l.id?"selected":""}>${esc(locShort(l.id))}</option>`).join("")}</select></label>`:""}
+   </div>
+   ${isIssue?"":`<label style="margin-top:8px">المورد (اختياري)<input type="text" id="sup" placeholder="اكتب اسم المورد" value="${esc(st.sup||"")}"></label>`}
    <div id="ed" style="margin-top:10px"></div>
    <input type="text" id="nt" placeholder="ملاحظة (اختياري)" value="${esc(st.note)}" style="margin:10px 0">
    <button class="btn cta" id="go" style="width:100%">${isIssue?"تسجيل الإذن وخصم المخزون":"تسجيل الإذن وإضافة المخزون"}</button></div>
    <h2 style="margin-top:22px">آخر الأذونات</h2><div id="hist" class="table-wrap"><div class="muted">جاري التحميل...</div></div>`;
+  if($("#loc"))$("#loc").onchange=e=>{st.loc=e.target.value;st.req=null;if(st.other===st.loc)st.other="";vVoucher(kind)};
   if($("#to"))$("#to").onchange=e=>{st.other=e.target.value;st.req=null};
   if($("#sup"))$("#sup").oninput=e=>{st.sup=e.target.value;st.req=null};
   $("#nt").oninput=e=>{st.note=e.target.value;st.req=null};
@@ -729,7 +735,9 @@ async function vVoucher(kind){
     e.target.disabled=true;
     const items=[...st.lines].map(([product_id,qty])=>({product_id,qty}));
     st.req=st.req||uid();
-    const {error}=await sb.rpc("app_voucher_post",{p_kind:kind,p_items:items,p_note:st.note||null,p_other:isIssue?st.other:null,p_request:st.req,p_supplier:isIssue?null:(st.sup||null)});
+    const {error}=mgr
+      ? await sb.rpc("app_voucher_post_at",{p_kind:kind,p_location:loc,p_other:isIssue?st.other:null,p_items:items,p_note:st.note||null,p_request:st.req,p_supplier:isIssue?null:(st.sup||null)})
+      : await sb.rpc("app_voucher_post",{p_kind:kind,p_items:items,p_note:st.note||null,p_other:isIssue?st.other:null,p_request:st.req,p_supplier:isIssue?null:(st.sup||null)});
     if(error){toast(error.message,true);e.target.disabled=false;return}
     st.lines.clear();st.note="";st.req=null;if(isIssue)st.other="";else st.sup="";
     await refreshStock();
