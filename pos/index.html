@@ -680,40 +680,70 @@ async function vWithdraw(){
   }catch(e){$("#hist").innerHTML=`<div class="muted">${esc(e.message)}</div>`}
 }
 
-const vreq={issue:{lines:new Map(),q:"",other:"",note:"",req:null},receive:{lines:new Map(),q:"",note:"",req:null}};
-const VSTATUS={pending:["مستني المدير",""],approved:["اتوافق","in"],rejected:["مرفوض",""]};
+const vreq={issue:{lines:new Map(),q:"",cat:"",other:"",note:"",req:null},
+             receive:{lines:new Map(),q:"",cat:"",note:"",req:null,sup:""}};
+function vpick(host,st,loc){
+  host.innerHTML=`<div id="pv_sel"></div><div class="search"><input type="search" id="pq" placeholder="دوّر بالكود أو الاسم، أو اختار من القايمة" autocomplete="off"></div><div class="chips" id="pv_cat"></div><div class="muted" id="pv_cnt" style="margin:6px 0"></div><div id="pv_list" style="max-height:44vh;overflow:auto"></div>`;
+  const renderSel=()=>{
+    const l=[...st.lines];
+    $("#pv_sel").innerHTML=l.length?`<div class="card" style="margin-bottom:10px"><div class="muted">اللي اخترته</div>${l.map(([id,q])=>{const p=S.byId.get(id)||{};return `<div class="line"><div class="nm">${esc(p.name||"")}<div class="muted">${esc(p.size_label||"")} · ${esc(p.code||"")}</div></div><div class="step"><button data-m="${id}">−</button><input type="number" min="1" value="${q}" data-i="${id}"><button data-p="${id}">+</button></div></div>`}).join("")}</div>`:"";
+  };
+  const renderList=()=>{
+    const all=S.prods.filter(p=>(!st.cat||p.category===st.cat)&&matchP(p,st.q||""));
+    const list=all.slice(0,80);
+    $("#pv_cat").innerHTML=[["","الكل"],...cats().map(c=>[c,c])].map(([v,t])=>`<button class="chip ${st.cat===v?"on":""}" data-c="${esc(v)}">${esc(t)}</button>`).join("");
+    $("#pv_cnt").textContent=all.length?num(all.length)+" صنف"+(all.length>80?" — الأول ٨٠، دوّر عشان تلاقي الباقي":""):"";
+    $("#pv_list").innerHTML=list.map(p=>{const q=st.lines.get(p.id)||0;const have=hasRow(loc,p.id)?getQty(loc,p.id):null;return `<button class="wpick ${q?"on":""}" data-add="${p.id}"><span class="wcode">${esc(p.code)}</span><span class="wmain"><span class="wname">${esc(p.name)}</span><span class="wsize">${esc(p.size_label||"")} · المتاح ${have===null?"—":num(have)}</span></span><span class="wprice">${p.price==null?"—":money(p.price)}</span><span class="wadd">${q?"×"+num(q):"+"}</span></button>`}).join("")||`<div class="muted" style="padding:12px">مفيش صنف بالاسم ده</div>`;
+  };
+  host.onclick=e=>{
+    const a=e.target.closest("[data-add]"),pl=e.target.closest("[data-p]"),mi=e.target.closest("[data-m]"),ch=e.target.closest("[data-c]");
+    if(a){const id=a.dataset.add;st.lines.set(id,(st.lines.get(id)||0)+1);st.req=null;renderSel();renderList();}
+    else if(pl){st.lines.set(pl.dataset.p,st.lines.get(pl.dataset.p)+1);st.req=null;renderSel();renderList();}
+    else if(mi){const id=mi.dataset.m,q=(st.lines.get(id)||0)-1;q<=0?st.lines.delete(id):st.lines.set(id,q);st.req=null;renderSel();renderList();}
+    else if(ch){st.cat=ch.dataset.c;renderList();}
+  };
+  host.oninput=e=>{
+    if(e.target.id==="pq"){st.q=e.target.value;renderList();return}
+    if(e.target.dataset&&e.target.dataset.i){const v=parseInt(e.target.value,10);v>0?st.lines.set(e.target.dataset.i,v):st.lines.delete(e.target.dataset.i);renderSel();}
+  };
+  renderSel();renderList();
+}
+const VSTATUS={posted:["اتنفذ","in"],reversed:["معكوس",""],pending:["مستني",""],approved:["اتوافق","in"],rejected:["مرفوض",""]};
 async function vVoucher(kind){
   const st=vreq[kind],loc=S.loc,isIssue=kind==="issue";
   $("#main").innerHTML=`<h2>${isIssue?"إذن صرف":"إذن استلام"}</h2><div class="card">
-   <div class="muted" style="margin-bottom:8px">${isIssue?"طلب خروج أصناف من "+esc(locShort(loc))+" لجهة تانية.":"طلب إدخال أصناف لمخزون "+esc(locShort(loc))+"."} المخزون مبيتحركش غير لما المدير يوافق، وانت بتشوف الطلب «مستني موافقة المدير» لحد ما يحسمه.</div>
-   ${isIssue?`<label>الجهة المستلمة<select id="to"><option value="">اختار</option>${S.locs.filter(l=>l.id!==loc).map(l=>`<option value="${l.id}" ${st.other===l.id?"selected":""}>${esc(l.name)}</option>`).join("")}</select></label>`:""}
-   <div id="ed" style="margin-top:8px"></div>
+   <div class="muted" style="margin-bottom:8px">${isIssue?"خروج أصناف من "+esc(locShort(loc))+" لجهة تانية. المخزون بيتخصم فوراً، والمدير بيوصله إشعار ويقدر يعكسه.":"دخول أصناف لمخزون "+esc(locShort(loc))+" من مورد. المخزون بيتزود فوراً، والمدير بيوصله إشعار ويقدر يعكسه."}</div>
+   ${isIssue?`<label>الجهة المستلمة<select id="to"><option value="">اختار</option>${S.locs.filter(l=>l.id!==loc).map(l=>`<option value="${l.id}" ${st.other===l.id?"selected":""}>${esc(locShort(l.id))}</option>`).join("")}</select></label>`
+            :`<label>المورد (اختياري)<input type="text" id="sup" placeholder="اكتب اسم المورد" value="${esc(st.sup||"")}"></label>`}
+   <div id="ed" style="margin-top:10px"></div>
    <input type="text" id="nt" placeholder="ملاحظة (اختياري)" value="${esc(st.note)}" style="margin:10px 0">
-   <button class="btn cta" id="go" style="width:100%">إرسال الطلب للمدير</button></div>
-   <h2 style="margin-top:22px">طلباتي</h2><div id="hist" class="table-wrap"><div class="muted">جاري التحميل...</div></div>`;
+   <button class="btn cta" id="go" style="width:100%">${isIssue?"تسجيل الإذن وخصم المخزون":"تسجيل الإذن وإضافة المخزون"}</button></div>
+   <h2 style="margin-top:22px">آخر الأذونات</h2><div id="hist" class="table-wrap"><div class="muted">جاري التحميل...</div></div>`;
   if($("#to"))$("#to").onchange=e=>{st.other=e.target.value;st.req=null};
+  if($("#sup"))$("#sup").oninput=e=>{st.sup=e.target.value;st.req=null};
   $("#nt").oninput=e=>{st.note=e.target.value;st.req=null};
-  lineEditor($("#ed"),st,()=>loc);
+  vpick($("#ed"),st,loc);
   $("#go").onclick=async e=>{
     if(isIssue&&!st.other){toast("اختار الجهة المستلمة",true);return}
-    if(!st.lines.size){toast("ضيف أصناف الأول",true);return}
+    if(!st.lines.size){toast("اختار أصناف من القايمة الأول",true);return}
     e.target.disabled=true;
     const items=[...st.lines].map(([product_id,qty])=>({product_id,qty}));
     st.req=st.req||uid();
-    const {error}=await sb.rpc("app_voucher_request",{p_kind:kind,p_items:items,p_note:st.note||null,p_other:isIssue?st.other:null,p_request:st.req});
+    const {error}=await sb.rpc("app_voucher_post",{p_kind:kind,p_items:items,p_note:st.note||null,p_other:isIssue?st.other:null,p_request:st.req,p_supplier:isIssue?null:(st.sup||null)});
     if(error){toast(error.message,true);e.target.disabled=false;return}
-    st.lines.clear();st.note="";st.req=null;if(isIssue)st.other="";
-    toast("اتبعت للمدير، مستني موافقته");vVoucher(kind);
+    st.lines.clear();st.note="";st.req=null;if(isIssue)st.other="";else st.sup="";
+    await refreshStock();
+    toast(isIssue?"اتسجل الإذن واتخصم المخزون، والمدير اتبعتله إشعار":"اتسجل الإذن واتزود المخزون، والمدير اتبعتله إشعار");
+    vVoucher(kind);
   };
   try{
     const vq=await rows(sb.from("voucher_requests").select("*").order("created_at",{ascending:false}).limit(20));
     const ids=vq.map(v=>v.id);
     const its=ids.length?await rows(sb.from("voucher_request_items").select("*").in("request_id",ids)):[];
     const byId=new Map();its.forEach(i=>{const a=byId.get(i.request_id)||[];a.push(i);byId.set(i.request_id,a)});
-    $("#hist").innerHTML=`<table class="vt"><thead><tr><th>الوقت</th><th>النوع</th><th class="l">الأصناف</th><th>الحالة</th></tr></thead><tbody>${vq.map(v=>{const l=byId.get(v.id)||[];const nm=l.map(i=>{const p=S.byId.get(i.product_id);return (p?esc(p.name):"؟")+" ×"+num(i.qty)}).join(" · ");const s=VSTATUS[v.status]||[v.status,""];return `<tr><td>${esc(qDate(v.created_at))}</td><td>${v.kind==="issue"?"صرف":"استلام"}</td><td class="l">${nm||"—"}<div class="muted">${esc(v.note||"")}${v.from_location?" · من "+esc(locShort(v.from_location)):""}${v.to_location?" · إلى "+esc(locShort(v.to_location)):""}</div></td><td><span class="tag ${s[1]}">${esc(s[0])}</span></td></tr>`}).join("")||`<tr><td colspan="4" class="muted">لسه مفيش طلبات</td></tr>`}</tbody></table>`;
+    $("#hist").innerHTML=`<table class="vt"><thead><tr><th>الوقت</th><th>النوع</th><th class="l">الأصناف</th><th>الحالة</th></tr></thead><tbody>${vq.map(v=>{const l=byId.get(v.id)||[];const nm=l.map(i=>{const p=S.byId.get(i.product_id);return (p?esc(p.name):"؟")+" ×"+num(i.qty)}).join(" · ");const s=VSTATUS[v.status]||[v.status,""];return `<tr><td>${esc(qDate(v.created_at))}</td><td>${v.kind==="issue"?"صرف":"استلام"}</td><td class="l">${nm||"—"}<div class="muted">${esc(v.note||"")}${v.supplier?" · مورد: "+esc(v.supplier):""}${v.from_location?" · من "+esc(locShort(v.from_location)):""}${v.to_location?" · إلى "+esc(locShort(v.to_location)):""}</div></td><td><span class="tag ${s[1]}">${esc(s[0])}</span></td></tr>`}).join("")||`<tr><td colspan="4" class="muted">لسه مفيش أذونات</td></tr>`}</tbody></table>`;
   }catch(e){$("#hist").innerHTML=`<div class="muted">${esc(e.message)}</div>`}
 }
-
 async function vReturn(){
   if(S.me.role!=="manager" && S.settings.get("returns_actor")!=="staff_review"){$("#main").innerHTML=`<h2>مرتجع</h2><div class="card muted">المرتجع للمدير بس دلوقتي.</div>`;return}
   $("#main").innerHTML=`<h2>مرتجع</h2><div class="muted" style="margin-bottom:8px">اختار الفاتورة وحدد الكميات الراجعة. المخزون بيرجع، والفلوس بتترد بنفس طريقة الدفع اللي اتدفعت بيها.</div><div id="list" class="table-wrap"><div class="muted">جاري التحميل...</div></div>`;
@@ -759,7 +789,7 @@ async function openReturn(saleId){
 
 async function vReview(){
   $("#main").innerHTML=`<h2>المراجعة</h2><div id="un" class="card"><div class="muted">جاري التحميل...</div></div>
-  <h2 style="margin-top:18px">أذونات مستنية موافقتك</h2><div id="pend" class="table-wrap"><div class="muted">جاري التحميل...</div></div>
+  <h2 style="margin-top:18px">أذونات اتنفذت (تقدر تعكسها)</h2><div id="pend" class="table-wrap"><div class="muted">جاري التحميل...</div></div>
   <h2 style="margin-top:18px">آخر المرتجعات</h2><div id="rets" class="table-wrap"></div>
   <h2 style="margin-top:18px">آخر السحوبات</h2><div id="wds" class="table-wrap"></div>`;
   try{
@@ -768,17 +798,16 @@ async function vReview(){
     $("#un").innerHTML=`<div class="row"><div class="sp"><b style="font-size:20px">${unread?num(unread)+" إشعار جديد":"مفيش جديد"}</b><div class="muted">كل حركة من الموظفين بتوصل هنا أول ما تتحفظ.</div></div><button class="btn ghost" id="rd" ${unread?"":"disabled"}>علّم الكل مقروء</button></div>
       <div class="table-wrap" style="margin-top:10px"><table class="vt"><thead><tr><th>الوقت</th><th class="l">الإشعار</th></tr></thead><tbody>${ns.map(n=>`<tr><td>${esc(qDate(n.created_at))}</td><td class="l"><b>${esc(n.title)}</b>${n.read_at?"":` <span class="tag">جديد</span>`}<div class="muted">${esc(n.body||"")}${n.location_id?" · "+esc(locShort(n.location_id)):""}</div></td></tr>`).join("")||`<tr><td colspan="2" class="muted">مفيش إشعارات</td></tr>`}</tbody></table></div>`;
     if($("#rd"))$("#rd").onclick=async()=>{const {error}=await sb.rpc("app_notif_read",{p_ids:null});if(error){toast(error.message,true);return}vReview()};
-    const pv=await rows(sb.from("voucher_requests").select("*").eq("status","pending").order("created_at",{ascending:false}));
+    const pv=await rows(sb.from("voucher_requests").select("*").eq("status","posted").order("created_at",{ascending:false}).limit(10));
     const pids=pv.map(v=>v.id);
     const pits=pids.length?await rows(sb.from("voucher_request_items").select("*").in("request_id",pids)):[];
     const pby=new Map();pits.forEach(i=>{const a=pby.get(i.request_id)||[];a.push(i);pby.set(i.request_id,a)});
-    $("#pend").innerHTML=`<table class="vt"><thead><tr><th>الوقت</th><th class="l">الطلب</th><th></th></tr></thead><tbody>${pv.map(v=>{const l=pby.get(v.id)||[];const nm=l.map(i=>{const p=S.byId.get(i.product_id);return (p?esc(p.name):"؟")+" ×"+num(i.qty)}).join(" · ");return `<tr><td>${esc(qDate(v.created_at))}</td><td class="l"><b>${v.kind==="issue"?"إذن صرف":"إذن استلام"}</b> · ${esc(v.employee||"")}<div class="muted">${nm}${v.from_location?" · من "+esc(locShort(v.from_location)):""}${v.to_location?" · إلى "+esc(locShort(v.to_location)):""}${v.note?" · "+esc(v.note):""}</div></td><td><div class="row" style="gap:6px"><button class="chip" data-ok="${v.id}">موافقة</button><button class="chip" data-no="${v.id}">رفض</button></div></td></tr>`}).join("")||`<tr><td colspan="3" class="muted">مفيش طلبات مستنية</td></tr>`}</tbody></table>`;
-    document.querySelectorAll("[data-ok],[data-no]").forEach(b=>b.onclick=async()=>{
-      const id=b.dataset.ok||b.dataset.no,ap=!!b.dataset.ok;
+    $("#pend").innerHTML=`<table class="vt"><thead><tr><th>الوقت</th><th class="l">الإذن</th><th></th></tr></thead><tbody>${pv.map(v=>{const l=pby.get(v.id)||[];const nm=l.map(i=>{const p=S.byId.get(i.product_id);return (p?esc(p.name):"؟")+" ×"+num(i.qty)}).join(" · ");return `<tr><td>${esc(qDate(v.created_at))}</td><td class="l"><b>${v.kind==="issue"?"إذن صرف":"إذن استلام"}</b> · ${esc(v.employee||"")}<div class="muted">${nm}${v.from_location?" · من "+esc(locShort(v.from_location)):""}${v.to_location?" · إلى "+esc(locShort(v.to_location)):""}${v.supplier?" · مورد: "+esc(v.supplier):""}${v.note?" · "+esc(v.note):""}</div></td><td><button class="chip" data-rev="${v.id}">عكس الحركة</button></td></tr>`}).join("")||`<tr><td colspan="3" class="muted">مفيش أذونات اتنفذت</td></tr>`}</tbody></table>`;
+    document.querySelectorAll("[data-rev]").forEach(b=>b.onclick=async()=>{
       b.disabled=true;
-      const {error}=await sb.rpc("app_voucher_decide",{p_request:id,p_approve:ap,p_note:null});
+      const {error}=await sb.rpc("app_voucher_reverse",{p_request:b.dataset.rev});
       if(error){toast(error.message,true);b.disabled=false;return}
-      await refreshStock();toast(ap?"اتوافق على الإذن واتحرك المخزون":"الطلب اترفض");vReview();
+      await refreshStock();toast("اتعكست الحركة ورجع المخزون زي ما كان");vReview();
     });
     const rt=await rows(sb.from("returns").select("*").order("created_at",{ascending:false}).limit(10));
     $("#rets").innerHTML=`<table class="vt"><thead><tr><th>الوقت</th><th>المكان</th><th>المبلغ</th><th>الدفع</th><th>الحالة</th></tr></thead><tbody>${rt.map(r=>`<tr><td>${esc(qDate(r.created_at))}</td><td>${esc(locShort(r.location_id))}</td><td class="nw">${money(r.total)}</td><td>${esc(PAY[r.pay_method]||"—")}</td><td>${r.status==="posted"?`<span class="tag">مسجل</span> <button class="chip" data-rc="${r.id}">إلغاء</button>`:`<span class="tag in">ملغي</span>`}</td></tr>`).join("")||`<tr><td colspan="5" class="muted">مفيش مرتجعات</td></tr>`}</tbody></table>`;
