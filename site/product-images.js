@@ -172,3 +172,23 @@ const whiteCategoryImages = {
  spices:"white-catalog-sku-92", "natural-oils":"drive-white-7"
 };
 for (const category of categories) if (whiteCategoryImages[category[0]]) category[2] = whiteCategoryImages[category[0]];
+
+// Real product photos supplied on 2026-12-18 (primary image per product / per size option).
+const realPhotos = {
+ "sku-11": { image: "photo-acv-300", options: { 12: "photo-acv-300" } },
+ "sku-25": { image: "photo-honeycomb-500" },
+ "dates": { image: "photo-dates-500", options: { 39: "photo-dates-500", 38: "photo-dates-1kg" } },
+ "sku-91": { image: "photo-himalaya-500" },
+ "sku-89": { image: "photo-seasalt-500" },
+ "sku-77": { image: "photo-dates-powder" },
+ "sku-78": { image: "photo-cocoa-light" },
+ "sku-5": { image: "photo-olive-pet-500", options: { 5: "photo-olive-pet-250", 6: "photo-olive-pet-500", 7: "photo-olive-pet-1l" } }
+};
+for (const [id, photo] of Object.entries(realPhotos)) {
+ const p = catalogProduct(id);
+ if (!p) continue;
+ const old = p.image;
+ p.image = photo.image;
+ p.gallery = [...new Set([...(p.gallery ?? []), old].filter(name => name && name !== photo.image))];
+ if (photo.options) for (const option of p.options) if (photo.options[option[3]]) option[4] = photo.options[option[3]];
+}
