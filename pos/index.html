@@ -40,6 +40,9 @@ input:focus,select:focus,textarea:focus{border-color:var(--olive)}
 .chips{display:flex;gap:8px;overflow-x:auto;padding:4px 0 10px}
 .chip{flex:0 0 auto;border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:7px 14px;font-size:14px}
 .chip.on{background:var(--green);color:#fff;border-color:var(--green)}
+.chip.promo{display:inline-flex;align-items:center;gap:6px;border-color:var(--cta);color:var(--cta-d);background:#FFF7EC;font-weight:700}
+.chip.promo.on{background:var(--cta);border-color:var(--cta);color:#fff}
+.chip.promo svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:0 0 auto}
 .search{position:sticky;top:52px;z-index:10;background:var(--bg);padding:6px 0}
 .search input{font-size:20px;padding:15px 16px;border-radius:14px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
@@ -220,6 +223,10 @@ function locPicker(id,onchange){
   return `<select id="${id}" style="max-width:260px">${S.locs.map(l=>`<option value="${l.id}" ${l.id===S.loc?"selected":""}>${esc(l.name)}</option>`).join("")}</select>`;
 }
 const cats=()=>[...new Set(S.prods.map(p=>p.category).filter(Boolean))];
+const PROMO="عروض";
+const GIFT_ICON=`<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="8.5" width="18" height="12.5" rx="2"/><path d="M3 12.5h18M12 8.5v12.5M12 8.5S10.4 3.5 7.6 3.5a2.4 2.4 0 0 0 0 5H12zM12 8.5s1.6-5 4.4-5a2.4 2.4 0 0 1 0 5H12z"/></svg>`;
+const sellChips=()=>{const cs=cats();const has=cs.includes(PROMO);return [["","الكل"],...(has?[[PROMO,"العروض"]]:[]),...cs.filter(c=>c!==PROMO).map(c=>[c,c])]};
+const chipHtml=(v,t,on)=>`<button class="chip ${v===PROMO?"promo":""} ${on?"on":""}" data-c="${esc(v)}">${v===PROMO?GIFT_ICON:""}${esc(t)}</button>`;
 function matchP(p,q){
   if(!q)return true;const n=norm(q);
   if(isDigits(n)&&n.length<=4)return p.code.replace(/^0+/,"").startsWith(n.replace(/^0+/,"")||"0")||p.code.startsWith(n);
@@ -237,7 +244,7 @@ function vSell(){
   if($("#emp"))$("#emp").onchange=e=>{S.emp[S.loc]=e.target.value};
   if($("#lp"))$("#lp").onchange=e=>{S.loc=e.target.value;S.cart.clear();render()};
   const draw=()=>{
-    $("#chips").innerHTML=[["","الكل"],...cats().map(c=>[c,c])].map(([v,t])=>`<button class="chip ${S.cat===v?"on":""}" data-c="${esc(v)}">${esc(t)}</button>`).join("");
+    $("#chips").innerHTML=sellChips().map(([v,t])=>chipHtml(v,t,S.cat===v)).join("");
     document.querySelectorAll(".chip").forEach(b=>b.onclick=()=>{S.cat=b.dataset.c;draw()});
     const ex=exactCode(S.q);
     let list=S.prods.filter(p=>(!S.cat||p.category===S.cat)&&matchP(p,S.q));
@@ -849,3 +856,4 @@ table.vt td.l{text-align:start}
 </style>
 </body>
 </html>
+
