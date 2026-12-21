@@ -418,3 +418,7 @@ try {
   if (media && !media.querySelector(".pp-rx") && typeof displayedProduct !== "undefined" && displayedProduct) media.insertAdjacentHTML("beforeend", window.recipeStrip(displayedProduct));
 } catch {}
 })();
+
+
+/* إعادة رسم صفحة الوصفات بعد ما توصل وصفات جديدة من الداتابيز */
+window.bhRecipesRerender = () => { try { rerenderPage(); } catch {} };

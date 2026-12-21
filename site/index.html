@@ -59,6 +59,7 @@
 <script src="mascot.js?v=8" defer></script>
 <script src="recipes.js?v=1" defer></script>
 <script src="recipes-ui.js?v=8" defer></script>
+<script src="content.js?v=1" defer></script>
 <script src="auth.js?v=3" defer></script>
 <script src="views.js?v=3" defer></script>
 <script src="router.js?v=6" defer></script>
@@ -82,8 +83,8 @@
 </button>
 <main class="wrap">
   <section class="swap-hero v-home" id="swap-hero" aria-labelledby="hero-title">
-    <p class="eyebrow">من <b class="em">بيت الهنا</b>… لبيتك</p>
-    <h1 id="hero-title">بدّل أكلك… <span class="hl">مش عاداتك</span></h1>
+    <p class="eyebrow" data-edit="hero.eyebrow">من <b class="em">بيت الهنا</b>… لبيتك</p>
+    <h1 id="hero-title" data-edit="hero.title">بدّل أكلك… <span class="hl">مش عاداتك</span></h1>
     <div class="hero-stage-host" aria-live="off"></div>
     <div class="hero-bar"><div class="hero-dots" role="group" aria-label="اختار منتج، أو اسحب يمين وشمال"></div></div>
   </section>
@@ -91,7 +92,7 @@
     <article class="gift-offer" data-hanno-tip="كل ما طلبك يكبر هديتك بتكبر: شاي الأنوثة من 500، توصيل مجاني أو منتج هدية من 1,000، وتوصيل مجاني + هدية تختارها من 2,000 🎁">
       <div class="go-gifts" data-go-gifts></div>
       <div class="go-copy">
-        <h2 class="go-h" id="go-title-home"><span class="em">اكسب هدية</span> من أول <bdi class="go-num">500 ج.م.</bdi></h2>
+        <h2 class="go-h" id="go-title-home" data-edit="offers.title"><span class="em">اكسب هدية</span> من أول <bdi class="go-num">500 ج.م.</bdi></h2>
         <p class="go-tiers"><span><b><bdi>500</bdi></b> شاي الأنوثة <em>هدية</em></span><span><b><bdi>1,000</bdi></b> توصيل مجاني <em>أو</em> منتج هدية</span><span><b><bdi>2,000</bdi></b> توصيل مجاني <em>+</em> هدية تختارها</span></p>
         <a class="cta-honey go-cta" href="#shop">ابدأ التسوق</a>
       </div>
@@ -193,20 +194,20 @@
   </section>
   <section class="recipes-page v-recipes" id="recipes" aria-labelledby="rx-page-title">
     <h2 id="rx-page-title"><span class="em-a">وصفات</span> بيت الهنا</h2>
-    <p class="rx-lead"><b class="em-a">32 وصفة سهلة</b> للفطار والغدا والحلو، وكل وصفة بتقولك تستخدم <b class="em">أنهي منتج</b> من عندنا.</p>
+    <p class="rx-lead" data-edit="recipes.lead"><b class="em-a">32 وصفة سهلة</b> للفطار والغدا والحلو، وكل وصفة بتقولك تستخدم <b class="em">أنهي منتج</b> من عندنا.</p>
     <div class="rx-cats" role="group" aria-label="نوع الوصفة"></div>
     <div class="rx-grid"></div>
   </section>
   <section class="about-view v-about" id="about" aria-labelledby="about-title">
     <div class="ab-hero">
-      <img src="assets/brand.webp" width="400" height="368" alt="" loading="lazy">
-      <h2 id="about-title">من نحن</h2>
-      <p><b class="em">اختيارات تطمئن لها</b>.. وطعم <b class="em-a">يحبه أهل البيت</b></p>
+      <img src="assets/brand.webp" width="400" height="368" alt="" loading="lazy" data-edit="about.image">
+      <h2 id="about-title" data-edit="about.title">من نحن</h2>
+      <p data-edit="about.lead"><b class="em">اختيارات تطمئن لها</b>.. وطعم <b class="em-a">يحبه أهل البيت</b></p>
     </div>
     <!-- data-todo="owner-review": نص المهمة والرسالة مسودة، محتاج مراجعة صاحب المتجر -->
     <div class="ab-pair">
-      <article class="ab-card ab-mission" data-todo="owner-review"><h3>المهمة</h3><p>نوصّل لكل بيت <b class="em">أكل طبيعي يطمّنك</b>: عسل وزيوت ومكسرات وحبوب من مصادر نعرفها، <b class="em-a">بسعر على قد البيت</b>.</p></article>
-      <article class="ab-card ab-message" data-todo="owner-review"><h3>الرسالة</h3><p>الأكل الصحي <b class="em-a">مش حرمان</b>. بنبدّل الحاجة <b class="em">بحاجة أهنى</b>، من غير ما نغيّر الطعم اللي بيتك متعود عليه.</p></article>
+      <article class="ab-card ab-mission" data-todo="owner-review"><h3>المهمة</h3><p data-edit="about.mission">نوصّل لكل بيت <b class="em">أكل طبيعي يطمّنك</b>: عسل وزيوت ومكسرات وحبوب من مصادر نعرفها، <b class="em-a">بسعر على قد البيت</b>.</p></article>
+      <article class="ab-card ab-message" data-todo="owner-review"><h3>الرسالة</h3><p data-edit="about.message">الأكل الصحي <b class="em-a">مش حرمان</b>. بنبدّل الحاجة <b class="em">بحاجة أهنى</b>، من غير ما نغيّر الطعم اللي بيتك متعود عليه.</p></article>
     </div>
     <h3 class="ab-h">المؤسسين</h3>
     <!-- data-todo="founders": صاحب المتجر هيبعت الأسماء والصور -->
@@ -216,7 +217,7 @@
     </ul>
     <h3 class="ab-h">أرقام التواصل</h3>
     <div class="ab-contact">
-      <bdi class="ab-num" dir="ltr">01556099092</bdi>
+      <bdi class="ab-num" dir="ltr" data-edit="contact.phone">01556099092</bdi>
       <div class="cs3-actions">
         <a class="cs3-btn cs3-call" href="tel:01556099092"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 3.5h2.6l1.4 4.2-2 1.4a12 12 0 0 0 6.3 6.3l1.4-2 4.2 1.4v2.6a2 2 0 0 1-2.2 2A16.6 16.6 0 0 1 4.6 5.7a2 2 0 0 1 2-2.2z"/></svg><span>اتصل</span></a>
         <a class="cs3-btn cs3-wa" href="https://wa.me/201556099092" target="_blank" rel="noopener"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3C9 3 3.4 8.6 3.4 15.5c0 2.3.6 4.4 1.7 6.3L3 29l7.4-1.9c1.8 1 3.8 1.5 5.6 1.5 7 0 12.6-5.6 12.6-12.5S23 3 16 3zm0 2.5c5.6 0 10.1 4.4 10.1 10s-4.5 10-10.1 10c-1.8 0-3.5-.5-5-1.4l-.4-.2-4.1 1 1.1-4-.3-.4a9.9 9.9 0 0 1-1.5-5.1C5.8 9.9 10.4 5.5 16 5.5z"/></svg><span>واتساب</span></a>
@@ -242,7 +243,7 @@
       <li><a href="#" data-todo="social-url" aria-label="تيك توك بيت الهنا"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.6 3c.4 2.2 1.8 3.6 4 3.9v3.2a7.6 7.6 0 0 1-4-1.2v6.3a5.8 5.8 0 1 1-5.8-5.8c.3 0 .6 0 .9.1v3.3a2.6 2.6 0 1 0 1.7 2.4V3z"/></svg></a></li>
       <li><a href="https://wa.me/201556099092" target="_blank" rel="noopener" aria-label="واتساب بيت الهنا"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3C9 3 3.4 8.6 3.4 15.5c0 2.3.6 4.4 1.7 6.3L3 29l7.4-1.9c1.8 1 3.8 1.5 5.6 1.5 7 0 12.6-5.6 12.6-12.5S23 3 16 3zm0 2.5c5.6 0 10.1 4.4 10.1 10s-4.5 10-10.1 10c-1.8 0-3.5-.5-5-1.4l-.4-.2-4.1 1 1.1-4-.3-.4a9.9 9.9 0 0 1-1.5-5.1C5.8 9.9 10.4 5.5 16 5.5z"/></svg></a></li>
     </ul>
-    <p class="f3-meta"><span>تاريخ إطلاق الموقع: ديسمبر 2026</span><span class="f3-credit">تنفيذ: <a href="https://tact-website-preview-eslamba7r1991-8820.vercel.app" target="_blank" rel="noopener"><bdi>TACT</bdi></a></span></p>
+    <p class="f3-meta" data-edit="footer.note"><span>تاريخ إطلاق الموقع: ديسمبر 2026</span><span class="f3-credit">تنفيذ: <a href="https://tact-website-preview-eslamba7r1991-8820.vercel.app" target="_blank" rel="noopener"><bdi>TACT</bdi></a></span></p>
   </div>
 </footer>
 <dialog id="budget-dialog" aria-labelledby="budget-dialog-title"><div class="dialog-head"><p>كوّن طلبك</p><button type="button" data-close="budget-dialog" aria-label="إغلاق تكوين الطلب">×</button></div><div class="budget-workspace">    <div class="budget-settings">

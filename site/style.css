@@ -812,3 +812,8 @@ body[data-view=home] .v-shop,body[data-view=shop] .v-home,body:not([data-view=re
 
 .offer-msgs a{display:inline-flex;align-items:center;min-height:44px}
 .offers-strip a{display:inline-flex;align-items:center;min-height:44px}
+
+/* شريط المعاينة لما الإدارة تعاين تعديل قبل النشر */
+#bh-preview-bar { position:fixed; inset-inline:0; top:0; z-index:9999; display:flex; gap:12px; align-items:center; justify-content:center; padding:8px 14px; background:#24312b; color:#fff; font-size:13px; }
+#bh-preview-bar a { color:#ffd88a; text-decoration:underline; }
+body.bh-previewing { padding-top:38px; }
