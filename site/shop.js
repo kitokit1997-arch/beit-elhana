@@ -751,6 +751,11 @@ addEventListener("bh-prices-ready", () => {
   renderHoneyOffers();
   renderCatalog();
   renderCart();
+  /* صفحة منتج مفتوحة من الرابط: نعيد رسمها بالسعر الجديد */
+  if (get("product-dialog").open && displayedProduct) {
+    displayedProduct = undefined;
+    syncProductFromUrl();
+  }
 });
 
 renderFeatured();
