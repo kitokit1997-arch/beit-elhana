@@ -94,5 +94,5 @@
 
 /* صور المنتجات الحقيقية والولد (ديسمبر 21) */
 .hero-real{width:auto;height:auto;max-width:78%;max-height:82%;object-fit:contain;filter:drop-shadow(0 12px 14px #07292A33)}
-.hero-cut{padding:6%;filter:drop-shadow(0 12px 14px #07292A33)}
+.hero-cut{padding:13%;filter:drop-shadow(0 12px 14px #07292A33)}
 .kid-photo{width:auto;max-width:100%;height:clamp(110px,26vw,150px);object-fit:contain;margin-inline:auto}
