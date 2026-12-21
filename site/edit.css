@@ -1,6 +1,6 @@
 /* وضع تعديل الموقع: قلم جنب كل جزء + إضافة وصفة/منتج/عرض */
 .bh-edit-host { position: relative; }
-.bh-edit-wrap { position: relative; }
+.bh-edit-wrap { position: relative; display: inline-block; max-width: 100%; }
 .bh-edit-wrap.bh-inline { display: inline-block; }
 .bh-pencil {
   position: absolute; inset-inline-start: -6px; top: -10px; z-index: 60;
