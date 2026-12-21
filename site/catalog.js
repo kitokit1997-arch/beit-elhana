@@ -92,13 +92,6 @@ const products = [
         null,
         3,
         "pack-3"
-      ],
-      [
-        "1 لتر",
-        639,
-        null,
-        4,
-        "pack-4"
       ]
     ]
   },
@@ -1292,6 +1285,7 @@ const products = [
 const honeyOffers = [
   {
     id: "honey-offer-duo",
+    code: "902",
     name: "الاتنين اللي ما بنستغناش عنهم",
     description: "عسل برسيم 1 كجم + عسل موالح 1 كجم.",
     components: [30, 32],
@@ -1299,6 +1293,7 @@ const honeyOffers = [
   },
   {
     id: "honey-offer-five",
+    code: "901",
     name: "الخير كله في بيتك",
     description: "برسيم، موالح، حبة البركة، أعشاب جبلي وبردقوش · 600 جم من كل نوع.",
     components: [31, 33, 37, 35, 28],
@@ -1306,6 +1301,7 @@ const honeyOffers = [
   },
   {
     id: "honey-offer-kings",
+    code: "903",
     name: "ملوك العسل",
     description: "عسل سدر 500 جم + عسل أعشاب جبلي 600 جم + عسل بردقوش 600 جم.",
     components: [26, 35, 28],

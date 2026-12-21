@@ -710,11 +710,44 @@ get("shipping-zone").addEventListener("change", renderCart);
 get("search").addEventListener("input", renderCatalog);
 get("catalog-sort").addEventListener("change", renderCatalog);
 get("cart-update").hidden = !reviewedOldCart;
+/* لو الأسعار وصلت قبل الرسم، نطبقها قبل أول رسم عشان مفيش وميض بسعر قديم */
+try { applyDbPrices(); } catch {}
+/* أسعار قاعدة البيانات المشتركة: بتتكتب على نفس كائنات الخيارات اللي الكارت وصفحة المنتج بيقروا منها */
+function applyDbPrices() {
+  const P = window.bhPrices;
+  if (!P || !P.loaded) return false;
+  let changed = false;
+  for (const product of products) {
+    const byCode = product.code ? P.byCode.get(String(product.code)) : undefined;
+    for (const option of product.options) {
+      const sku = option[3];
+      const price = sku != null ? P.bySku.get("sku-" + sku) : byCode;
+      if (typeof price === "number" && price > 0 && option[1] !== price) {
+        option[1] = price;
+        changed = true;
+      }
+    }
+  }
+  return changed;
+}
+window.bhApplyDbPrices = applyDbPrices;
+
 renderFeatured();
 renderHoneyOffers();
 renderCatalog();
 renderCart();
 syncProductFromUrl();
+window.bhPrices?.ready?.then(() => {
+  if (!applyDbPrices()) return;
+  renderFeatured();
+  renderHoneyOffers();
+  renderCatalog();
+  renderCart();
+  if (get("product-dialog").open && displayedProduct) {
+    displayedProduct = undefined;
+    syncProductFromUrl();
+  }
+});
 /* recipes.js و complement.js بيتحمّلوا بعد الملف ده: لو صفحة المنتج اتفتحت من الرابط، نكمّل الوصفات والمكمّلات بعد ما يجهزوا،
    ونشيل أي شريط وصفات قديم ضافه recipes-ui.js تحت الصورة */
 document.addEventListener("DOMContentLoaded", () => {
