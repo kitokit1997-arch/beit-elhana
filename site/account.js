@@ -311,7 +311,7 @@ async function placeOrder() {
 function showPlaced(result) {
   const dialog = document.getElementById("cart-dialog");
   const body = dialog.querySelector(".cs-step-checkout") || dialog.querySelector(".cart-body");
-  try { localStorage.setItem(CART_KEY, "{}"); } catch {}
+  try { localStorage.setItem(CART_KEY, "{}"); localStorage.setItem("bh-cart-reset", "1"); } catch {}
   const html = `<div class="bh-done">
     <h3>تم استلام طلبك</h3>
     <p class="bh-done-no">رقم الطلب <b>#${esc(result.order_no)}</b></p>
