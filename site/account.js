@@ -378,9 +378,7 @@ dlg?.addEventListener("submit", async event => {
   try {
     if (kind === "login") {
       if (db.isPhone(who)) {
-        let hint = null;
-        try { hint = await db.rpc("site_phone_hint", {p_phone: db.norm(who)}, {anon: true}); } catch {}
-        throw new Error(hint ? ("دخولك بقى بالإيميل: " + hint) : "الدخول بالإيميل اللي سجلت بيه.");
+        throw new Error("الدخول بقى بالإيميل اللي سجلت بيه. لو مش فاكره، كلمنا على واتساب.");
       }
       if (!db.isEmail(who)) throw new Error("اكتب إيميل صحيح.");
       if (!pass) throw new Error("اكتب كلمة السر.");
