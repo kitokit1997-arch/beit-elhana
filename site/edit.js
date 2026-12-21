@@ -240,10 +240,16 @@ function markDraft(key, on) {
 function pencilFor(row) {
   const node = document.querySelector('[data-edit="' + row.key + '"]');
   if (!node || node.dataset.bhPencil) return;
-  /* الصورة بتستضيف القلم جوه إطارها، والنص بيتحط القلم جواه عشان كل جزء يبقى له قلمه */
-  const host = node.tagName === "IMG" ? (node.parentElement || node) : node;
+  /* بنلف الجزء في غلاف والقلم بيتحط في الغلاف، عشان لما النص يتغيّر القلم يفضل مكانه */
   node.dataset.bhPencil = "1";
-  host.classList.add("bh-edit-host");
+  let host = node.parentElement;
+  if (!host || !host.classList.contains("bh-edit-wrap")) {
+    const wrap = document.createElement(node.tagName === "IMG" ? "span" : "div");
+    wrap.className = "bh-edit-wrap" + (node.tagName === "IMG" ? " bh-inline" : "");
+    node.parentNode.insertBefore(wrap, node);
+    wrap.appendChild(node);
+    host = wrap;
+  }
   const b = make("button", "bh-pencil", "✎");
   b.type = "button";
   b.dataset.key = row.key;
