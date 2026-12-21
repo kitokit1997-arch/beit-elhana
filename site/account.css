@@ -1,0 +1,53 @@
+/* حساب العميل والطلبات */
+.bh-card { max-width: 440px; }
+.bh-card h2 { margin: 0 0 6px; }
+.bh-form { display: grid; gap: 12px; margin-top: 14px; }
+.bh-form label { display: grid; gap: 6px; font-weight: 600; font-size: 14px; }
+.bh-form input {
+  padding: 12px 14px; border: 1px solid #d9d3c4; border-radius: 12px;
+  font: inherit; background: #fff; color: #24312b;
+}
+.bh-form input:focus { outline: 2px solid #1f5d4c; outline-offset: 1px; }
+.bh-links { display: flex; gap: 14px; justify-content: center; margin-top: 14px; flex-wrap: wrap; }
+.bh-links button {
+  background: none; border: 0; padding: 4px; font: inherit; font-size: 14px;
+  color: #1f5d4c; text-decoration: underline; cursor: pointer;
+}
+.bh-stats { display: flex; gap: 10px; margin: 14px 0; }
+.bh-stats > div {
+  flex: 1; background: #f4f1e7; border-radius: 14px; padding: 12px; text-align: center;
+}
+.bh-stats b { display: block; font-size: 20px; color: #1f5d4c; }
+.bh-stats span { font-size: 12px; color: #6b7268; }
+.bh-actions { display: grid; gap: 10px; margin-top: 10px; }
+.bh-ghost {
+  background: #fff; border: 1px solid #d9d3c4; border-radius: 12px;
+  padding: 11px; font: inherit; cursor: pointer; color: #24312b;
+}
+.bh-hint { font-size: 13px; color: #6b7268; margin: 8px 0; line-height: 1.7; }
+.bh-orders { display: grid; gap: 12px; max-height: 60vh; overflow: auto; margin-top: 12px; }
+.bh-order { border: 1px solid #e4dfd2; border-radius: 14px; padding: 12px; background: #fffdf7; }
+.bh-order header { display: flex; justify-content: space-between; font-size: 13px; color: #6b7268; }
+.bh-order header b { color: #24312b; font-size: 15px; }
+.bh-order ul { margin: 8px 0; padding-inline-start: 18px; font-size: 13px; line-height: 1.8; }
+.bh-order footer { display: flex; justify-content: space-between; align-items: center; font-weight: 700; }
+.bh-order footer button {
+  background: #1f5d4c; color: #fff; border: 0; border-radius: 10px;
+  padding: 8px 14px; font: inherit; font-size: 13px; cursor: pointer;
+}
+.bh-status { font-size: 12px; margin: 6px 0; padding: 3px 10px; border-radius: 999px; display: inline-block; background: #eef2ec; color: #1f5d4c; }
+.bh-status.s-cancelled { background: #fbeceb; color: #a33a2f; }
+.bh-status.s-delivered { background: #e6f2e6; color: #2b6b34; }
+.bh-done { padding: 18px 4px; text-align: center; }
+.bh-done h3 { margin: 0 0 6px; color: #1f5d4c; }
+.bh-done-no { font-size: 18px; margin: 0 0 14px; }
+.bh-done dl { text-align: start; display: grid; gap: 6px; margin: 0 0 14px; }
+.bh-done dl > div { display: flex; justify-content: space-between; font-size: 14px; }
+.bh-done-total { border-top: 1px dashed #d9d3c4; padding-top: 8px; font-weight: 700; }
+.bh-cb { margin: 10px 0; display: grid; gap: 6px; }
+.bh-cb label { font-size: 13px; font-weight: 600; }
+.bh-cb input { padding: 10px 12px; border: 1px solid #d9d3c4; border-radius: 10px; font: inherit; }
+.bh-primary { background: #1f5d4c !important; color: #fff !important; }
+.bh-primary[disabled] { opacity: .7; }
+.bh-radio { display: flex; gap: 16px; font-weight: 400; }
+.bh-radio label { display: flex; align-items: center; gap: 6px; font-weight: 600; }
