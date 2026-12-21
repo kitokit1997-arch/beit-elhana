@@ -97,3 +97,5 @@
 .hero-cut{padding:13%;filter:drop-shadow(0 12px 14px #07292A33)}
 .kid-photo{width:auto;max-width:100%;height:clamp(110px,26vw,150px);object-fit:contain;margin-inline:auto}
 .coin-back .hero-photo:not(.hero-cut){mix-blend-mode:multiply}
+/* المسار بطول وعرض الدايرة عشان max-height 82% يتحسب صح على الصور الطويلة */
+.coin-face{grid-template-rows:100%;grid-template-columns:100%}
