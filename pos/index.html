@@ -205,8 +205,8 @@ function renderLogin(msg){
 /* ---------- shell ---------- */
 function tabsFor(){
   const r=S.me.role;
-  if(r==="manager")return[["all","كل المخازن",ic.all],["sell","بيع",ic.sell],["issue","إذن صرف",ic.issue],["recv","استلام",ic.recv],["exp","المصروفات",ic.exp],["prod","الأصناف",ic.prod],["staff","الموظفون",ic.staff],["review","المراجعة",ic.staff],["ret","مرتجع",ic.exp],["rep","التقرير",ic.rep],["log","الحركة",ic.log]];
-  if(r==="main")return[["sell","بيع",ic.sell],["stock","مخزوني",ic.box],["issue","إذن صرف",ic.issue],["recv","استلام",ic.recv],["exp","المصروفات",ic.exp],["rep","التقرير",ic.rep],["log","الحركة",ic.log]];
+  if(r==="manager")return[["all","كل المخازن",ic.all],["sell","بيع",ic.sell],["issue","إذن صرف",ic.issue],["recv","استلام",ic.recv],["exp","المصروفات",ic.exp],["prod","الأصناف",ic.prod],["staff","الموظفون",ic.staff],["review","المراجعة",ic.staff],["ord","الطلبات",ic.rep],["ret","مرتجع",ic.exp],["rep","التقرير",ic.rep],["log","الحركة",ic.log]];
+  if(r==="main")return[["sell","بيع",ic.sell],["stock","مخزوني",ic.box],["issue","إذن صرف",ic.issue],["recv","استلام",ic.recv],["exp","المصروفات",ic.exp],["ord","الطلبات",ic.rep],["rep","التقرير",ic.rep],["log","الحركة",ic.log]];
   const bt=[["sell","بيع",ic.sell],["stock","مخزوني",ic.box],["wd","سحب",ic.issue],["vissue","صرف",ic.issue],["vrecv","استلام",ic.recv],["ret","مرتجع",ic.exp],["exp","المصروفات",ic.exp],["rep","التقرير",ic.rep],["log","الحركة",ic.log]];
   return S.settings.get("returns_actor")==="staff_review"?bt:bt.filter(t=>t[0]!=="ret");
 }
@@ -216,7 +216,7 @@ function render(){
   <nav class="tabs">${tabsFor().map(([k,t,i])=>`<button data-v="${k}" class="${S.view===k?"on":""}">${i}<span>${t}</span></button>`).join("")}</nav><main id="main"></main><div id="cartbar"></div></div>`;
   $("#out").onclick=async()=>{await sb.auth.signOut();S.me=null;S.view=null;S.cart.clear();S.emp={};renderLogin()};
   document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{S.view=b.dataset.v;S.q="";S.cat="";render()});
-  ({sell:vSell,stock:vStock,all:vAll,issue:()=>vVoucher("issue"),recv:()=>vVoucher("receive"),exp:vExp,prod:vProd,staff:vStaff,rep:vRep,log:vLog,wd:vWithdraw,vissue:()=>vVoucher("issue"),vrecv:()=>vVoucher("receive"),ret:vReturn,review:vReview})[S.view]();
+  ({sell:vSell,stock:vStock,all:vAll,issue:()=>vVoucher("issue"),recv:()=>vVoucher("receive"),exp:vExp,prod:vProd,staff:vStaff,rep:vRep,log:vLog,wd:vWithdraw,vissue:()=>vVoucher("issue"),vrecv:()=>vVoucher("receive"),ret:vReturn,review:vReview,ord:vOrders})[S.view]();
 }
 function locPicker(id,onchange){
   if(S.me.role!=="manager")return"";
@@ -550,6 +550,50 @@ function vStaff(){
     $("#sn").value="";await refreshStaff();draw();e.target.disabled=false;toast("اتضاف")};
   draw();
 }
+
+/* ---------- طلبات الموقع ---------- */
+const ordState={status:""};
+const ORDST={new:"جديد",confirmed:"متأكد",out_for_delivery:"في الطريق",delivered:"اتسلم",cancelled:"ملغي",returned:"مرتجع"};
+async function vOrders(){
+  const draw=async()=>{
+    $("#main").innerHTML=`<h2>طلبات الموقع</h2><div class="muted" style="margin-bottom:8px">الطلبات الجاية من الموقع. «تسليم» هو اللي بينزّل المخزون من فاميلي مول وبيسجل فاتورة في الكاشير.</div>
+    <div class="row" style="margin-bottom:10px"><select id="os" style="max-width:220px">${[["","كل الطلبات"],["new","جديد"],["confirmed","متأكد"],["out_for_delivery","في الطريق"],["delivered","اتسلم"],["cancelled","ملغي"]].map(([v,t])=>`<option value="${v}" ${v===ordState.status?"selected":""}>${t}</option>`).join("")}</select><button class="btn ghost" id="orf">تحديث</button></div><div id="ol" class="muted">جاري التحميل...</div>`;
+    $("#os").onchange=e=>{ordState.status=e.target.value;draw()};
+    $("#orf").onclick=()=>draw();
+    let q=sb.from("orders").select("id,order_no,placed_at,status,name,phone,address,governorate,subtotal,shipping,total,cashback_used,cashback_earned,order_items(name,size_label,qty,unit_price)").order("placed_at",{ascending:false}).limit(60);
+    if(ordState.status)q=q.eq("status",ordState.status);
+    const {data,error}=await q;
+    if(error){$("#ol").innerHTML=`<div class="muted">${esc(error.message)}</div>`;return}
+    if(!data.length){$("#ol").innerHTML=`<div class="muted">مفيش طلبات</div>`;return}
+    $("#ol").innerHTML=data.map(o=>{
+      const when=new Date(o.placed_at).toLocaleString("ar-EG",{dateStyle:"short",timeStyle:"short",timeZone:"Africa/Cairo"});
+      const items=(o.order_items||[]).map(it=>`<div class="muted">${esc(it.name)} ${esc(it.size_label||"")} × ${it.qty} — ${money2(it.unit_price*it.qty)}</div>`).join("");
+      const acts=[];
+      if(o.status==="new")acts.push(`<button class="btn" data-a="confirm" data-o="${o.id}">تأكيد</button>`);
+      if(o.status==="confirmed")acts.push(`<button class="btn" data-a="out" data-o="${o.id}">خرج للتوصيل</button>`);
+      if(o.status==="out_for_delivery"||o.status==="confirmed"||o.status==="new")acts.push(`<button class="btn cta" data-a="deliver" data-o="${o.id}">تسليم</button>`);
+      if(o.status!=="delivered"&&o.status!=="cancelled")acts.push(`<button class="chip" data-a="cancel" data-o="${o.id}">إلغاء</button>`);
+      return `<div class="card" style="margin-bottom:10px"><div class="row" style="justify-content:space-between"><b>طلب #${o.order_no}</b><span class="tag">${ORDST[o.status]||o.status}</span></div>
+        <div class="muted">${esc(when)} · ${esc(o.name)} · <bdi>${esc(o.phone)}</bdi></div>
+        <div class="muted">${esc(o.address)} — ${esc(o.governorate||"")}</div>
+        <div style="margin:8px 0">${items}</div>
+        <div class="row" style="justify-content:space-between"><span class="muted">شحن ${money2(o.shipping)}${Number(o.cashback_used)>0?` · كاش باك ${money2(o.cashback_used)}`:""}</span><b>${money2(o.total)}</b></div>
+        <div class="row" style="margin-top:8px">${acts.join("")}</div></div>`;
+    }).join("");
+    document.querySelectorAll("[data-a]").forEach(b=>b.onclick=async()=>{
+      const a=b.dataset.a,id=b.dataset.o;b.disabled=true;
+      const rpc=a==="confirm"?"pos_order_confirm":a==="out"?"pos_order_out":a==="deliver"?"pos_order_deliver":"pos_order_cancel";
+      const args=a==="cancel"?{p_order:id,p_reason:"إلغاء من الكاشير"}:{p_order:id};
+      const {error}=await sb.rpc(rpc,args);
+      if(error){toast(error.message,true);b.disabled=false;return}
+      toast(a==="deliver"?"اتسلم واتسجلت الفاتورة":a==="confirm"?"اتأكد":a==="out"?"خرج للتوصيل":"اتلغى");
+      if(a==="deliver")await refreshStock?.();
+      draw();
+    });
+  };
+  draw();
+}
+
 /* ---------- report ---------- */
 const repState={y:new Date().getFullYear(),m:new Date().getMonth()+1,loc:""};
 const MONTHS=["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
