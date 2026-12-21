@@ -257,6 +257,7 @@ function lvl(){return (S.me&&Number.isFinite(Number(S.me.level)))?Number(S.me.le
 function canEdit(){return lvl()>=3}
 function canDel(){return lvl()>=4}
 function canRead(){return lvl()>=2}
+function bottomTabs(){return allowedPages().map(p=>`<button data-v="${p}" class="${S.view===p?"on":""}">${ic[PAGE_ICON[p]]||ic.all}<span>${esc(PAGE_T[p])}</span></button>`).join("")}
 function navGroups(){const a=allowedPages();return GROUP_ORDER.map(([gk,gt])=>({k:gk,t:gt,pages:a.filter(p=>PAGE_GROUP[p]===gk)})).filter(g=>g.pages.length)}
 function render(){
   const m=S.me;const roleTxt=m.role==="manager"?"منيجر":locName(m.location_id);
@@ -266,13 +267,14 @@ function render(){
   $("#root").innerHTML=`<div class="app"><div class="top"><button id="menu" aria-label="القائمة">☰</button><span class="brand">بيت الهنا</span><span class="where">${esc(roleTxt)}</span><button id="out">خروج</button></div>
   <div class="shell"><aside class="side ${S.sideOpen?"open":""}" id="side">${gs.map(g=>`<button class="grp ${g.k===curG?"on":""}" data-g="${g.k}">${ic[PAGE_ICON[g.pages[0]]]||ic.all}<span>${esc(g.t)}</span></button>`).join("")}
   <div class="sep"></div><div class="foot"><button id="pw">كلمة السر</button></div></aside>
-  <div class="content"><div class="subnav" id="subnav"></div><main id="main"></main></div></div><div id="cartbar"></div></div>`;
+  <div class="content"><div class="subnav" id="subnav"></div><main id="main"></main></div></div><nav class="tabs">${bottomTabs()}</nav><div id="cartbar"></div></div>`;
   const g=gs.find(x=>x.k===curG);
   if(g&&g.pages.length>1){$("#subnav").innerHTML=g.pages.map(p=>`<button data-p="${p}" class="${S.view===p?"on":""}">${esc(PAGE_T[p])}</button>`).join("");$("#subnav").querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>{S.view=b.dataset.p;S.q="";S.cat="";render()})}
   else $("#subnav").innerHTML="";
   const closeSide=()=>{S.sideOpen=false;const el=$("#side");if(el)el.classList.remove("open");const sc=$("#scrim");if(sc)sc.remove()};
   $("#menu").onclick=()=>{S.sideOpen=!S.sideOpen;const el=$("#side");if(el)el.classList.toggle("open",S.sideOpen);
     if(S.sideOpen&&window.innerWidth<=900&&!$("#scrim")){document.body.insertAdjacentHTML("beforeend",`<div id="scrim"></div>`);$("#scrim").onclick=closeSide}};
+  document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{S.view=b.dataset.v;S.q="";S.cat="";closeSide();render()});
   document.querySelectorAll(".side .grp").forEach(b=>b.onclick=()=>{const gg=gs.find(x=>x.k===b.dataset.g);if(!gg)return;S.view=gg.pages[0];S.q="";S.cat="";closeSide();render()});
   $("#out").onclick=async()=>{await sb.auth.signOut();S.me=null;S.view=null;S.cart.clear();S.emp={};renderLogin()};
   $("#pw").onclick=()=>changePwSheet();
