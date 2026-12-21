@@ -246,10 +246,10 @@ const ROLE_PAGES={
   main:["sell","stock","issue","recv","exp","rep","log"],
   branch:["sell","stock","wd","vissue","vrecv","ret","exp","rep","log"]
 };
-const PAGE_T={sell:"بيع",all:"كل المخازن",stock:"مخزوني",issue:"إذن صرف",recv:"استلام",ret:"مرتجع",vissue:"صرف",vrecv:"استلام",wd:"سحب",sup:"الموردين",exp:"المصروفات",prod:"الأصناف",staff:"أسماء البيع",users:"الحسابات والصلاحيات",review:"المراجعة",rep:"التقرير",log:"الحركة"};
+const PAGE_T={sell:"بيع",all:"كل المخازن",stock:"مخزوني",issue:"إذن صرف",recv:"استلام",ret:"مرتجع",vissue:"صرف",vrecv:"استلام",wd:"سحب",sup:"الموردين",exp:"المصروفات",prod:"الأصناف",staff:"أسماء البيع",users:"الحسابات والصلاحيات",review:"عكس الأذونات",rep:"التقرير",log:"الحركة"};
 const PAGE_ICON={sell:"sell",all:"all",stock:"box",issue:"issue",recv:"recv",ret:"exp",vissue:"issue",vrecv:"recv",wd:"issue",sup:"sup",exp:"exp",prod:"prod",staff:"staff",users:"users",review:"staff",rep:"rep",log:"log"};
-const PAGE_GROUP={sell:"sell",all:"inv",stock:"inv",issue:"move",recv:"move",ret:"move",vissue:"move",vrecv:"move",wd:"move",sup:"sup",exp:"exp",prod:"prod",staff:"staff",users:"staff",review:"review",rep:"rep",log:"log"};
-const GROUP_ORDER=[["sell","بيع"],["inv","المخزون"],["move","حركة البضائع"],["sup","الموردين"],["exp","المصروفات"],["prod","الأصناف"],["staff","الموظفون"],["review","المراجعة"],["rep","التقرير"],["log","الحركة"]];
+const PAGE_GROUP={sell:"sell",all:"inv",stock:"inv",issue:"move",recv:"move",ret:"move",vissue:"move",vrecv:"move",wd:"move",sup:"sup",exp:"exp",prod:"prod",staff:"staff",users:"staff",review:"move",rep:"rep",log:"log"};
+const GROUP_ORDER=[["sell","بيع"],["inv","المخزون"],["move","حركة البضائع"],["sup","الموردين"],["exp","المصروفات"],["prod","الأصناف"],["staff","الموظفون"],["rep","التقرير"],["log","الحركة"]];
 function allowedPages(){const m=S.me;if(!m)return[];if(Array.isArray(m.pages)&&m.pages.length)return m.pages.filter(p=>PAGE_T[p]);return ROLE_PAGES[m.role]||ROLE_PAGES.branch}
 function can(p){return allowedPages().includes(p)}
 function lvl(){return (S.me&&Number.isFinite(Number(S.me.level)))?Number(S.me.level):3}
@@ -491,20 +491,57 @@ function vRecv(){
     recvState.lines=new Map();recvState.note="";await refreshStock();toast("اتضافت للمخزون");vRecv()};
 }
 /* ---------- products (manager) ---------- */
+async function loadAllProds(){
+  const {data,error}=await sb.from("products").select("*").order("code");
+  if(error)throw error;
+  S.prodAll=data||[];
+}
 function vProd(){
-  $("#main").innerHTML=`<div class="row"><h2 class="sp">الأصناف</h2><button class="btn ghost" id="imp">استيراد شيت</button></div><div class="search"><input type="search" id="q" placeholder="كود أو اسم" value="${esc(S.q)}"></div><div class="chips" id="cch"></div>
-  <div class="table-wrap" style="max-height:70vh"><table><thead><tr><th>الكود</th><th class="l">الاسم</th><th>الحجم</th><th>السعر</th></tr></thead><tbody id="tb"></tbody></table></div>`;
+  S.prodShowOff=S.prodShowOff||false;
+  $("#main").innerHTML=`<div class="row" style="flex-wrap:wrap"><h2 class="sp">الأصناف</h2><button class="chip ${S.prodShowOff?"on":""}" id="offt">${S.prodShowOff?"إخفاء الموقوفة":"عرض الموقوفة"}</button><button class="btn ghost" id="imp">استيراد شيت</button></div>
+  <div class="search"><input type="search" id="q" placeholder="كود أو اسم" value="${esc(S.q)}"></div><div class="chips" id="cch"></div>
+  <div id="tb" class="muted">جاري التحميل...</div>`;
   const draw=()=>{
     $("#cch").innerHTML=sellChips().map(([v,t])=>chipHtml(v,t,S.cat===v)).join("");
     $("#cch").querySelectorAll(".chip").forEach(b=>b.onclick=()=>{S.cat=b.dataset.c;draw()});
-    $("#tb").innerHTML=S.prods.filter(p=>(!S.cat||p.category===S.cat)&&matchP(p,S.q)).map(p=>`<tr><td><input type="text" value="${esc(p.code)}" data-f="code" data-id="${p.id}" style="width:80px;direction:ltr;text-align:center"></td><td class="l"><span class="pimg" style="display:inline-flex;width:36px;height:36px;vertical-align:middle;margin-inline-end:8px">${img(p)}</span><input type="text" value="${esc(p.name)}" data-f="name" data-id="${p.id}" style="width:min(320px,60vw);display:inline-block"></td><td>${esc(p.size_label||"")}</td><td><input type="number" value="${p.price??""}" placeholder="—" data-f="price" data-id="${p.id}" style="width:100px;text-align:center"></td></tr>`).join("");
-    document.querySelectorAll("#tb input").forEach(i=>i.onchange=async()=>{const p=S.byId.get(i.dataset.id);const row={code:p.code,name:p.name,price:p.price};
-      const f=i.dataset.f;row[f]=f==="price"?(i.value===""?null:Number(i.value)):i.value.trim();
-      const {error}=await sb.rpc("app_update_product",{p_id:p.id,p_price:row.price,p_name:row.name,p_code:row.code});
-      if(error){toast(error.message.includes("duplicate")?"الكود ده مستخدم":error.message,true);i.value=p[f]??"";return}
-      Object.assign(p,row);toast("اتحفظ")})};
-  $("#q").oninput=e=>{S.q=e.target.value;draw()};draw();
+    const list=(S.prodAll||[]).filter(p=>(S.prodShowOff||p.active!==false)&&(!S.cat||p.category===S.cat)&&matchP(p,S.q));
+    $("#tb").outerHTML=`<div class="table-wrap" id="tb" style="max-height:70vh"><table><thead><tr><th>الكود</th><th class="l">الصنف</th><th>السعر</th><th>QR</th><th></th></tr></thead><tbody>${list.map(p=>`<tr style="${p.active===false?"opacity:.55":""}"><td dir="ltr">${esc(p.code)}</td><td class="l"><span class="pimg" style="display:inline-flex;width:40px;height:40px;vertical-align:middle;margin-inline-end:8px">${img(p)}</span><b>${esc(p.name)}</b> <span class="muted">${esc(p.size_label||"")}</span>${p.active===false?` <span class="tag">موقوف</span>`:""}<div class="muted">${esc(p.category||"")}</div></td><td dir="ltr"><b>${p.price==null?"—":money2(p.price)}</b></td><td><button class="chip" data-qr="${p.id}">${ic.qr}</button></td><td><div class="row" style="gap:6px;justify-content:flex-end"><button class="chip" data-ed="${p.id}">تعديل</button><button class="chip" data-off="${p.id}">${p.active===false?"تشغيل":"إيقاف"}</button></div></td></tr>`).join("")||`<tr><td colspan="5" class="muted">مفيش أصناف مطابقة</td></tr>`}</tbody></table></div>`;
+    $("#tb").querySelectorAll("[data-qr]").forEach(b=>b.onclick=()=>labelSheet(b.dataset.qr));
+    $("#tb").querySelectorAll("[data-ed]").forEach(b=>b.onclick=()=>prodSheet(b.dataset.ed));
+    $("#tb").querySelectorAll("[data-off]").forEach(b=>b.onclick=async()=>{
+      const p=(S.prodAll||[]).find(x=>x.id===b.dataset.off);if(!p)return;
+      b.disabled=true;
+      const {error}=await sb.rpc("app_product_save",{p_id:p.id,p_name:p.name,p_code:p.code,p_price:p.price,p_size:p.size_label,p_category:p.category,p_active:!(p.active!==false)});
+      if(error){toast(error.message,true);b.disabled=false;return}
+      await loadAllProds();await loadData();draw();toast(p.active===false?"اتشغّل":"اتوقف — مش هيظهر في الكاشير ولا الموقع")});
+  };
+  $("#q").oninput=e=>{S.q=e.target.value;draw()};
+  $("#offt").onclick=()=>{S.prodShowOff=!S.prodShowOff;vProd()};
   $("#imp").onclick=openImport;
+  loadAllProds().then(draw).catch(e=>{const t=$("#tb");if(t)t.textContent=e.message});
+}
+function prodSheet(id){
+  const p=(S.prodAll||[]).find(x=>x.id===id);if(!p)return;
+  document.body.insertAdjacentHTML("beforeend",`<div class="sheet" id="sh"><div class="box" style="max-height:88vh;overflow:auto">
+  <h2>${esc(p.name)}</h2>
+  <div class="row" style="gap:12px;align-items:flex-start"><div class="pimg" style="width:84px;height:84px;flex:0 0 auto">${img(p)}</div>
+  <div class="qrbox" style="flex:0 0 auto">${qrSvg(p.code)}</div></div>
+  <label>الاسم<input type="text" id="pn" value="${esc(p.name)}"></label>
+  <div class="row" style="flex-wrap:wrap"><label class="sp">الكود<input type="text" id="pc" dir="ltr" value="${esc(p.code)}"></label><label class="sp">المقاس<input type="text" id="pz" value="${esc(p.size_label||"")}"></label></div>
+  <div class="row" style="flex-wrap:wrap"><label class="sp">السعر<input type="number" id="pp" value="${p.price??""}"></label><label class="sp">القسم<input type="text" id="pg" value="${esc(p.category||"")}"></label></div>
+  <div class="row" style="margin-top:10px;flex-wrap:wrap"><button class="chip" id="pq">طباعة الكود</button><button class="chip ${p.active===false?"":"on"}" id="pa">${p.active===false?"الصنف موقوف":"الصنف شغال"}</button></div>
+  <div class="row" style="margin-top:14px"><button class="btn ghost" id="cc">إلغاء</button><button class="btn" id="ok">حفظ</button></div></div></div>`);
+  let active=p.active!==false;
+  $("#cc").onclick=closeSheet;
+  $("#pq").onclick=()=>{closeSheet();labelSheet(p.id)};
+  $("#pa").onclick=()=>{active=!active;const b=$("#pa");b.textContent=active?"الصنف شغال":"الصنف موقوف";b.classList.toggle("on",active)};
+  $("#ok").onclick=async()=>{
+    const name=$("#pn").value.trim(),code=$("#pc").value.trim(),size=$("#pz").value.trim(),cat=$("#pg").value.trim(),price=$("#pp").value===""?null:Number($("#pp").value);
+    if(!name||!code){toast("الاسم والكود مطلوبين",true);return}
+    const {error}=await sb.rpc("app_product_save",{p_id:p.id,p_name:name,p_code:code,p_price:price,p_size:size||null,p_category:cat||null,p_active:active});
+    if(error){toast(error.message.includes("duplicate")?"الكود ده مستخدم":error.message,true);return}
+    await loadAllProds();await loadData();closeSheet();toast("اتحفظ");vProd();
+  };
 }
 function parseCSV(t){
   const rows=[];let r=[],c="",q=false;t=t.replace(/^\uFEFF/,"");
@@ -1040,6 +1077,13 @@ function supSheet(id){
 const userState={q:""};
 async function loadProfs(){const {data,error}=await sb.from("profiles").select("*").order("username");if(error)throw error;S.profs=data||[]}
 const ROLE_T={manager:"منيجر",main:"مسؤول مخزن",branch:"فرع"};
+const ROLE_PRESETS={
+  "كاشير":{level:3,pages:["sell","stock"]},
+  "محاسب":{level:3,pages:["exp","rep","log","all"]},
+  "تسويق":{level:2,pages:["prod","all","rep"]},
+  "مدير":{level:4,pages:["sell","all","stock","issue","recv","ret","review","sup","exp","prod","staff","rep","log"]},
+  "سوبر أدمن":{level:4,pages:["sell","all","stock","issue","recv","ret","review","sup","exp","prod","staff","users","rep","log"]}
+};
 const LEVEL_T={1:"عرض فقط",2:"عرض وقراءة",3:"عرض وتعديل",4:"عرض وتعديل وحذف"};
 async function vUsers(){
   if(!can("users")&&S.me.role!=="manager"){toast("مش مسموح",true);return}
@@ -1066,6 +1110,7 @@ function userSheet(uid){
   <label>الاسم<input type="text" id="un" value="${esc(p?(p.full_name||p.username):"")}"></label>
   <label>رقم التليفون<input type="text" id="up" dir="ltr" inputmode="tel" value="${esc(p?(p.phone||p.username):"")}" ${p?"disabled":""}></label>
   ${p?"":`<label>كلمة السر<input type="password" id="upw" placeholder="٦ حروف على الأقل"></label>`}
+  <label>المسمى الوظيفي (بيملا الصلاحية والصفحات لوحده)<select id="ups"><option value="">— اختار مسمى —</option>${Object.keys(ROLE_PRESETS).map(k=>`<option>${esc(k)}</option>`).join("")}</select></label>
   <div class="row" style="flex-wrap:wrap">
     <label class="sp">الدور<select id="ur">${Object.entries(ROLE_T).map(([k,t])=>`<option value="${k}" ${(p?p.role:"branch")===k?"selected":""}>${t}</option>`).join("")}</select></label>
     <label class="sp">المكان<select id="ul"><option value="">بدون</option>${S.locs.map(l=>`<option value="${l.id}" ${p&&p.location_id===l.id?"selected":""}>${esc(l.name)}</option>`).join("")}</select></label>
@@ -1076,6 +1121,9 @@ function userSheet(uid){
   ${p?`<div class="row" style="margin-top:12px;flex-wrap:wrap"><input type="password" id="rpw" class="sp" placeholder="كلمة سر جديدة (اختياري)"><button class="chip" id="setpw">تغيير</button><button class="chip" id="tgl">${p.active===false?"تشغيل الحساب":"إيقاف الحساب"}</button></div>`:""}
   <div class="row" style="margin-top:14px"><button class="btn ghost" id="cc">إلغاء</button><button class="btn" id="ok">حفظ</button></div></div></div>`);
   $("#cc").onclick=closeSheet;
+  if($("#ups"))$("#ups").onchange=e=>{const pr=ROLE_PRESETS[e.target.value];if(!pr)return;
+    $("#uv").value=String(pr.level);
+    document.querySelectorAll("#sh input[type=checkbox]").forEach(i=>{i.checked=pr.pages.includes(i.value)})};
   const chosen=()=>[...document.querySelectorAll("#sh input[type=checkbox]")].filter(i=>i.checked).map(i=>i.value);
   $("#ok").onclick=async e=>{
     const nm=$("#un").value.trim(),ph=$("#up").value.trim(),role=$("#ur").value,loc=$("#ul").value||null,lv=Number($("#uv").value),pgs=chosen();
