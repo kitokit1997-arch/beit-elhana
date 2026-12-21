@@ -725,13 +725,14 @@ function applyDbPrices() {
     let anyOff = false, allOff = true;
     for (const option of product.options) {
       const sku = option[3];
-      const price = sku != null ? P.bySku.get("sku-" + sku) : byCode;
+      /* الباكدجات ملهاش sku رقمي: مفتاحها id المنتج نفسه (زي "breakfast") */
+      const price = sku != null ? P.bySku.get("sku-" + sku) : (P.bySku.get(product.id) ?? byCode);
       if (typeof price === "number" && price > 0 && option[1] !== price) {
         option[1] = price;
         changed = true;
       }
       /* منتج متوقف في الكاشير: الخيار بيتشال، ولو كل خيارات المنتج وقفت المنتج نفسه يختفي */
-      const off = sku != null ? hidden.has("sku-" + sku) : (product.code ? hidden.has("code:" + String(product.code)) : false);
+      const off = sku != null ? hidden.has("sku-" + sku) : (hidden.has(product.id) || (product.code ? hidden.has("code:" + String(product.code)) : false));
       if (option.hidden !== off) { option.hidden = off; changed = true; }
       if (off) anyOff = true; else allOff = false;
     }
