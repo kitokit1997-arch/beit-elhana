@@ -110,6 +110,8 @@ if (page) {
   });
   render();
   rerenderPage = render;
+  /* إعادة الرسم لما توصل وصفات جديدة من الداتابيز (صفحة الإدارة) */
+  window.bhRecipesRerender = () => { try { render(); } catch {} };
   /* وصفات كبيرة في الرئيسية: كارت صورة بعرض الشاشة تقريبًا */
   const teaser = document.getElementById("rx-teaser");
   const pick = [...recipeCategories.filter(([id]) => id !== "all").map(([id]) => recipes.find(r => r.cat === id)).filter(Boolean), ...recipes].filter((r, i, a) => a.indexOf(r) === i).slice(0, 6);
@@ -420,5 +422,5 @@ try {
 })();
 
 
-/* إعادة رسم صفحة الوصفات بعد ما توصل وصفات جديدة من الداتابيز */
-window.bhRecipesRerender = () => { try { rerenderPage(); } catch {} };
+/* فهرس الوصفات: يخلي الوصفات الجديدة من الداتابيز تتفتح من الكارت بتاعها */
+window.bhRecipesIndex = () => { try { for (const r of recipes) if (!byId.has(r.id)) byId.set(r.id, r); } catch {} };

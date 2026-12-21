@@ -1227,4 +1227,5 @@ window.bhAddRecipes = list => {
     recipes.push(item);
     have.add(item.id);
   }
+  window.bhRecipesIndex?.();
 };
