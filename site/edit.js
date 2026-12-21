@@ -224,30 +224,36 @@ function openContentEditor(row) {
 }
 
 function markDraft(key, on) {
-  const node = document.querySelector('[data-edit="' + key + '"]');
-  const pencil = node && node.parentElement ? node.parentElement.querySelector(":scope > .bh-pencil") : null;
+  const pencil = document.querySelector('.bh-pencil[data-key="' + key + '"]');
   if (pencil) pencil.classList.toggle("has-draft", on);
-  const host = node && node.parentElement;
+  const host = pencil && pencil.parentElement;
   if (!host) return;
-  let chip = host.querySelector(":scope > .bh-draft-chip");
-  if (on && !chip) { chip = make("span", "bh-draft-chip", "مسودة"); host.appendChild(chip); }
+  let chip = host.querySelector(':scope > .bh-draft-chip[data-key="' + key + '"]');
+  if (on && !chip) {
+    chip = make("span", "bh-draft-chip", "مسودة");
+    chip.dataset.key = key;
+    host.appendChild(chip);
+  }
   if (!on && chip) chip.remove();
 }
 
 function pencilFor(row) {
   const node = document.querySelector('[data-edit="' + row.key + '"]');
   if (!node || node.dataset.bhPencil) return;
-  const host = node.parentElement || node;
+  /* الصورة بتستضيف القلم جوه إطارها، والنص بيتحط القلم جواه عشان كل جزء يبقى له قلمه */
+  const host = node.tagName === "IMG" ? (node.parentElement || node) : node;
   node.dataset.bhPencil = "1";
   host.classList.add("bh-edit-host");
   const b = make("button", "bh-pencil", "✎");
   b.type = "button";
+  b.dataset.key = row.key;
   b.title = "تعديل: " + (row.label || row.key);
   if (row.draft !== null && row.draft !== undefined) b.classList.add("has-draft");
   b.onclick = e => { e.preventDefault(); e.stopPropagation(); openContentEditor(row); };
   host.appendChild(b);
   if (row.draft !== null && row.draft !== undefined) {
     const chip = make("span", "bh-draft-chip", "مسودة");
+    chip.dataset.key = row.key;
     host.appendChild(chip);
   }
 }
