@@ -356,6 +356,131 @@ function addRecipeButton() {
   head.insertAdjacentElement("afterend", b);
 }
 
+
+/* ---------- إضافة منتج / عرض (بيكتب في جداول الكاشير عن طريق دوال الإدارة) ---------- */
+const CASH_CATS = ["السمن والزيوت والخل","الإسبريدات والطحينة","العسل ومنتجات الخلية","التمور والمكسرات","البذور والألياف","الدقيق والشوفان","المنتجات الطبيعية والأعشاب","المحليات والكاكاو","التوابل والأملاح","الزيوت الطبيعية","عروض"];
+
+async function rpc(name, body) {
+  const t = await token();
+  const res = await fetch(URL + "/rest/v1/rpc/" + name, {
+    method: "POST",
+    headers: {apikey: KEY, "Content-Type": "application/json", ...(t ? {Authorization: "Bearer " + t} : {})},
+    body: JSON.stringify(body || {})
+  });
+  const text = await res.text();
+  let data = null;
+  try { data = text ? JSON.parse(text) : null; } catch { data = text; }
+  if (!res.ok) throw new Error((data && (data.message || data.details || data.hint)) || ("خطأ " + res.status));
+  return data;
+}
+
+function openProductEditor() {
+  const box = make("div");
+  box.innerHTML = `
+    <h3>منتج جديد</h3>
+    <p class="bh-key">بيتسجل في الكاشير، ومنه للأسعار والمخزون</p>
+    <label>كود المنتج<input type="text" id="bh-p-code" dir="ltr" placeholder="مثال: 120"></label>
+    <label>اسم المنتج<input type="text" id="bh-p-name" placeholder="مثال: عسل البرسيم"></label>
+    <label>العبوة / الحجم<input type="text" id="bh-p-size" placeholder="مثال: ٥٠٠ جم"></label>
+    <label>القسم<select id="bh-p-cat">${CASH_CATS.map(c => `<option value="${c}">${c}</option>`).join("")}</select></label>
+    <label>السعر<input type="number" id="bh-p-price" min="0" step="0.5" placeholder="0"></label>
+    <label>الصورة (اسم الصورة في الموقع، تقدر تسيبه فاضي)<input type="text" id="bh-p-image" dir="ltr" placeholder="oil-glass-250"></label>
+    <p class="bh-err" id="bh-p-err"></p>
+    <p class="bh-ok" id="bh-p-ok"></p>
+    <div class="bh-ed-row">
+      <button type="button" class="primary" id="bh-p-save">حفظ المنتج</button>
+      <button type="button" id="bh-p-cancel">إلغاء</button>
+    </div>`;
+  openOverlay(box);
+  const err = box.querySelector("#bh-p-err"), ok = box.querySelector("#bh-p-ok");
+  box.querySelector("#bh-p-cancel").onclick = closeOverlay;
+  box.querySelector("#bh-p-save").onclick = async e => {
+    e.target.disabled = true; err.textContent = ""; ok.textContent = "";
+    try {
+      const price = Number(box.querySelector("#bh-p-price").value);
+      if (!box.querySelector("#bh-p-code").value.trim()) throw new Error("اكتب كود المنتج.");
+      if (!box.querySelector("#bh-p-name").value.trim()) throw new Error("اكتب اسم المنتج.");
+      if (!(price > 0)) throw new Error("اكتب سعر أكبر من صفر.");
+      const id = await rpc("app_site_admin_create_product", {
+        p_code: box.querySelector("#bh-p-code").value.trim(),
+        p_name: box.querySelector("#bh-p-name").value.trim(),
+        p_size: box.querySelector("#bh-p-size").value.trim(),
+        p_category: box.querySelector("#bh-p-cat").value,
+        p_price: price,
+        p_image: box.querySelector("#bh-p-image").value.trim() || null,
+        p_active: true
+      });
+      ok.textContent = "المنتج اتسجل في الكاشير: " + (typeof id === "string" ? id.slice(0, 8) : "");
+    } catch (ex) { err.textContent = ex.message; }
+    finally { e.target.disabled = false; }
+  };
+}
+
+function openOfferEditor() {
+  const box = make("div");
+  box.innerHTML = `
+    <h3>عرض جديد</h3>
+    <p class="bh-key">عرض = باكدج من أصناف موجودة، بسعر أقل</p>
+    <label>كود العرض<input type="text" id="bh-o-code" dir="ltr" placeholder="مثال: 910"></label>
+    <label>اسم العرض<input type="text" id="bh-o-name" placeholder="مثال: باكدج العسل"></label>
+    <label>العبوة / الوصف<input type="text" id="bh-o-size" placeholder="مثال: ٣ عبوات"></label>
+    <label>سعر العرض<input type="number" id="bh-o-price" min="0" step="0.5" placeholder="0"></label>
+    <label>الخصم<input type="number" id="bh-o-disc" min="0" step="0.5" value="0"></label>
+    <label>الصورة (اختياري)<input type="text" id="bh-o-image" dir="ltr"></label>
+    <label>أصناف العرض (كود الصنف والكمية)<textarea id="bh-o-items" rows="4" dir="ltr" placeholder="065 x1&#10;021 x1"></textarea></label>
+    <p class="bh-err" id="bh-o-err"></p>
+    <p class="bh-ok" id="bh-o-ok"></p>
+    <div class="bh-ed-row">
+      <button type="button" class="primary" id="bh-o-save">حفظ العرض</button>
+      <button type="button" id="bh-o-cancel">إلغاء</button>
+    </div>`;
+  openOverlay(box);
+  const err = box.querySelector("#bh-o-err"), ok = box.querySelector("#bh-o-ok");
+  box.querySelector("#bh-o-cancel").onclick = closeOverlay;
+  box.querySelector("#bh-o-save").onclick = async e => {
+    e.target.disabled = true; err.textContent = ""; ok.textContent = "";
+    try {
+      const price = Number(box.querySelector("#bh-o-price").value);
+      if (!box.querySelector("#bh-o-code").value.trim()) throw new Error("اكتب كود العرض.");
+      if (!(price > 0)) throw new Error("اكتب سعر العرض.");
+      const items = box.querySelector("#bh-o-items").value.split("\n").map(l => l.trim()).filter(Boolean).map(line => {
+        const m = line.match(/^([0-9A-Za-z\-]+)\s*(?:x|×|\*)?\s*(\d+)?$/);
+        if (!m) throw new Error("سطر الأصناف مش مفهوم: " + line);
+        return {code: m[1], qty: Number(m[2] || 1)};
+      });
+      if (!items.length) throw new Error("اكتب أصناف العرض.");
+      const id = await rpc("app_site_admin_create_offer", {
+        p_code: box.querySelector("#bh-o-code").value.trim(),
+        p_name: box.querySelector("#bh-o-name").value.trim(),
+        p_size: box.querySelector("#bh-o-size").value.trim(),
+        p_price: price,
+        p_discount: Number(box.querySelector("#bh-o-disc").value || 0),
+        p_image: box.querySelector("#bh-o-image").value.trim() || null,
+        p_items: items
+      });
+      ok.textContent = "العرض اتسجل في الكاشير: " + (typeof id === "string" ? id.slice(0, 8) : "");
+    } catch (ex) { err.textContent = ex.message; }
+    finally { e.target.disabled = false; }
+  };
+}
+
+function addShopButtons() {
+  const shopHead = document.getElementById("shop-title");
+  if (shopHead && !document.getElementById("bh-add-product")) {
+    const b = make("button", "bh-add", "＋ إضافة منتج");
+    b.type = "button"; b.id = "bh-add-product";
+    b.onclick = () => openProductEditor();
+    shopHead.insertAdjacentElement("afterend", b);
+  }
+  const offHead = document.getElementById("offers-title");
+  if (offHead && !document.getElementById("bh-add-offer")) {
+    const b = make("button", "bh-add", "＋ إضافة عرض");
+    b.type = "button"; b.id = "bh-add-offer";
+    b.onclick = () => openOfferEditor();
+    offHead.insertAdjacentElement("afterend", b);
+  }
+}
+
 /* ---------- تشغيل ---------- */
 async function start() {
   try {
@@ -368,6 +493,7 @@ async function start() {
     if (bar) bar.insertAdjacentHTML("beforeend", `<span style="color:#ffb4a8">${esc(e.message)}</span>`);
   });
   addRecipeButton();
+  addShopButtons();
 }
 
 start();
