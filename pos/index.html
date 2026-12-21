@@ -347,7 +347,8 @@ function drawCart(){
 }
 const DISCOUNT={};  /* per-location discount percent, manager only */
 function discPct(){return S.me&&S.me.role==="manager"?(DISCOUNT[S.loc]||0):0}
-function cartNums(){const {t,n}=cartTotal();const pct=discPct();const d=Math.round(t*pct/100);return {sub:t,disc:d,net:t-d,n,pct}}
+function codeDisc(net){return S.codeInfo?Math.round(net*(Number(S.codeInfo.buyer_pct)||0)*100)/100:0}
+function cartNums(){const {t,n}=cartTotal();const pct=discPct();const d=Math.round(t*pct/100);const net=t-d;const cd=codeDisc(net);return {sub:t,disc:d,net,n,pct,codeDisc:cd,total:Math.round((net-cd)*100)/100}}
 function openCart(){
   const draw=()=>{
     const {t,n}=cartTotal();
@@ -356,12 +357,23 @@ function openCart(){
     ${S.me.role==="manager"?`<div class="row" style="margin-top:12px;flex-wrap:wrap;align-items:center"><span class="muted sp">خصم</span><button class="chip" data-dm="1">−</button><b style="min-width:52px;text-align:center">${num(cartNums().pct)}٪</b><button class="chip" data-dp="1">+</button><button class="chip" data-ds="0">٠٪</button><button class="chip" data-ds="5">٥٪</button><button class="chip" data-ds="10">١٠٪</button></div>
     <div class="muted" style="margin-top:6px">قبل الخصم ${money2(cartNums().sub)} · الخصم ${money2(cartNums().disc)}</div>`:""}
     <div class="row" style="margin-top:12px;flex-wrap:wrap;align-items:center"><span class="muted sp">طريقة الدفع</span>${Object.entries(PAY).map(([k,t])=>`<button class="chip ${S.pay===k?"on":""}" data-pm="${k}">${t}</button>`).join("")}</div>
-    <div class="row" style="margin-top:14px"><b class="sp" style="font-size:20px">الإجمالي ${money2(cartNums().net)}</b><button class="btn ghost" id="cc">رجوع</button><button class="btn cta" id="ok">تأكيد البيع</button></div></div></div>`;
+    <div class="row" style="margin-top:10px;flex-wrap:wrap;align-items:center;gap:8px"><span class="muted sp">كود خصم عميل</span><input type="text" id="dcode" dir="ltr" value="${esc(S.code||"")}" placeholder="مثال A1B2C3" style="max-width:170px;text-align:center;letter-spacing:1px"><button class="chip" id="dchk">تحقق</button>${S.codeInfo?`<button class="chip" id="dclr">مسح</button>`:""}</div>
+    <div class="muted" id="dcinfo" style="margin-top:4px">${S.codeInfo?`الكود لـ <b>${esc(S.codeInfo.owner_name||"")}</b> · خصم ${Math.round((Number(S.codeInfo.buyer_pct)||0)*1000)/10}٪ عليك و ${Math.round((Number(S.codeInfo.commission_pct)||0)*1000)/10}٪ عمولة لصاحبه`:"لو العميل معاه كود حد، اكتبه هنا."}</div>
+    ${S.codeInfo?`<div class="muted" style="margin-top:4px">خصم الكود ${money2(cartNums().codeDisc)}</div>`:""}
+    <div class="row" style="margin-top:14px"><b class="sp" style="font-size:20px">الإجمالي ${money2(cartNums().total)}</b><button class="btn ghost" id="cc">رجوع</button><button class="btn cta" id="ok">تأكيد البيع</button></div></div></div>`;
     document.body.insertAdjacentHTML("beforeend",S.sheet);
     const sh=$("#sh");
     sh.onclick=e=>{if(e.target===sh){closeSheet();drawCart()}};
     $("#cc").onclick=()=>{closeSheet();drawCart()};
     sh.querySelectorAll("[data-pm]").forEach(b=>b.onclick=()=>{S.pay=b.dataset.pm;closeSheet();draw()});
+    if($("#dchk"))$("#dchk").onclick=async()=>{
+      const v=($("#dcode").value||"").trim().toUpperCase();
+      if(!v){S.code=null;S.codeInfo=null;closeSheet();draw();return}
+      const {data,error}=await sb.rpc("app_code_info",{p_code:v});
+      if(error){toast(error.message,true);return}
+      if(!data||!data.found){S.code=null;S.codeInfo=null;toast("الكود مش موجود",true);closeSheet();draw();return}
+      S.code=v;S.codeInfo=data;closeSheet();draw()};
+    if($("#dclr"))$("#dclr").onclick=()=>{S.code=null;S.codeInfo=null;closeSheet();draw()};
     sh.querySelectorAll("[data-dm],[data-dp],[data-ds]").forEach(b=>b.onclick=()=>{S.saleReq=null;
       let v=discPct();
       if(b.dataset.dm)v=Math.max(0,v-1);
@@ -375,9 +387,10 @@ function openCart(){
       if(!emp&&S.staff.some(s=>s.active&&s.location_id===S.loc)){toast("اختار اسمك من قايمة مين اللي بيبيع الأول",true);e.target.disabled=false;return}
       const items=[...S.cart].map(([product_id,qty])=>({product_id,qty}));
       S.saleReq=S.saleReq||uid();
-      const {error}=await sb.rpc("app_sell_pay",{p_location:S.loc,p_items:items,p_request:S.saleReq,p_employee:emp||null,p_discount_pct:discPct(),p_pay_method:S.pay});
+      const {error}=await sb.rpc("app_sell_pay_v2",{p_location:S.loc,p_items:items,p_request:S.saleReq,p_employee:emp||null,p_discount_pct:discPct(),p_pay_method:S.pay,p_code:S.codeInfo?(S.code||null):null});
       if(error){toast(error.message,true);e.target.disabled=false;return}
-      S.saleReq=null;S.cart.clear();DISCOUNT[S.loc]=0;S.pay="cash";closeSheet();await refreshStock();toast("تم البيع وخصم المخزون");render()};
+      const usedCode=S.codeInfo?S.code:null;
+      S.saleReq=null;S.cart.clear();DISCOUNT[S.loc]=0;S.pay="cash";S.code=null;S.codeInfo=null;closeSheet();await refreshStock();toast(usedCode?"تم البيع · الكود "+usedCode+" اتسجل والعمولة اتحسبت":"تم البيع وخصم المخزون");render()};
   };
   draw();
 }
@@ -1207,18 +1220,18 @@ async function custSheet(id){
   $("#cinfo").innerHTML=`
   <div class="card" style="margin-top:10px">
     <div class="row"><b class="sp">المستوى</b><span class="tag">${esc(lvl.level)} · خصم ${pct}٪</span></div>
-    <div class="muted" style="margin-top:6px">اتحسب من مشترياته آخر ${num(lvl.window)} يوم: ${money2(lvl.spent)} ج.م. المستوى بيتحدد لوحده من المشتريات، مش باليد.</div>
+    <div class="muted" style="margin-top:6px">اتحسب من مشترياته آخر ${num(lvl.window)} يوم: ${money2(lvl.spent)}. المستوى بيتحدد لوحده من المشتريات، مش باليد.</div>
   </div>
   <div class="card" style="margin-top:10px">
     <div class="row"><b class="sp">كود الخصم</b><b dir="ltr" style="font-family:ui-monospace,monospace;font-size:20px">${esc(code||"—")}</b></div>
     <div class="qrbox">${code?qrSvg(siteLink):""}</div>
     <div class="muted" style="text-align:center;word-break:break-all">${esc(siteLink)}</div>
-    <div class="muted" style="margin-top:6px">اللي يمسح الكود يفتح صفحة العميل دي على الموقع. عمولة صاحب الكود: <b>${money2(c.commission_balance||0)} ج.م</b></div>
+    <div class="muted" style="margin-top:6px">اللي يمسح الكود يفتح صفحة العميل دي على الموقع. عمولة صاحب الكود: <b>${money2(c.commission_balance||0)}</b></div>
   </div>
   <div class="card" style="margin-top:10px"><div class="row"><b class="sp">مشتريات الموقع</b><span class="muted">${orders.length} طلب</span></div>
   <div style="margin-top:6px">${orders.map(o=>`<div class="line"><div class="nm">#${esc(o.order_no||"")} <span class="muted">${esc(qDate(o.placed_at))}</span></div><b>${money2(o.total)}</b></div>`).join("")||`<div class="muted">مفيش طلبات مسجلة</div>`}</div></div>
   <div class="card" style="margin-top:10px"><div class="row"><b class="sp">النقاط والكاش باك</b></div>
-  <div class="muted">نقاط: ${num(Math.round(c.points_lifetime||0))} · كاش باك: ${money2(c.cashback_balance||0)} ج.م</div></div>`;
+  <div class="muted">نقاط: ${num(Math.round(c.points_lifetime||0))} · كاش باك: ${money2(c.cashback_balance||0)}</div></div>`;
 }
 function vSet(){
   const g=k=>S.settings.get(k)||"";
