@@ -202,7 +202,7 @@ const ic={
 /* ---------- data ---------- */
 async function fetchAll(q){let out=[],from=0;for(;;){const {data,error}=await q().range(from,from+999);if(error)throw error;out=out.concat(data);if(data.length<1000)break;from+=1000}return out}
 async function loadData(){
-  const [locs,prods,stock,staff,setts,buns,bits,sups,supit]=await Promise.all([
+  const [locs,prods,stock,staff,setts,buns,bits,sups,supit,custs,levs]=await Promise.all([
     sb.from("locations").select("*").order("sort"),
     fetchAll(()=>sb.from("products").select("*").eq("active",true).order("code")),
     fetchAll(()=>sb.from("stock").select("*")),
@@ -211,13 +211,15 @@ async function loadData(){
     sb.from("bundles").select("*"),
     sb.from("bundle_items").select("*"),
     sb.from("suppliers").select("*").order("name"),
-    sb.from("supplier_items").select("*")]);
+    sb.from("supplier_items").select("*"),
+    sb.from("customers").select("*").order("created_at",{ascending:false}).limit(800),
+    sb.from("customer_levels").select("*").order("sort")]);
   if(locs.error)throw locs.error;
   S.locs=locs.data;S.prods=prods;S.byId=new Map(prods.map(p=>[p.id,p]));
   S.stock=new Map(stock.map(r=>[r.location_id+"|"+r.product_id,r.qty]));
   S.staff=staff;S.settings=new Map((setts.data||[]).map(r=>[r.key,r.value]));
   S.bundles=new Map((buns.data||[]).map(b=>[b.product_id,(bits.data||[]).filter(i=>i.bundle_id===b.product_id)]));
-  S.sups=sups.data||[];S.supItems=supit.data||[];
+  S.sups=sups.data||[];S.supItems=supit.data||[];S.custs=custs.data||[];S.levels=levs.data||[];
 }
 async function boot(){
   const {data:{session}}=await sb.auth.getSession();
@@ -243,14 +245,14 @@ function renderLogin(msg){
 }
 /* ---------- shell ---------- */
 const ROLE_PAGES={
-  manager:["sell","all","stock","issue","recv","ret","sup","exp","prod","staff","users","review","rep","log"],
+  manager:["sell","all","stock","issue","recv","ret","sup","exp","prod","staff","users","cust","set","review","rep","log"],
   main:["sell","stock","issue","recv","exp","rep","log"],
   branch:["sell","stock","wd","vissue","vrecv","ret","exp","rep","log"]
 };
-const PAGE_T={sell:"بيع",all:"كل المخازن",stock:"مخزوني",issue:"إذن صرف",recv:"استلام",ret:"مرتجع",vissue:"صرف",vrecv:"استلام",wd:"سحب",sup:"الموردين",exp:"المصروفات",prod:"الأصناف",staff:"أسماء البيع",users:"الحسابات والصلاحيات",review:"عكس الأذونات",rep:"التقرير",log:"الحركة"};
-const PAGE_ICON={sell:"sell",all:"all",stock:"box",issue:"issue",recv:"recv",ret:"exp",vissue:"issue",vrecv:"recv",wd:"issue",sup:"sup",exp:"exp",prod:"prod",staff:"staff",users:"users",review:"staff",rep:"rep",log:"log"};
-const PAGE_GROUP={sell:"sell",all:"inv",stock:"inv",issue:"move",recv:"move",ret:"move",vissue:"move",vrecv:"move",wd:"move",sup:"sup",exp:"exp",prod:"prod",staff:"staff",users:"staff",review:"move",rep:"rep",log:"log"};
-const GROUP_ORDER=[["sell","بيع"],["inv","المخزون"],["move","حركة البضائع"],["sup","الموردين"],["exp","المصروفات"],["prod","الأصناف"],["staff","الموظفون"],["rep","التقرير"],["log","الحركة"]];
+const PAGE_T={sell:"بيع",all:"كل المخازن",stock:"مخزوني",issue:"إذن صرف",recv:"استلام",ret:"مرتجع",vissue:"صرف",vrecv:"استلام",wd:"سحب",sup:"الموردين",exp:"المصروفات",prod:"الأصناف",staff:"أسماء البيع",users:"الحسابات والصلاحيات",cust:"العملاء",set:"الإعدادات",review:"عكس الأذونات",rep:"التقرير",log:"الحركة"};
+const PAGE_ICON={sell:"sell",all:"all",stock:"box",issue:"issue",recv:"recv",ret:"exp",vissue:"issue",vrecv:"recv",wd:"issue",sup:"sup",exp:"exp",prod:"prod",staff:"staff",users:"users",cust:"users",set:"exp",review:"staff",rep:"rep",log:"log"};
+const PAGE_GROUP={sell:"sell",all:"inv",stock:"inv",issue:"move",recv:"move",ret:"move",vissue:"move",vrecv:"move",wd:"move",sup:"sup",exp:"exp",prod:"prod",staff:"staff",users:"staff",cust:"cust",set:"set",review:"move",rep:"rep",log:"log"};
+const GROUP_ORDER=[["sell","بيع"],["inv","المخزون"],["move","حركة البضائع"],["cust","العملاء"],["sup","الموردين"],["exp","المصروفات"],["prod","الأصناف"],["staff","الموظفون"],["rep","التقرير"],["log","الحركة"],["set","الإعدادات"]];
 function allowedPages(){const m=S.me;if(!m)return[];if(Array.isArray(m.pages)&&m.pages.length)return m.pages.filter(p=>PAGE_T[p]);return ROLE_PAGES[m.role]||ROLE_PAGES.branch}
 function can(p){return allowedPages().includes(p)}
 function lvl(){return (S.me&&Number.isFinite(Number(S.me.level)))?Number(S.me.level):3}
@@ -278,7 +280,7 @@ function render(){
   document.querySelectorAll(".side .grp").forEach(b=>b.onclick=()=>{const gg=gs.find(x=>x.k===b.dataset.g);if(!gg)return;S.view=gg.pages[0];S.q="";S.cat="";closeSide();render()});
   $("#out").onclick=async()=>{await sb.auth.signOut();S.me=null;S.view=null;S.cart.clear();S.emp={};renderLogin()};
   $("#pw").onclick=()=>changePwSheet();
-  ({sell:vSell,stock:vStock,all:vAll,issue:()=>vVoucher("issue"),recv:()=>vVoucher("receive"),exp:vExp,prod:vProd,staff:vStaff,rep:vRep,log:vLog,wd:vWithdraw,vissue:()=>vVoucher("issue"),vrecv:()=>vVoucher("receive"),ret:vReturn,review:vReview,sup:vSup,users:vUsers})[S.view]();
+  ({sell:vSell,stock:vStock,all:vAll,issue:()=>vVoucher("issue"),recv:()=>vVoucher("receive"),exp:vExp,prod:vProd,staff:vStaff,rep:vRep,log:vLog,wd:vWithdraw,vissue:()=>vVoucher("issue"),vrecv:()=>vVoucher("receive"),ret:vReturn,review:vReview,sup:vSup,users:vUsers,cust:vCust,set:vSet})[S.view]();
 }
 function changePwSheet(){
   document.body.insertAdjacentHTML("beforeend",`<div class="sheet" id="sh"><div class="box"><h2>كلمة السر</h2><div class="muted">اكتب كلمة سر جديدة لحسابك.</div><input type="password" id="p1" placeholder="كلمة السر الجديدة" style="margin:12px 0"><input type="password" id="p2" placeholder="تأكيد كلمة السر"><div class="row" style="margin-top:12px"><button class="btn ghost" id="cc">إلغاء</button><button class="btn" id="ok">حفظ</button></div></div></div>`);
@@ -1082,10 +1084,10 @@ async function loadProfs(){const {data,error}=await sb.from("profiles").select("
 const ROLE_T={manager:"منيجر",main:"مسؤول مخزن",branch:"فرع"};
 const ROLE_PRESETS={
   "كاشير":{level:3,pages:["sell","stock"]},
-  "محاسب":{level:3,pages:["exp","rep","log","all"]},
+  "محاسب":{level:3,pages:["exp","rep","log","all","cust"]},
   "تسويق":{level:2,pages:["prod","all","rep"]},
-  "مدير":{level:4,pages:["sell","all","stock","issue","recv","ret","review","sup","exp","prod","staff","rep","log"]},
-  "سوبر أدمن":{level:4,pages:["sell","all","stock","issue","recv","ret","review","sup","exp","prod","staff","users","rep","log"]}
+  "مدير":{level:4,pages:["sell","all","stock","issue","recv","ret","review","sup","exp","prod","staff","cust","rep","log"]},
+  "سوبر أدمن":{level:4,pages:["sell","all","stock","issue","recv","ret","review","sup","exp","prod","staff","users","cust","set","rep","log"]}
 };
 const LEVEL_T={1:"عرض فقط",2:"عرض وقراءة",3:"عرض وتعديل",4:"عرض وتعديل وحذف"};
 async function vUsers(){
@@ -1146,6 +1148,132 @@ function userSheet(uid){
     $("#tgl").onclick=async()=>{const {error}=await sb.rpc("app_admin_update_user",{p_user:p.user_id,p_name:p.full_name||p.username,p_role:p.role,p_location:p.location_id,p_level:p.level||3,p_pages:(Array.isArray(p.pages)&&p.pages.length)?p.pages:null,p_active:p.active===false});
       if(error){toast(error.message,true);return}await loadProfs();closeSheet();paintUsers();toast("اتحدث")};
   }
+}
+
+
+/* ================= v3: customers, discount codes, settings ================= */
+const custState={q:""};
+const SITE_BASE="https://beit-elhana-live.vercel.app";
+async function refreshCusts(){
+  const {data,error}=await sb.from("customers").select("*").order("created_at",{ascending:false}).limit(800);
+  if(error)throw error;S.custs=data||[];
+}
+function vCust(){
+  $("#main").innerHTML=`<div class="row"><h2 class="sp">العملاء</h2><button class="btn" id="add">عميل جديد</button></div>
+  <div class="muted" style="margin-bottom:8px">كل عميل له كود خصم خاص بيه وكيو آر كود. العميل اللي يدخل كود حد تاني ياخد خصم، وصاحب الكود ياخد عمولة على الفاتورة.</div>
+  <div class="search"><input type="search" id="q" placeholder="رقم التليفون أو الاسم أو الكود" value="${esc(custState.q)}"></div>
+  <div id="cl" class="muted">جاري التحميل...</div>`;
+  $("#add").onclick=()=>custSheet(null);
+  $("#q").oninput=e=>{custState.q=e.target.value;paintCusts()};
+  refreshCusts().then(paintCusts).catch(e=>{const el=$("#cl");if(el)el.textContent=e.message});
+}
+function paintCusts(){
+  const q=norm(custState.q||"");
+  const list=(S.custs||[]).filter(c=>!q||norm((c.name||"")+" "+(c.phone||"")+" "+(c.code||"")).includes(q));
+  const el=$("#cl");if(!el)return;
+  el.outerHTML=`<div class="table-wrap" id="cl" style="max-height:70vh"><table><thead><tr><th class="l">العميل</th><th>التليفون</th><th>الكود</th><th>النقاط</th><th></th></tr></thead><tbody>${list.map(c=>`<tr><td class="l">${esc(c.name||"—")}</td><td dir="ltr">${esc(c.phone||"—")}</td><td dir="ltr">${c.code?`<b>${esc(c.code)}</b>`:`<span class="muted">—</span>`}</td><td>${num(Math.round(c.points_lifetime||0))}</td><td><button class="chip" data-c="${c.user_id}">ملف العميل</button></td></tr>`).join("")||`<tr><td colspan="5" class="muted">مفيش عملاء لسه</td></tr>`}</tbody></table></div>`;
+  $("#cl").querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>custSheet(b.dataset.c));
+}
+async function custSheet(id){
+  const c=id?(S.custs||[]).find(x=>x.user_id===id):null;
+  document.body.insertAdjacentHTML("beforeend",`<div class="sheet" id="sh"><div class="box" style="max-height:90vh;overflow:auto">
+  <h2>${c?"ملف العميل":"عميل جديد"}</h2>
+  <label>الاسم<input type="text" id="cn" value="${esc(c?(c.name||""):"")}"></label>
+  <label>رقم التليفون<input type="text" id="cp" dir="ltr" inputmode="tel" value="${esc(c?(c.phone||""):"")}"></label>
+  <label>العنوان (اختياري)<input type="text" id="ca" value="${esc(c?(c.address||""):"")}"></label>
+  <div id="cinfo"></div>
+  <div class="row" style="margin-top:14px"><button class="btn ghost" id="cc">إلغاء</button><button class="btn" id="ok">حفظ</button></div></div></div>`);
+  $("#cc").onclick=closeSheet;
+  $("#ok").onclick=async()=>{
+    const nm=$("#cn").value.trim(),ph=$("#cp").value.trim(),ad=$("#ca").value.trim();
+    const {data,error}=await sb.rpc("app_customer_save",{p_id:c?c.user_id:null,p_name:nm,p_phone:ph,p_address:ad});
+    if(error){toast(error.message,true);return}
+    const {data:code}=await sb.rpc("app_customer_code",{p_id:data});
+    await refreshCusts();closeSheet();toast("اتحفظ"+(code?" · كود الخصم "+code:""));vCust();
+  };
+  if(!c)return;
+  $("#cinfo").innerHTML=`<div class="muted" style="padding:10px 0">جاري التحميل...</div>`;
+  let lv=null,code=c.code,orders=[];
+  try{
+    const [lr,cr,or]=await Promise.all([
+      sb.rpc("app_customer_level",{p_customer:c.user_id}),
+      c.code?Promise.resolve({data:c.code}):sb.rpc("app_customer_code",{p_id:c.user_id}),
+      sb.from("orders").select("id,order_no,total,status,placed_at").eq("customer_id",c.user_id).order("placed_at",{ascending:false}).limit(20)]);
+    lv=lr.data;code=cr.data;orders=or.data||[];
+  }catch(e){}
+  const lvl=lv||{level:"—",discount:0,spent:0,window:90};
+  const pct=(Number(lvl.discount||0)*100).toFixed(0);
+  const siteLink=`${SITE_BASE}/?c=${encodeURIComponent(code||"")}`;
+  $("#cinfo").innerHTML=`
+  <div class="card" style="margin-top:10px">
+    <div class="row"><b class="sp">المستوى</b><span class="tag">${esc(lvl.level)} · خصم ${pct}٪</span></div>
+    <div class="muted" style="margin-top:6px">اتحسب من مشترياته آخر ${num(lvl.window)} يوم: ${money2(lvl.spent)} ج.م. المستوى بيتحدد لوحده من المشتريات، مش باليد.</div>
+  </div>
+  <div class="card" style="margin-top:10px">
+    <div class="row"><b class="sp">كود الخصم</b><b dir="ltr" style="font-family:ui-monospace,monospace;font-size:20px">${esc(code||"—")}</b></div>
+    <div class="qrbox">${code?qrSvg(siteLink):""}</div>
+    <div class="muted" style="text-align:center;word-break:break-all">${esc(siteLink)}</div>
+    <div class="muted" style="margin-top:6px">اللي يمسح الكود يفتح صفحة العميل دي على الموقع. عمولة صاحب الكود: <b>${money2(c.commission_balance||0)} ج.م</b></div>
+  </div>
+  <div class="card" style="margin-top:10px"><div class="row"><b class="sp">مشتريات الموقع</b><span class="muted">${orders.length} طلب</span></div>
+  <div style="margin-top:6px">${orders.map(o=>`<div class="line"><div class="nm">#${esc(o.order_no||"")} <span class="muted">${esc(qDate(o.placed_at))}</span></div><b>${money2(o.total)}</b></div>`).join("")||`<div class="muted">مفيش طلبات مسجلة</div>`}</div></div>
+  <div class="card" style="margin-top:10px"><div class="row"><b class="sp">النقاط والكاش باك</b></div>
+  <div class="muted">نقاط: ${num(Math.round(c.points_lifetime||0))} · كاش باك: ${money2(c.cashback_balance||0)} ج.م</div></div>`;
+}
+function vSet(){
+  const g=k=>S.settings.get(k)||"";
+  const bp=Math.round(Number(g("code_buyer_discount")||0.01)*1000)/10;
+  const cp=Math.round(Number(g("code_owner_commission")||0.01)*1000)/10;
+  const win=Number(g("level_window_days")||90);
+  $("#main").innerHTML=`<h2>الإعدادات</h2>
+  <div class="card"><b>كود الخصم</b>
+    <div class="row" style="flex-wrap:wrap;margin-top:8px"><label class="sp">خصم المشتري ٪<input type="number" id="bp" step="0.5" min="0" max="50" value="${bp}"></label>
+    <label class="sp">عمولة صاحب الكود ٪<input type="number" id="cp" step="0.5" min="0" max="50" value="${cp}"></label></div>
+    <div class="muted" style="margin-top:6px">الافتراضي ١٪ لكل واحد، زي ما اتقال.</div>
+    <button class="btn" id="sc" style="margin-top:10px;width:100%">حفظ نسب الكود</button>
+  </div>
+  <div class="card" style="margin-top:12px"><b>مستويات العملاء</b>
+    <div class="muted" style="margin-top:6px">المستوى بيتحدد لوحده من مشتريات العميل في آخر <input type="number" id="win" value="${win}" style="width:80px;display:inline-block;padding:6px"> يوم.</div>
+    <div id="lvlist" style="margin-top:10px"></div>
+    <button class="btn ghost" id="addlv" style="margin-top:8px">إضافة مستوى</button>
+    <button class="btn" id="slv" style="margin-top:8px;width:100%">حفظ المستويات</button>
+  </div>`;
+  const paintLv=()=>{
+    $("#lvlist").innerHTML=(S.levels||[]).map(l=>`<div class="row" style="gap:6px;margin-bottom:6px;flex-wrap:wrap">
+      <input type="text" value="${esc(l.name)}" data-ln="${l.id}" placeholder="الاسم" style="flex:1;min-width:100px">
+      <input type="number" value="${l.min_total}" data-lm="${l.id}" placeholder="من" style="width:110px">
+      <input type="number" value="${Math.round(Number(l.discount_pct)*1000)/10}" step="0.5" data-ld="${l.id}" placeholder="٪" style="width:80px">
+      <button class="chip" data-lx="${l.id}">حذف</button></div>`).join("");
+    $("#lvlist").querySelectorAll("[data-lx]").forEach(b=>b.onclick=async()=>{
+      const {error}=await sb.from("customer_levels").delete().eq("id",b.dataset.lx);
+      if(error){toast(error.message,true);return}
+      const {data}=await sb.from("customer_levels").select("*").order("sort");S.levels=data||[];paintLv();toast("اتشال")});
+  };
+  paintLv();
+  $("#addlv").onclick=async()=>{
+    const {error}=await sb.from("customer_levels").insert({name:"مستوى "+(S.levels.length+1),min_total:0,discount_pct:0,sort:(S.levels.length+1)});
+    if(error){toast(error.message,true);return}
+    const {data}=await sb.from("customer_levels").select("*").order("sort");S.levels=data||[];paintLv()};
+  $("#sc").onclick=async()=>{
+    const b=Number($("#bp").value)/100,c=Number($("#cp").value)/100;
+    if(!(b>=0&&b<=0.5)||!(c>=0&&c<=0.5)){toast("النسبة لازم تكون بين ٠ و٥٠٪",true);return}
+    const r1=await sb.rpc("app_setting_set",{p_key:"code_buyer_discount",p_value:String(b)});
+    const r2=await sb.rpc("app_setting_set",{p_key:"code_owner_commission",p_value:String(c)});
+    if(r1.error||r2.error){toast((r1.error||r2.error).message,true);return}
+    S.settings.set("code_buyer_discount",String(b));S.settings.set("code_owner_commission",String(c));
+    toast("اتحفظت النسب")};
+  $("#slv").onclick=async()=>{
+    const rows=[...document.querySelectorAll("#lvlist [data-ln]")].map(i=>({id:Number(i.dataset.ln),name:i.value.trim(),min_total:Number((document.querySelector(`[data-lm="${i.dataset.ln}"]`)||{}).value||0),discount_pct:Number((document.querySelector(`[data-ld="${i.dataset.ln}"]`)||{}).value||0)/100}));
+    for(const r of rows){
+      if(!r.name){toast("كل مستوى لازم يكون له اسم",true);return}
+      const {error}=await sb.from("customer_levels").update({name:r.name,min_total:r.min_total,discount_pct:r.discount_pct}).eq("id",r.id);
+      if(error){toast(error.message,true);return}
+    }
+    const rw=await sb.rpc("app_setting_set",{p_key:"level_window_days",p_value:String(Number($("#win").value)||90)});
+    if(rw.error){toast(rw.error.message,true);return}
+    const {data}=await sb.from("customer_levels").select("*").order("sort");S.levels=data||[];
+    S.settings.set("level_window_days",String(Number($("#win").value)||90));
+    paintLv();toast("اتحفظت المستويات")};
 }
 
 </script>
