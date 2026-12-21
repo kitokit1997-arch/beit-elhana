@@ -5,7 +5,7 @@ const root = document.getElementById("swap-hero");
 if (!root || typeof variants === "undefined") return;
 
 /* طلب المالك: المنتج العادي ظاهر ثانيتين، اللفّة حوالي ثانية ونص، وبديل بيت الهنا ظاهر ثانيتين، وبعدين الاتنين اللي بعدهم */
-const FRONT_MS = 2000, FLIP_MS = 1400, BACK_MS = 2000;
+const FRONT_MS = 4000, FLIP_MS = 1400, BACK_MS = 4000;
 const motionOK = !matchMedia("(prefers-reduced-motion: reduce)").matches;
 let uid = 0;
 
