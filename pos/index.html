@@ -816,7 +816,7 @@ async function vWithdraw(){
 }
 
 const vreq={issue:{lines:new Map(),q:"",cat:"",other:"",note:"",req:null},
-             receive:{lines:new Map(),q:"",cat:"",note:"",req:null,sup:""}};
+             receive:{lines:new Map(),q:"",cat:"",note:"",req:null,sup:"",supId:"",allItems:false,pool:null}};
 function vpick(host,st,loc){
   host.innerHTML=`<div id="pv_sel"></div><div class="search"><input type="search" id="pq" placeholder="دوّر بالكود أو الاسم، أو اختار من القايمة" autocomplete="off"></div><div class="chips" id="pv_cat"></div><div class="muted" id="pv_cnt" style="margin:6px 0"></div><div id="pv_list" style="max-height:44vh;overflow:auto"></div>`;
   const renderSel=()=>{
@@ -824,7 +824,8 @@ function vpick(host,st,loc){
     $("#pv_sel").innerHTML=l.length?`<div class="card" style="margin-bottom:10px"><div class="muted">اللي اخترته</div>${l.map(([id,q])=>{const p=S.byId.get(id)||{};return `<div class="line"><div class="nm">${esc(p.name||"")}<div class="muted">${esc(p.size_label||"")} · ${esc(p.code||"")}</div></div><div class="step"><button data-m="${id}">−</button><input type="number" min="1" value="${q}" data-i="${id}"><button data-p="${id}">+</button></div></div>`}).join("")}</div>`:"";
   };
   const renderList=()=>{
-    const all=S.prods.filter(p=>!isBundle(p.id)&&(!st.cat||p.category===st.cat)&&matchP(p,st.q||""));
+    const src=st.pool?st.pool():S.prods;
+    const all=src.filter(p=>!isBundle(p.id)&&(!st.cat||p.category===st.cat)&&matchP(p,st.q||""));
     const list=all.slice(0,80);
     $("#pv_cat").innerHTML=[["","الكل"],...cats().map(c=>[c,c])].map(([v,t])=>`<button class="chip ${st.cat===v?"on":""}" data-c="${esc(v)}">${esc(t)}</button>`).join("");
     $("#pv_cnt").textContent=all.length?num(all.length)+" صنف"+(all.length>80?" — الأول ٨٠، دوّر عشان تلاقي الباقي":""):"";
@@ -854,7 +855,8 @@ async function vVoucher(kind){
    ${mgr?`<label class="sp">${isIssue?"من":"المكان"}<select id="loc">${S.locs.map(l=>`<option value="${l.id}" ${st.loc===l.id?"selected":""}>${esc(locShort(l.id))}</option>`).join("")}</select></label>`:""}
    ${isIssue?`<label class="sp">الجهة المستلمة<select id="to"><option value="">اختار</option>${S.locs.filter(l=>l.id!==loc).map(l=>`<option value="${l.id}" ${st.other===l.id?"selected":""}>${esc(locShort(l.id))}</option>`).join("")}</select></label>`:""}
    </div>
-   ${isIssue?"":`<label style="margin-top:8px">المورد (اختياري)<input type="text" id="sup" placeholder="اكتب اسم المورد" value="${esc(st.sup||"")}"></label>`}
+   ${isIssue?"":`<div class="row" style="flex-wrap:wrap;gap:8px;margin-top:8px"><label class="sp">المورد<select id="supId"><option value="">بدون مورد</option>${(S.sups||[]).map(x=>`<option value="${x.id}" ${st.supId===x.id?"selected":""}>${esc(x.name)}</option>`).join("")}</select></label>${st.supId?`<button class="chip" id="allt" style="align-self:flex-end">${st.allItems?"أصناف المورد بس":"كل الأصناف"}</button>`:""}</div>
+   ${st.supId?"":`<label style="margin-top:8px">أو اكتب اسم مورد مش متسجل<input type="text" id="sup" placeholder="اسم المورد" value="${esc(st.sup||"")}"></label>`}`}
    <div id="ed" style="margin-top:10px"></div>
    <input type="text" id="nt" placeholder="ملاحظة (اختياري)" value="${esc(st.note)}" style="margin:10px 0">
    <button class="btn cta" id="go" style="width:100%">${isIssue?"تسجيل الإذن وخصم المخزون":"تسجيل الإذن وإضافة المخزون"}</button></div>
@@ -862,8 +864,17 @@ async function vVoucher(kind){
   if($("#loc"))$("#loc").onchange=e=>{st.loc=e.target.value;st.req=null;if(st.other===st.loc)st.other="";vVoucher(kind)};
   if($("#to"))$("#to").onchange=e=>{st.other=e.target.value;st.req=null};
   if($("#sup"))$("#sup").oninput=e=>{st.sup=e.target.value;st.req=null};
+  if($("#supId"))$("#supId").onchange=e=>{st.supId=e.target.value;st.sup="";st.req=null;vVoucher(kind)};
+  if($("#allt"))$("#allt").onclick=()=>{st.allItems=!st.allItems;vVoucher(kind)};
+  st.pool=()=>{
+    if(kind!=="receive"||!st.supId||st.allItems)return S.prods;
+    const ids=new Set((S.supItems||[]).filter(x=>x.supplier_id===st.supId).map(x=>x.product_id));
+    const l=S.prods.filter(p=>ids.has(p.id));
+    return l.length?l:S.prods;
+  };
   $("#nt").oninput=e=>{st.note=e.target.value;st.req=null};
   vpick($("#ed"),st,loc);
+  const supName=()=>{const x=(S.sups||[]).find(y=>y.id===st.supId);return x?x.name:(st.sup||null)};
   $("#go").onclick=async e=>{
     if(isIssue&&!st.other){toast("اختار الجهة المستلمة",true);return}
     if(!st.lines.size){toast("اختار أصناف من القايمة الأول",true);return}
@@ -871,10 +882,10 @@ async function vVoucher(kind){
     const items=[...st.lines].map(([product_id,qty])=>({product_id,qty}));
     st.req=st.req||uid();
     const {error}=mgr
-      ? await sb.rpc("app_voucher_post_at",{p_kind:kind,p_location:loc,p_other:isIssue?st.other:null,p_items:items,p_note:st.note||null,p_request:st.req,p_supplier:isIssue?null:(st.sup||null)})
-      : await sb.rpc("app_voucher_post",{p_kind:kind,p_items:items,p_note:st.note||null,p_other:isIssue?st.other:null,p_request:st.req,p_supplier:isIssue?null:(st.sup||null)});
+      ? await sb.rpc("app_voucher_post_at",{p_kind:kind,p_location:loc,p_other:isIssue?st.other:null,p_items:items,p_note:st.note||null,p_request:st.req,p_supplier:isIssue?null:supName()})
+      : await sb.rpc("app_voucher_post",{p_kind:kind,p_items:items,p_note:st.note||null,p_other:isIssue?st.other:null,p_request:st.req,p_supplier:isIssue?null:supName()});
     if(error){toast(error.message,true);e.target.disabled=false;return}
-    st.lines.clear();st.note="";st.req=null;if(isIssue)st.other="";else st.sup="";
+    st.lines.clear();st.note="";st.req=null;if(isIssue)st.other="";else{st.sup="";st.supId="";st.allItems=false}
     await refreshStock();
     toast(isIssue?"اتسجل الإذن واتخصم المخزون، والمدير اتبعتله إشعار":"اتسجل الإذن واتزود المخزون، والمدير اتبعتله إشعار");
     vVoucher(kind);
