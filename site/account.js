@@ -52,9 +52,9 @@ function card(html) {
 function viewLogin(message) {
   card(`
     <h2 id="login-title">أهلًا بيك في بيت الهنا</h2>
-    <p class="lg-sub">ادخل برقم موبايلك أو إيميلك.</p>
+    <p class="lg-sub">ادخل بإيميلك وكلمة السر.</p>
     <form class="bh-form" data-bh="login" novalidate>
-      <label>الموبايل أو الإيميل<input name="who" autocomplete="username" dir="ltr" required></label>
+      <label>الإيميل<input name="who" type="email" autocomplete="username" dir="ltr" required></label>
       <label>كلمة السر<input name="pass" type="password" autocomplete="current-password" dir="ltr" required></label>
       <p class="lg-err" role="alert">${esc(message || "")}</p>
       <button type="submit" class="cta-honey lg-go">دخول</button>
@@ -68,11 +68,20 @@ function viewLogin(message) {
 function viewSignup(message) {
   card(`
     <h2 id="login-title">حساب جديد</h2>
-    <p class="lg-sub">الاسم ورقم الموبايل أو الإيميل وكلمة سر.</p>
+    <p class="lg-sub">كل الحقول مطلوبة.</p>
     <form class="bh-form" data-bh="signup" novalidate>
       <label>الاسم<input name="name" autocomplete="name" maxlength="60" required></label>
-      <label>الموبايل أو الإيميل<input name="who" autocomplete="username" dir="ltr" required></label>
-      <label>كلمة السر (6 حروف على الأقل)<input name="pass" type="password" autocomplete="new-password" dir="ltr" required></label>
+      <label>النوع
+        <span class="bh-radio">
+          <label><input type="radio" name="gender" value="male" required> راجل</label>
+          <label><input type="radio" name="gender" value="female" required> ست</label>
+        </span>
+      </label>
+      <label>الإيميل<input name="email" type="email" autocomplete="email" dir="ltr" required></label>
+      <label>الموبايل<input name="phone" type="tel" inputmode="numeric" autocomplete="tel" placeholder="01XXXXXXXXX" dir="ltr" maxlength="14" required></label>
+      <label>العنوان<input name="address" autocomplete="street-address" required></label>
+      <label>كلمة السر (6 حروف على الأقل، فيها حروف وأرقام)<input name="pass" type="password" autocomplete="new-password" dir="ltr" required></label>
+      <label>كلمة السر تاني<input name="pass2" type="password" autocomplete="new-password" dir="ltr" required></label>
       <p class="lg-err" role="alert">${esc(message || "")}</p>
       <button type="submit" class="cta-honey lg-go">إنشاء الحساب</button>
     </form>
@@ -129,6 +138,12 @@ function viewEdit(message) {
       <label>الاسم<input name="name" value="${esc(profile?.name || "")}" required></label>
       <label>الموبايل<input name="phone" dir="ltr" value="${esc(profile?.phone || "")}"></label>
       <label>الإيميل (لازم لو عايز تغيّر كلمة السر بنفسك)<input name="email" type="email" dir="ltr" value="${esc(profile?.email || "")}"></label>
+      <label>النوع
+        <span class="bh-radio">
+          <label><input type="radio" name="gender" value="male" ${profile?.gender === "male" ? "checked" : ""}> راجل</label>
+          <label><input type="radio" name="gender" value="female" ${profile?.gender === "female" ? "checked" : ""}> ست</label>
+        </span>
+      </label>
       <label>المحافظة<input name="governorate" value="${esc(profile?.governorate || "")}"></label>
       <label>العنوان<input name="address" value="${esc(profile?.address || "")}"></label>
       <p class="lg-err" role="alert">${esc(message || "")}</p>
@@ -362,19 +377,37 @@ dlg?.addEventListener("submit", async event => {
   go.disabled = true;
   try {
     if (kind === "login") {
-      if (!db.isPhone(who) && !db.isEmail(who)) throw new Error("اكتب رقم موبايل صحيح أو إيميل.");
+      if (db.isPhone(who)) {
+        let hint = null;
+        try { hint = await db.rpc("site_phone_hint", {p_phone: db.norm(who)}, {anon: true}); } catch {}
+        throw new Error(hint ? ("دخولك بقى بالإيميل: " + hint) : "الدخول بالإيميل اللي سجلت بيه.");
+      }
+      if (!db.isEmail(who)) throw new Error("اكتب إيميل صحيح.");
       if (!pass) throw new Error("اكتب كلمة السر.");
       await db.signIn(who, pass);
-      await db.syncProfile({phone: db.isPhone(who) ? db.norm(who) : ""});
+      const u = await db.user();
+      const meta = u?.user_metadata || {};
+      await db.syncProfile({
+        name: meta.name || "", phone: meta.phone || "", gender: meta.gender || "",
+        address: meta.address || "", governorate: meta.governorate || "", email: who
+      });
       await viewAccount();
     } else if (kind === "signup") {
-      const name = form.querySelector("[name=name]").value.trim();
+      const f = name => form.querySelector("[name=" + name + "]").value.trim();
+      const name = f("name"), email = f("email"), phone = db.norm(f("phone")), address = f("address");
+      const pass2 = form.querySelector("[name=pass2]").value;
+      const gender = form.querySelector("[name=gender]:checked")?.value || "";
       if (name.length < 2) throw new Error("اكتب اسمك.");
-      if (!db.isPhone(who) && !db.isEmail(who)) throw new Error("اكتب رقم موبايل صحيح أو إيميل.");
+      if (!gender) throw new Error("اختار راجل ولا ست.");
+      if (!db.isEmail(email)) throw new Error("اكتب إيميل صحيح.");
+      if (!/^01[0125]\d{8}$/.test(phone)) throw new Error("رقم الموبايل لازم 11 رقم ويبدأ بـ 010 أو 011 أو 012 أو 015.");
+      if (address.length < 8) throw new Error("اكتب العنوان بالتفصيل.");
       if (pass.length < 6) throw new Error("كلمة السر 6 حروف على الأقل.");
-      const res = await db.signUp(who, pass, {name});
+      if (!/[A-Za-z\u0600-\u06FF]/.test(pass) || !/\d/.test(pass)) throw new Error("كلمة السر لازم فيها حروف وأرقام.");
+      if (pass !== pass2) throw new Error("كلمتين السر مش زي بعض.");
+      const res = await db.signUp(email, pass, {name, phone, gender, address});
       if (res.confirmed) await viewAccount();
-      else { form.innerHTML = `<p class="lg-sub">بعتنالك رسالة تأكيد على ${esc(res.email)}. افتحها واضغط الرابط، وبعدها ادخل بحسابك.</p>`; }
+      else { form.innerHTML = `<p class="lg-sub">بعتنالك رسالة تأكيد على ${esc(res.email)}. افتحها واضغط الرابط، وبعدها ادخل بإيميلك وكلمة السر.</p>`; }
     } else if (kind === "reset") {
       await db.recover(who);
       form.innerHTML = `<p class="lg-sub">لو الإيميل ده على حساب عندنا، هتوصلك رسالة فيها رابط تغيير كلمة السر.</p>`;

@@ -84,7 +84,7 @@ async function signUp(identifier, password, profile) {
   const email = authEmail(identifier);
   const data = await call("/auth/v1/signup", {
     method: "POST",
-    body: {email, password, data: {kind: "customer", name: profile?.name || "", phone: phone || profile?.phone || ""}}
+    body: {email, password, data: {kind: "customer", name: profile?.name || "", phone: phone || profile?.phone || "", gender: profile?.gender || "", address: profile?.address || "", governorate: profile?.governorate || ""}}
   });
   if (data?.access_token) {
     setSession({
@@ -134,20 +134,27 @@ async function syncProfile(profile) {
     p_email: profile?.email || "",
     p_governorate: profile?.governorate || null,
     p_address: profile?.address || null,
-    p_marketing: !!profile?.marketing
+    p_marketing: !!profile?.marketing,
+    p_gender: profile?.gender || null
   });
+}
+
+async function user() {
+  const t = await token();
+  if (!t) return null;
+  try { return await call("/auth/v1/user", {token: t}); } catch { return null; }
 }
 
 async function account() {
   const t = await token();
   if (!t) return null;
-  const rows = await select("customers", "select=name,phone,email,governorate,address,points_lifetime,cashback_balance&limit=1");
+  const rows = await select("customers", "select=name,phone,email,governorate,address,gender,points_lifetime,cashback_balance&limit=1");
   return rows && rows[0] ? rows[0] : null;
 }
 
 window.bhDb = {
   url: URL, key: KEY, norm, isPhone, isEmail, authEmail,
-  signIn, signUp, signOut, recover, token, rpc, select, account, syncProfile,
+  signIn, signUp, signOut, recover, token, rpc, select, account, syncProfile, user,
   session: () => session,
   signedIn: () => !!session,
   label: () => session ? (session.phone || session.email || "") : "",
