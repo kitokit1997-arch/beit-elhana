@@ -81,14 +81,14 @@ const products = [
     "options": [
       [
         "250 مل",
-        199,
+        279,
         null,
         2,
         null
       ],
       [
         "500 مل",
-        349,
+        499,
         null,
         3,
         "pack-3"
@@ -110,21 +110,21 @@ const products = [
     "options": [
       [
         "250 مل",
-        189,
+        219,
         null,
         5,
         null
       ],
       [
         "500 مل",
-        319,
+        349,
         null,
         6,
         null
       ],
       [
         "1 لتر",
-        610,
+        639,
         null,
         7,
         null
@@ -183,7 +183,7 @@ const products = [
       ],
       [
         "500 مل",
-        199,
+        200,
         null,
         11,
         "catalog-pack-11"
@@ -504,14 +504,14 @@ const products = [
     "options": [
       [
         "500 جم",
-        135,
+        145,
         500,
         39,
         null
       ],
       [
         "1 كجم",
-        250,
+        280,
         1000,
         38,
         null
@@ -744,7 +744,7 @@ const products = [
     "options": [
       [
         "200 جم",
-        199,
+        210,
         200,
         59,
         null
@@ -985,7 +985,7 @@ const products = [
     "options": [
       [
         "180 جم",
-        100,
+        110,
         180,
         77,
         null
