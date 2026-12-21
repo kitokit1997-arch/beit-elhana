@@ -79,13 +79,14 @@ const termAliases = {
 function matchingOptions(product, terms) {
   const name = searchTokens([product.name, categoryLabel.get(product.category), termAliases[product.id], product.components ? "عروض العسل " + product.description : ""].filter(Boolean).join(" "));
   return product.options.filter(([size, , , sku]) =>
-    matches(terms, [...name, ...searchTokens(size + (sku === null ? "" : " SKU " + sku))]));
+    !option.hidden && matches(terms, [...name, ...searchTokens(size + (sku === null ? "" : " SKU " + sku))]));
 }
 const optionHash = (product, option) => option[3] === null ? productHash(product.id) : "#sku=" + option[3];
 const offerOriginal = offer => offer.components.reduce((sum, sku) => sum + variants.get("sku-" + sku).option[1], 0);
 
 function renderFeatured() {
-  const featured = ["sku-33", "sku-21", "sku-65", "sku-23", "sku-3", "sku-51"];
+  const featured = ["sku-33", "sku-21", "sku-65", "sku-23", "sku-3", "sku-51"]
+    .filter(key => variants.get(key) && !variants.get(key).option.hidden && !variants.get(key).product.hidden);
   get("featured-products").innerHTML = featured.map(key => {
     const {product, option} = variants.get(key);
     const [size, price, , , variantPhoto] = option;
@@ -102,12 +103,12 @@ function renderFeatured() {
 /* صفحة العروض: كل مجموعة عروض من نفس النوع في صف واحد بيتسحب يمين وشمال (قاعدة الموقع كله).
    العسل في صف، والباكدجات في صف، وأي عرض جديد بيدخل في مجموعته لوحده. */
 const offerGroups = () => {
-  const list = products.filter(isOffer);
+  const list = products.filter(product => isOffer(product) && !product.hidden);
   const groups = [
-    {id: "honey", title: "عروض العسل", items: list.filter(p => p.components && p.components.every(sku => variants.get("sku-" + sku)?.product.category === "honey"))},
+    {id: "honey", title: "عروض العسل", items: list.filter(p => p.components && p.components.every(sku => variants.get("sku-" + sku)?.product.category === "honey" && !variants.get("sku-" + sku)?.option.hidden))},
   ];
   const used = new Set(groups[0].items);
-  groups.push({id: "bundles", title: "باكدجات بيت الهنا", items: list.filter(p => !used.has(p))});
+  groups.push({id: "bundles", title: "باكدجات بيت الهنا", items: list.filter(p => !used.has(p) && !(p.components || []).some(sku => variants.get("sku-" + sku)?.option.hidden))});
   return groups.filter(group => group.items.length);
 };
 function offerCard(offer, index) {
@@ -163,6 +164,7 @@ function renderCatalog() {
   const idle = get("catalog-idle");
   if (idle) idle.hidden = !!hasFilter;
   const visible = !hasFilter ? [] : shopProducts
+    .filter(product => !product.hidden)
     .filter(product => activeCategory === "all" || activeCategory === product.category)
     .map(product => ({product, options: matchingOptions(product, terms)}))
     .filter(({options}) => options.length);
@@ -716,9 +718,11 @@ try { applyDbPrices(); } catch {}
 function applyDbPrices() {
   const P = window.bhPrices;
   if (!P || !P.loaded) return false;
+  const hidden = P.hidden || new Set();
   let changed = false;
   for (const product of products) {
     const byCode = product.code ? P.byCode.get(String(product.code)) : undefined;
+    let anyOff = false, allOff = true;
     for (const option of product.options) {
       const sku = option[3];
       const price = sku != null ? P.bySku.get("sku-" + sku) : byCode;
@@ -726,7 +730,13 @@ function applyDbPrices() {
         option[1] = price;
         changed = true;
       }
+      /* منتج متوقف في الكاشير: الخيار بيتشال، ولو كل خيارات المنتج وقفت المنتج نفسه يختفي */
+      const off = sku != null ? hidden.has("sku-" + sku) : (product.code ? hidden.has("code:" + String(product.code)) : false);
+      if (option.hidden !== off) { option.hidden = off; changed = true; }
+      if (off) anyOff = true; else allOff = false;
     }
+    const productHidden = anyOff && allOff;
+    if (product.hidden !== productHidden) { product.hidden = productHidden; changed = true; }
   }
   return changed;
 }
