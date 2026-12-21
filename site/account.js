@@ -420,6 +420,7 @@ dlg?.addEventListener("submit", async event => {
     const msg = /already registered|exists/i.test(e.message) ? "الإيميل أو الرقم ده عليه حساب بالفعل، جرّب تدخل." :
       /invalid login|invalid credentials/i.test(e.message) ? "الرقم أو كلمة السر غلط." :
       /email not confirmed/i.test(e.message) ? "لازم تأكد إيميلك الأول من الرسالة اللي وصلك." :
+      /rate limit|too many/i.test(e.message) ? "بعتنا رسائل كتير دلوقتي. جرّب بعد شوية أو كلمنا على واتساب." :
       e.message;
     fail(msg);
   } finally {
