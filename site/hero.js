@@ -148,10 +148,6 @@ const kidImg = {
 };
 /* ===== البدايل والكلام: قصير ودافي، من غير أرقام ومن غير تخويف ===== */
 const items = [
-  {name: "مشروب غازي", glyph: "bottle", sku: "sku-68",
-    before: [["cubes", "سكر مكعبات"], ["bubbles", "فقاقيع وبس"], ["sleepy", "نفخة وكسل"]],
-    after: [["battery", "طاقة رايقة"], ["glow", "جمالك أحلى"], ["calm", "راحة بال"]],
-    line: "كوباية دافية تروّق يومك وتدلّع جمالك."},
   {name: "الشيبسي", glyph: "bag", sku: "sku-48", img: "assets/hero/crisps.webp", back: "assets/hero/bh-nuts-mix.webp",
     before: [["salt", "ملح كتير"], ["drop", "زيت مقلي"], ["batteryLow", "شبع بيطير"]],
     after: [["nut", "قرمشة طبيعية"], ["muscle", "طاقة تكمّل"], ["leaf", "من غير إضافات"]],
@@ -160,10 +156,6 @@ const items = [
     before: [["cubes", "سكر زيادة"], ["drop", "زيوت تقيلة"], ["sleepy", "فطار تقيل"]],
     after: [["heart", "نفس المتعة"], ["leaf", "مكونات بسيطة"], ["battery", "صباح نشيط"]],
     line: "طعم الشوكولاتة اللي بتحبه، بمكونات تقدر تقراها."},
-  {name: "المارجرين", glyph: "tub", sku: "sku-3",
-    before: [["drop", "دهون مصنّعة"], ["flask", "مكونات صناعية"], ["crackedHeart", "قلبك يستاهل أحسن"]],
-    after: [["olive", "زيت بكر"], ["heart", "قلبك مبسوط"], ["sparkle", "طعم أغنى"]],
-    line: "معلقة زيت زيتون تغني الفطار والسلطة."},
   {name: "زيت الطبخ المكرر", glyph: "oil", sku: "sku-4", img: "assets/hero/cooking-oil.webp", back: "assets/hero/bh-olive-oil.webp",
     before: [["drop", "زيت مكرر"], ["flask", "تكرير كتير"], ["crackedHeart", "مش صاحب قلبك"]],
     after: [["olive", "زيت زيتون"], ["heart", "قلب مطمّن"], ["sparkle", "طبخة أهنى"]],
