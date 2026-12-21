@@ -25,6 +25,7 @@ state.ready = fetch(URL + "/rest/v1/site_products?select=code,site_sku,price,in_
     }
     state.loaded = true;
     state.ok = state.bySku.size > 0;
+    try { window.dispatchEvent(new Event("bh-prices-ready")); } catch {}
     return state;
   })
   .catch(() => { state.loaded = true; return state; });

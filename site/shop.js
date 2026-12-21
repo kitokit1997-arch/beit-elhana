@@ -78,8 +78,10 @@ const termAliases = {
 };
 function matchingOptions(product, terms) {
   const name = searchTokens([product.name, categoryLabel.get(product.category), termAliases[product.id], product.components ? "عروض العسل " + product.description : ""].filter(Boolean).join(" "));
-  return product.options.filter(([size, , , sku]) =>
-    !option.hidden && matches(terms, [...name, ...searchTokens(size + (sku === null ? "" : " SKU " + sku))]));
+  return product.options.filter(option => {
+    const [size, , , sku] = option;
+    return !option.hidden && matches(terms, [...name, ...searchTokens(size + (sku === null ? "" : " SKU " + sku))]);
+  });
 }
 const optionHash = (product, option) => option[3] === null ? productHash(product.id) : "#sku=" + option[3];
 const offerOriginal = offer => offer.components.reduce((sum, sku) => sum + variants.get("sku-" + sku).option[1], 0);
@@ -742,6 +744,14 @@ function applyDbPrices() {
   return changed;
 }
 window.bhApplyDbPrices = applyDbPrices;
+/* لو الأسعار وصلت بعد تحميل الملف ده، نعيد الرسم أول ما توصل */
+addEventListener("bh-prices-ready", () => {
+  if (!applyDbPrices()) return;
+  renderFeatured();
+  renderHoneyOffers();
+  renderCatalog();
+  renderCart();
+});
 
 renderFeatured();
 renderHoneyOffers();
