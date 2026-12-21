@@ -4,7 +4,8 @@
 const root = document.getElementById("swap-hero");
 if (!root || typeof variants === "undefined") return;
 
-const SWAP_MS = 2600;
+/* طلب المالك: المنتج العادي ظاهر ثانيتين، اللفّة حوالي ثانية ونص، وبديل بيت الهنا ظاهر ثانيتين، وبعدين الاتنين اللي بعدهم */
+const FRONT_MS = 2000, FLIP_MS = 1400, BACK_MS = 2000;
 const motionOK = !matchMedia("(prefers-reduced-motion: reduce)").matches;
 let uid = 0;
 
@@ -140,17 +141,22 @@ const kids = {
   </svg>`
 };
 
+/* صور الولد الجديدة (زعلان قبل / مبسوط بعد) بدل الرسمة */
+const kidImg = {
+  sad: `<img class="kid kid-photo kid-tired" src="assets/hero/boy-sad.webp" alt="" width="89" height="296" loading="lazy">`,
+  happy: `<img class="kid kid-photo kid-fit" src="assets/hero/boy-happy.webp" alt="" width="91" height="296" loading="lazy">`
+};
 /* ===== البدايل والكلام: قصير ودافي، من غير أرقام ومن غير تخويف ===== */
 const items = [
   {name: "مشروب غازي", glyph: "bottle", sku: "sku-68",
     before: [["cubes", "سكر مكعبات"], ["bubbles", "فقاقيع وبس"], ["sleepy", "نفخة وكسل"]],
     after: [["battery", "طاقة رايقة"], ["glow", "جمالك أحلى"], ["calm", "راحة بال"]],
     line: "كوباية دافية تروّق يومك وتدلّع جمالك."},
-  {name: "الشيبسي", glyph: "bag", sku: "sku-48",
+  {name: "الشيبسي", glyph: "bag", sku: "sku-48", img: "assets/hero/crisps.webp", back: "assets/hero/bh-nuts-mix.webp",
     before: [["salt", "ملح كتير"], ["drop", "زيت مقلي"], ["batteryLow", "شبع بيطير"]],
     after: [["nut", "قرمشة طبيعية"], ["muscle", "طاقة تكمّل"], ["leaf", "من غير إضافات"]],
     line: "قرمشة بجد، وتشبّعك لحد الغدا."},
-  {name: "سبريد الشوكولاتة", glyph: "jar", sku: "sku-20",
+  {name: "سبريد الشوكولاتة", glyph: "jar", sku: "sku-20", img: "assets/hero/cocoa-spread.webp", back: "assets/hero/gp-hazelnut-spread.webp",
     before: [["cubes", "سكر زيادة"], ["drop", "زيوت تقيلة"], ["sleepy", "فطار تقيل"]],
     after: [["heart", "نفس المتعة"], ["leaf", "مكونات بسيطة"], ["battery", "صباح نشيط"]],
     line: "طعم الشوكولاتة اللي بتحبه، بمكونات تقدر تقراها."},
@@ -158,31 +164,35 @@ const items = [
     before: [["drop", "دهون مصنّعة"], ["flask", "مكونات صناعية"], ["crackedHeart", "قلبك يستاهل أحسن"]],
     after: [["olive", "زيت بكر"], ["heart", "قلبك مبسوط"], ["sparkle", "طعم أغنى"]],
     line: "معلقة زيت زيتون تغني الفطار والسلطة."},
-  {name: "زيت الطبخ المكرر", glyph: "oil", sku: "sku-4",
+  {name: "زيت الطبخ المكرر", glyph: "oil", sku: "sku-4", img: "assets/hero/cooking-oil.webp", back: "assets/hero/bh-olive-oil.webp",
     before: [["drop", "زيت مكرر"], ["flask", "تكرير كتير"], ["crackedHeart", "مش صاحب قلبك"]],
     after: [["olive", "زيت زيتون"], ["heart", "قلب مطمّن"], ["sparkle", "طبخة أهنى"]],
     line: "نفس طبختك اللي بتحبها، بزيت تثق فيه."},
-  {name: "المربى", glyph: "jar", sku: "sku-31",
+  {name: "المربى", glyph: "jar", sku: "sku-31", img: "assets/hero/jam.webp", back: "assets/hero/bh-clover-honey.webp",
     before: [["cubes", "سكر كتير"], ["flask", "ألوان صناعية"], ["batteryLow", "طاقة بتقع"]],
     after: [["honey", "من خلية النحل"], ["sparkle", "حلاوة طبيعية"], ["battery", "طاقة رايقة"]],
     line: "معلقة عسل تحلّي الفطار والزبادي."},
-  {name: "الشوكولاتة والبارات", glyph: "bar", sku: "sku-39",
+  {name: "الشوكولاتة والبارات", glyph: "bar", sku: "sku-39", img: "assets/hero/chocolate-bar.webp", back: "assets/hero/bh-sukkari-dates.webp",
     before: [["cubes", "سكر زيادة"], ["batteryLow", "طاقة بتقع"], ["sleepy", "خمول بعدها"]],
     after: [["leaf", "من النخلة"], ["muscle", "طاقة ثابتة"], ["heart", "سناك يشبّع"]],
     line: "سناك حلو في الشنطة، يشبّع ويفرّح."},
-  {name: "الكورن فليكس", glyph: "box", sku: "sku-65",
+  {name: "الكورن فليكس", glyph: "box", sku: "sku-65", img: "assets/hero/cornflakes.webp",
     before: [["cubes", "سكر مضاف"], ["flask", "نكهات مضافة"], ["batteryLow", "جوع بسرعة"]],
     after: [["grain", "حبة كاملة"], ["battery", "شبع أطول"], ["muscle", "صباح قوي"]],
     line: "طبق دافي في دقايق، ويشبّعك لحد الغدا."},
-  {name: "البقسماط الجاهز", glyph: "box", sku: "sku-66",
-    before: [["salt", "ملح عالي"], ["flask", "مواد حافظة"]],
-    after: [["grain", "مكوّن واحد"], ["sparkle", "قرمشة ذهبية"], ["heart", "أكل بيتي"]],
-    line: "تغطية مقرمشة للفراخ والكفتة، من الشوفان وبس."},
-  {name: "المايونيز", glyph: "jar", sku: "sku-23",
+  {name: "الدقيق الأبيض", glyph: "box", sku: "sku-66", img: "assets/hero/flour-sack.webp", back: "assets/hero/bh-oat-flour.webp",
+    before: [["flask", "دقيق مكرر"], ["batteryLow", "جوع بسرعة"], ["sleepy", "تقيل عالمعدة"]],
+    after: [["grain", "حبة كاملة"], ["battery", "شبع أطول"], ["heart", "أكل بيتي"]],
+    line: "عجين وفطاير وتغطية مقرمشة، من دقيق الشوفان."},
+  {name: "المايونيز", glyph: "jar", sku: "sku-23", img: "assets/hero/mayonnaise.webp", back: "assets/hero/bh-tahini.webp",
     before: [["drop", "دهون كتير"], ["flask", "مواد حافظة"], ["sleepy", "تقيل عالمعدة"]],
     after: [["leaf", "سمسم خام"], ["muscle", "دسم مفيد"], ["sparkle", "صوص في دقيقة"]],
     line: "طحينة ولمون وميّة: صوص جاهز في دقيقة."},
-  {name: "السكر الأبيض", glyph: "sugar", sku: "sku-76",
+  {name: "الخل الأبيض", glyph: "bottle", sku: "sku-9", img: "assets/hero/white-vinegar.webp", back: "assets/hero/bh-apple-vinegar.webp",
+    before: [["flask", "حامض صناعي"], ["salt", "طعم حاد"]],
+    after: [["leaf", "من التفاح"], ["sparkle", "طعم ألطف"], ["heart", "سلطة أهنى"]],
+    line: "لمسة حامضة للسلطة والتتبيلة، من خل التفاح الطبيعي."},
+  {name: "السكر الأبيض", glyph: "sugar", sku: "sku-76", img: "assets/hero/sugar-cubes.webp", back: "assets/hero/stevia.webp",
     before: [["cubes", "سكر أبيض"], ["batteryLow", "طاقة بتقع"], ["sleepy", "نفخة وكسل"]],
     after: [["leaf", "من ورقة نبات"], ["heart", "حلاوة خفيفة"], ["calm", "شاي أخف"]],
     line: "حلّي الشاي والقهوة والحلو من غير سكر أبيض."}
@@ -202,10 +212,10 @@ function slide(item, index) {
     <div class="stage">
       <div class="coin">
         <div class="coin-face coin-front">${art(item)}</div>
-        <div class="coin-face coin-back">${photo(imageOf(item.sku), "hero-photo")}</div>
+        <div class="coin-face coin-back">${item.back ? `<img class="hero-photo hero-cut" src="${item.back}" alt="" loading="lazy">` : photo(imageOf(item.sku), "hero-photo")}</div>
       </div>
-      ${side(item.before, "bad", kids.tired)}
-      ${side(item.after, "good", kids.fit)}
+      ${side(item.before, "bad", kidImg.sad)}
+      ${side(item.after, "good", kidImg.happy)}
     </div>
     <div class="caption">
       <p class="cap-before"><small>بدل</small><b>${item.name}</b></p>
@@ -235,8 +245,12 @@ function step() {
   else { state.flipped = false; state.i = (state.i + 1) % items.length; }
   paint();
 }
-function start() { stop(); state.timer = setInterval(step, SWAP_MS); }
-function stop() { clearInterval(state.timer); }
+function start() {
+  stop();
+  const wait = state.flipped ? FLIP_MS + BACK_MS : FRONT_MS;
+  state.timer = setTimeout(() => { step(); start(); }, wait);
+}
+function stop() { clearTimeout(state.timer); }
 
 dots.addEventListener("click", e => {
   const b = e.target.closest("[data-dot]");

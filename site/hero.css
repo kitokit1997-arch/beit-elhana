@@ -4,7 +4,7 @@
 .swap-hero h1{font-size:clamp(1.55rem,6vw,2.3rem);line-height:1.35;margin:0 0 4px;color:var(--c-olive)}
 .swap-hero h1 .hl{color:var(--c-honey-text)}
 .hero-stage-host{margin-top:10px}
-.hero-slide{--flip:520ms}
+.hero-slide{--flip:1400ms}
 .stage{display:grid;grid-template-columns:minmax(0,1fr) minmax(118px,40%) minmax(0,1fr);align-items:center;gap:6px}
 .coin{grid-column:2;grid-row:1;position:relative;aspect-ratio:1;perspective:900px;cursor:pointer}
 .coin-face{position:absolute;inset:0;display:grid;place-items:center;backface-visibility:hidden;transition:transform var(--flip) var(--ease-io,cubic-bezier(.65,0,.35,1))}
@@ -91,3 +91,8 @@
 .home-products .section-head a{color:var(--c-olive);font-weight:700;min-height:44px;display:inline-flex;align-items:center}
 .hp-scroll{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:6px 2px 14px;scrollbar-width:none}
 .footer-pay{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-inline-start:auto}
+
+/* صور المنتجات الحقيقية والولد (ديسمبر 21) */
+.hero-real{width:auto;height:auto;max-width:78%;max-height:82%;object-fit:contain;filter:drop-shadow(0 12px 14px #07292A33)}
+.hero-cut{padding:6%;filter:drop-shadow(0 12px 14px #07292A33)}
+.kid-photo{width:auto;max-width:100%;height:clamp(110px,26vw,150px);object-fit:contain;margin-inline:auto}
