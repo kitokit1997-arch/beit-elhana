@@ -260,13 +260,13 @@ function renderLogin(msg){
 }
 /* ---------- shell ---------- */
 const ROLE_PAGES={
-  manager:["sell","ord","all","stock","issue","recv","ret","sup","exp","prod","staff","users","cust","set","review","rep","log"],
+  manager:["sell","ord","all","stock","issue","recv","ret","sup","exp","prod","staff","users","cust","fb","zones","set","review","rep","log"],
   main:["sell","ord","stock","issue","recv","exp","rep","log"],
   branch:["sell","stock","wd","vissue","vrecv","ret","exp","rep","log"]
 };
-const PAGE_T={sell:"بيع",ord:"طلبات الموقع",all:"المخزون",stock:"المخزون",issue:"إذن صرف",recv:"استلام",ret:"مرتجع",vissue:"صرف",vrecv:"استلام",wd:"سحب",sup:"الموردين",exp:"المصروفات",prod:"الأصناف",staff:"أسماء البيع",users:"الحسابات والصلاحيات",cust:"العملاء",set:"الإعدادات",review:"عكس الأذونات",rep:"التقرير",log:"الحركة"};
-const PAGE_ICON={sell:"sell",ord:"recv",all:"all",stock:"box",issue:"issue",recv:"recv",ret:"exp",vissue:"issue",vrecv:"recv",wd:"issue",sup:"sup",exp:"exp",prod:"prod",staff:"staff",users:"users",cust:"users",set:"exp",review:"staff",rep:"rep",log:"log"};
-const PAGE_GROUP={sell:"sell",ord:"ord",all:"inv",stock:"inv",prod:"inv",issue:"move",recv:"move",ret:"move",vissue:"move",vrecv:"move",wd:"move",review:"move",sup:"move",cust:"cust",rep:"money",log:"money",exp:"money",staff:"admin",users:"admin",set:"admin"};
+const PAGE_T={sell:"بيع",ord:"طلبات الموقع",all:"المخزون",stock:"المخزون",issue:"إذن صرف",recv:"استلام",ret:"مرتجع",vissue:"صرف",vrecv:"استلام",wd:"سحب",sup:"الموردين",exp:"المصروفات",prod:"الأصناف",staff:"أسماء البيع",users:"الحسابات والصلاحيات",cust:"العملاء",fb:"شكاوى ومقترحات",zones:"مناطق الشحن",set:"الإعدادات",review:"عكس الأذونات",rep:"التقرير",log:"الحركة"};
+const PAGE_ICON={sell:"sell",ord:"recv",all:"all",stock:"box",issue:"issue",recv:"recv",ret:"exp",vissue:"issue",vrecv:"recv",wd:"issue",sup:"sup",exp:"exp",prod:"prod",staff:"staff",users:"users",cust:"users",fb:"log",zones:"sup",set:"exp",review:"staff",rep:"rep",log:"log"};
+const PAGE_GROUP={sell:"sell",ord:"ord",all:"inv",stock:"inv",prod:"inv",issue:"move",recv:"move",ret:"move",vissue:"move",vrecv:"move",wd:"move",review:"move",sup:"move",cust:"cust",fb:"cust",zones:"admin",rep:"money",log:"money",exp:"money",staff:"admin",users:"admin",set:"admin"};
 const GROUP_ORDER=[["sell","بيع"],["ord","الطلبات"],["inv","المخزون والأصناف"],["move","حركة البضائع"],["cust","العملاء"],["money","التقارير والمصروفات"],["admin","الإدارة"]];
 const GROUP_SHORT={inv:"المخزون",move:"البضائع",money:"التقارير"};
 const GROUP_ICON={inv:"box",move:"issue",money:"rep",admin:"staff"};
@@ -301,10 +301,10 @@ function render(){
     if(S.sideOpen&&window.innerWidth<=900&&!$("#scrim")){document.body.insertAdjacentHTML("beforeend",`<div id="scrim"></div>`);$("#scrim").onclick=closeSide}};
   if($("#moretab"))$("#moretab").onclick=()=>$("#menu").onclick();
   document.querySelectorAll(".side .grp,.tabs [data-g]").forEach(b=>b.onclick=()=>{const gg=gs.find(x=>x.k===b.dataset.g);if(!gg)return;S.view=gg.pages[0];S.q="";S.cat="";closeSide();render()});
-  $("#out").onclick=async()=>{await sb.auth.signOut();S.me=null;S.view=null;ordSeen=null;ordNew=0;S.lastSale=null;S.paid="";S.cart.clear();S.emp={};renderLogin()};
+  $("#out").onclick=async()=>{await sb.auth.signOut();S.me=null;S.view=null;ordSeen=null;ordNew=0;fbNew=0;S.lastSale=null;S.paid="";S.cart.clear();S.emp={};renderLogin()};
   $("#pw").onclick=()=>changePwSheet();
-  if(ordSeen)paintOrdBadge();else pollOrders();
-  ({sell:vSell,stock:vStock,all:vAll,issue:()=>vVoucher("issue"),recv:()=>vVoucher("receive"),exp:vExp,prod:vProd,staff:vStaff,rep:vRep,log:vLog,wd:vWithdraw,vissue:()=>vVoucher("issue"),vrecv:()=>vVoucher("receive"),ret:vReturn,review:vReview,ord:vOrders,sup:vSup,users:vUsers,cust:vCust,set:vSet})[S.view]();
+  if(ordSeen)paintOrdBadge();else{pollOrders();pollFb()}
+  ({sell:vSell,stock:vStock,all:vAll,issue:()=>vVoucher("issue"),recv:()=>vVoucher("receive"),exp:vExp,prod:vProd,staff:vStaff,rep:vRep,log:vLog,wd:vWithdraw,vissue:()=>vVoucher("issue"),vrecv:()=>vVoucher("receive"),ret:vReturn,review:vReview,ord:vOrders,sup:vSup,users:vUsers,cust:vCust,fb:vFb,zones:vZones,set:vSet})[S.view]();
 }
 function changePwSheet(){
   document.body.insertAdjacentHTML("beforeend",`<div class="sheet" id="sh"><div class="box"><h2>كلمة السر</h2><div class="muted">اكتب كلمة سر جديدة لحسابك.</div><input type="password" id="p1" placeholder="كلمة السر الجديدة" style="margin:12px 0"><input type="password" id="p2" placeholder="تأكيد كلمة السر"><div class="row" style="margin-top:12px"><button class="btn ghost" id="cc">إلغاء</button><button class="btn" id="ok">حفظ</button></div></div></div>`);
@@ -1144,10 +1144,19 @@ async function openReturn(saleId){
 
 const ordState={q:"",status:"",per:"",gov:""};
 const ZONES={cairo:"القاهرة والجيزة",shorouk:"الشروق",suburbs:"باقي ضواحي القاهرة والجيزة",alex:"الإسكندرية",canal:"مدن القناة",delta:"الدلتا",upper:"شمال الصعيد",south:"قنا والأقصر وأسوان",borders:"المحافظات الحدودية",sinai:"جنوب سيناء"};
-const zoneT=g=>ZONES[g]||g||"";
+const zoneT=g=>zonesNow()[g]?.label||ZONES[g]||g||"";
+function zonesNow(){try{return JSON.parse(S.settings.get("site_shipping_zones")||"{}")||{}}catch(e){return{}}}
 /* عدد الطلبات الجديدة على زرار "الطلبات"، وتنبيه لما ييجي طلب والكاشير مفتوح */
-let ordNew=0,ordSeen=null;
-function paintOrdBadge(){document.querySelectorAll('[data-g="ord"]').forEach(b=>{let x=b.querySelector(".nbadge");if(!ordNew){if(x)x.remove();return}if(!x){x=document.createElement("i");x.className="nbadge";b.appendChild(x)}x.textContent=num(ordNew);x.setAttribute("aria-label",num(ordNew)+" طلب جديد")})}
+let ordNew=0,ordSeen=null,fbNew=0;
+function paintBadge(sel,n,t){document.querySelectorAll(sel).forEach(b=>{let x=b.querySelector(".nbadge");if(!n){if(x)x.remove();return}if(!x){x=document.createElement("i");x.className="nbadge";b.appendChild(x)}x.textContent=num(n);x.setAttribute("aria-label",num(n)+t)})}
+function paintOrdBadge(){paintBadge('[data-g="ord"]',ordNew," طلب جديد");paintBadge('[data-g="cust"],.subnav [data-p="fb"]',fbNew," رسالة جديدة")}
+async function pollFb(){
+  if(!S.me||S.me.role!=="manager"||!can("fb")||document.hidden)return;
+  const {data,error}=await sb.from("site_feedback").select("id").eq("status","new").limit(100);
+  if(error||!data||!S.me)return;
+  fbNew=data.length;paintOrdBadge();
+}
+setInterval(pollFb,60000);
 async function pollOrders(){
   if(!S.me||!can("ord")||document.hidden)return;
   const {data,error}=await sb.from("orders").select("id,order_no,name").eq("status","new").order("placed_at",{ascending:false}).limit(100);
@@ -1177,8 +1186,8 @@ async function vOrders(){
       return `<div class="card" style="margin-bottom:10px"><div class="row"><b class="sp">طلب #${esc(o.order_no)}</b><span class="tag ${o.status==="delivered"?"in":o.status==="cancelled"?"out":""}">${esc(ORDST[o.status]||o.status)}</span></div>
       <div class="muted">${esc(qDate(o.placed_at))} · ${esc(o.name||"")} · <a href="tel:${esc(o.phone||"")}" dir="ltr">${esc(o.phone||"")}</a></div>
       <div class="muted">${esc([zoneT(o.governorate),o.address].filter(Boolean).join(" — "))}</div>${o.note?`<div class="muted">ملاحظة: ${esc(o.note)}</div>`:""}
-      <div style="margin:8px 0">${(o.order_items||[]).map(i=>`<div>${esc(i.name)} <span class="muted">${esc(i.size_label||"")}</span> × ${num(i.qty)} · ${money2(i.unit_price*i.qty)}</div>`).join("")}</div>
-      <div class="row"><span class="muted sp">شحن ${money2(o.shipping)}${Number(o.discount)>0?` · خصم ${money2(o.discount)}`:""}${Number(o.cashback_used)>0?` · كاش باك ${money2(o.cashback_used)}`:""}</span><b>${money2(o.total)}</b></div>
+      <div style="margin:8px 0">${(o.order_items||[]).map(i=>`<div>${esc(i.name)} <span class="muted">${esc(i.size_label||"")}</span> × ${num(i.qty)} · ${money2(i.unit_price*i.qty)}</div>`).join("")}${o.gift_name?`<div><span class="tag in">هدية</span> ${esc(o.gift_name)} × ${num(1)}</div>`:""}</div>
+      <div class="row"><span class="muted sp">${Number(o.shipping)>0?"شحن "+money2(o.shipping):"توصيل مجاني"}${Number(o.discount)>0?` · خصم ${money2(o.discount)}`:""}${Number(o.cashback_used)>0?` · كاش باك ${money2(o.cashback_used)}`:""}</span><b>${money2(o.total)}</b></div>
       ${open?`<div class="row" style="margin-top:10px;flex-wrap:wrap">${o.status==="new"?act("confirm","تأكيد","btn"):""}${o.status==="confirmed"?act("out","خرج للتوصيل","btn"):""}${act("deliver","تسليم","btn cta")}${act("cancel","إلغاء","chip")}</div>`:""}</div>`}).join("")||`<div class="muted">مفيش طلبات مطابقة</div>`;
     $("#ol").querySelectorAll("[data-oa]").forEach(b=>b.onclick=async()=>{
       const a=b.dataset.oa;
@@ -1196,6 +1205,66 @@ async function vOrders(){
     fbar($("#of"),ordState,[{k:"status",opts:[["","كل الحالات"],...Object.entries(ORDST)]},{k:"per",opts:PERIOD},{k:"gov",opts:[["","كل المحافظات"],...[...new Set(data.map(o=>o.governorate).filter(Boolean))].map(g=>[g,zoneT(g)])]}],paint);
     paint()};
   $("#oq").oninput=e=>{ordState.q=e.target.value;paint()};$("#orf").onclick=load;load();
+}
+/* ---------- شكاوى ومقترحات العملاء ---------- */
+const fbState={q:"",st:"",per:""};
+async function vFb(){
+  $("#main").innerHTML=`<div class="row"><h2 class="sp">شكاوى ومقترحات العملاء</h2><button class="btn ghost" id="fr">تحديث</button></div>
+  <div class="search"><input type="search" id="fq" placeholder="اسم العميل، التليفون، أو كلمة من الرسالة" value="${esc(fbState.q)}"></div><div id="ff"></div><div id="fl" class="muted">جاري التحميل...</div>`;
+  let data=[];
+  const paint=()=>{
+    if(!$("#fl"))return;
+    const n=norm(fbState.q);
+    const l=data.filter(m=>(!fbState.st||m.status===fbState.st)&&(!fbState.per||inPeriod(m.created_at,fbState.per))&&(!n||norm([m.name,m.phone,m.message].join(" ")).includes(n)));
+    $("#fl").className="";
+    $("#fl").innerHTML=l.map(m=>`<div class="card" style="margin-bottom:10px"><div class="row"><b class="sp">${esc(m.name||"عميل")}</b><span class="tag ${m.status==="done"?"in":"out"}">${m.status==="done"?"اتراجعت":"جديدة"}</span></div>
+      <div class="muted">${esc(qDate(m.created_at))}${m.phone?` · <a href="tel:${esc(m.phone)}" dir="ltr">${esc(m.phone)}</a>`:""}</div>
+      <div style="margin:8px 0;white-space:pre-wrap;overflow-wrap:anywhere">${esc(m.message)}</div>
+      <button class="${m.status==="done"?"chip":"btn"}" data-fd="${m.id}" data-to="${m.status==="done"?"":"1"}">${m.status==="done"?"رجّعها جديدة":"تمت المراجعة"}</button></div>`).join("")||`<div class="muted">مفيش رسائل${data.length?" مطابقة":" لسه"}</div>`;
+    $("#fl").querySelectorAll("[data-fd]").forEach(b=>b.onclick=async()=>{b.disabled=true;
+      const {error}=await sb.rpc("pos_feedback_done",{p_id:b.dataset.fd,p_done:!!b.dataset.to});
+      if(error){toast(error.message,true);b.disabled=false;return}
+      toast("اتحفظ");pollFb();load()});
+  };
+  const load=async()=>{
+    const {data:d,error}=await sb.from("site_feedback").select("*").order("created_at",{ascending:false}).limit(300);
+    if(!$("#fl"))return;
+    if(error){$("#fl").textContent=/site_feedback/.test(error.message)?"الصفحة دي هتشتغل بعد تحديث قاعدة البيانات.":error.message;return}
+    data=d||[];paint()};
+  fbar($("#ff"),fbState,[{k:"st",opts:[["","كل الرسائل"],["new","جديدة"],["done","اتراجعت"]]},{k:"per",opts:PERIOD}],paint);
+  $("#fq").oninput=e=>{fbState.q=e.target.value;paint()};$("#fr").onclick=load;load();
+}
+/* ---------- مناطق وأسعار الشحن (بتظهر في الموقع) ---------- */
+function vZones(){
+  let l=Object.entries(zonesNow()).sort((a,b)=>(a[1].sort??a[1].fee)-(b[1].sort??b[1].fee)).map(([k,z])=>({k,label:z.label||"",fee:z.fee,eta:z.eta||"",areas:(z.areas||[]).join("، ")}));
+  $("#main").innerHTML=`<h2>مناطق الشحن</h2><div class="muted" style="margin-bottom:10px">السعر والأماكن دي اللي العميل بيختار منها في الموقع. افصل بين الأماكن بفاصلة.</div>
+  <div id="zl"></div><button class="btn ghost" id="za">إضافة منطقة</button><button class="btn" id="zs" style="margin-top:10px;width:100%">حفظ الأسعار والأماكن</button>`;
+  const read=()=>{document.querySelectorAll("#zl [data-z]").forEach(c=>{const z=l[c.dataset.z];c.querySelectorAll("[data-k]").forEach(i=>z[i.dataset.k]=i.value)})};
+  const draw=()=>{$("#zl").innerHTML=l.map((z,i)=>`<div class="card" data-z="${i}" style="margin-bottom:10px"><div class="row" style="flex-wrap:wrap">
+    <label class="sp" style="min-width:150px">المنطقة<input type="text" data-k="label" value="${esc(z.label)}"></label>
+    <label style="width:110px">السعر (ج.م.)<input type="number" min="0" step="1" inputmode="numeric" data-k="fee" value="${esc(z.fee)}"></label>
+    <label style="width:150px">مدة التوصيل<input type="text" data-k="eta" value="${esc(z.eta)}"></label></div>
+    <label>الأماكن<textarea rows="2" data-k="areas">${esc(z.areas)}</textarea></label>
+    <button class="chip" data-zx="${i}" style="margin-top:8px">حذف المنطقة</button></div>`).join("")||`<div class="muted">مفيش مناطق</div>`;
+    $("#zl").querySelectorAll("[data-zx]").forEach(b=>b.onclick=()=>{if(!b.dataset.sure){b.dataset.sure="1";b.textContent="متأكد؟ اضغط تاني";return}read();l.splice(b.dataset.zx,1);draw()})};
+  draw();
+  $("#za").onclick=()=>{read();l.push({k:"z"+Date.now().toString(36),label:"",fee:"",eta:"",areas:""});draw();$("#zl [data-z]:last-child input").focus()};
+  $("#zs").onclick=async()=>{
+    read();const out={},seen=new Map();
+    if(!l.length){toast("لازم منطقة واحدة على الأقل",true);return}
+    for(const [i,z] of l.entries()){
+      const label=z.label.trim(),fee=Number(z.fee),areas=[...new Set(z.areas.split(/[،,\n]/).map(a=>a.trim()).filter(Boolean))];
+      if(!label){toast("اكتب اسم المنطقة",true);return}
+      if(String(z.fee).trim()===""||!(fee>=0)){toast("اكتب سعر صحيح لـ"+label,true);return}
+      if(!areas.length)areas.push(label);
+      for(const a of areas){if(seen.has(a)){toast(a+" مكتوبة في "+seen.get(a)+" و"+label,true);return}seen.set(a,label)}
+      out[z.k]={label,fee,eta:z.eta.trim(),sort:i+1,areas};
+    }
+    $("#zs").disabled=true;
+    const v=JSON.stringify(out),{error}=await sb.rpc("app_setting_set",{p_key:"site_shipping_zones",p_value:v});
+    if($("#zs"))$("#zs").disabled=false;
+    if(error){toast(error.message,true);return}
+    S.settings.set("site_shipping_zones",v);toast("اتحفظت، وبقت ظاهرة في الموقع");if(S.view==="zones")vZones()};
 }
 async function vReview(){
   $("#main").innerHTML=`<h2>المراجعة</h2><div id="un" class="card"><div class="muted">جاري التحميل...</div></div>

@@ -27,8 +27,8 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap">
 <link rel="preload" as="image" href="assets/brand.webp">
 <link rel="stylesheet" href="style.css?v=22">
-<link rel="stylesheet" href="account.css?v=3">
-<link rel="stylesheet" href="swap.css?v=25">
+<link rel="stylesheet" href="account.css?v=4">
+<link rel="stylesheet" href="swap.css?v=26">
 <link rel="stylesheet" href="hero.css?v=10">
 <link rel="stylesheet" href="gifts.css?v=4">
 <link rel="stylesheet" href="quiz.css?v=1">
@@ -39,8 +39,8 @@
 <link rel="stylesheet" href="edit.css?v=4">
 <link rel="stylesheet" href="challenge.css?v=1">
 <link rel="stylesheet" href="v2.css?v=1">
-<link rel="stylesheet" href="shop3.css?v=7">
-<link rel="stylesheet" href="home3.css?v=2">
+<link rel="stylesheet" href="shop3.css?v=8">
+<link rel="stylesheet" href="home3.css?v=3">
 <link rel="stylesheet" href="motion.css?v=1">
 <link rel="stylesheet" href="emphasis.css?v=2">
 <script src="motion.js?v=1" defer></script>
@@ -49,16 +49,16 @@
 <script src="product-content.js?v=2" defer></script>
 <script>try{if(localStorage.getItem("bh-cart-reset")){localStorage.removeItem("bayt-elhana-cart-v2");localStorage.removeItem("bh-cart-reset")}}catch(e){}</script>
 <script src="prices.js?v=3" defer></script>
-<script src="shop.js?v=fresh-33" defer></script>
+<script src="shop.js?v=fresh-34" defer></script>
 <script src="shop-cards.js?v=2" defer></script>
 <script src="budget.js" defer></script>
 <script src="hanno.js?v=1" defer></script>
 <script src="complement.js?v=2" defer></script>
-<script src="swap.js?v=31" defer></script>
+<script src="swap.js?v=32" defer></script>
 <script src="shop3.js?v=3" defer></script>
 <script src="hero.js?v=11" defer></script>
 <script src="data.js?v=1" defer></script>
-<script src="gifts.js?v=5" defer></script>
+<script src="gifts.js?v=6" defer></script>
 <script src="quiz.js?v=4" defer></script>
 <script src="mascot.js?v=8" defer></script>
 <script src="recipes.js?v=2" defer></script>
@@ -66,8 +66,8 @@
 <script src="content.js?v=2" defer></script>
 <script src="edit.js?v=6" defer></script>
 <script src="bh-db.js?v=1" defer></script>
-<script src="account.js?v=2" defer></script>
-<script src="views.js?v=3" defer></script>
+<script src="account.js?v=3" defer></script>
+<script src="views.js?v=4" defer></script>
 <script src="router.js?v=6" defer></script>
 <script src="intro.js?v=3" defer></script>
 </head>
@@ -95,11 +95,11 @@
     <div class="hero-bar"><div class="hero-dots" role="group" aria-label="اختار منتج، أو اسحب يمين وشمال"></div></div>
   </section>
   <section class="home-offer v-home" aria-labelledby="go-title-home">
-    <article class="gift-offer" data-hanno-tip="كل ما طلبك يكبر هديتك بتكبر: شاي الأنوثة من 500، توصيل مجاني أو منتج هدية من 1,000، وتوصيل مجاني + هدية تختارها من 2,000 🎁">
+    <article class="gift-offer" data-hanno-tip="من 500 تختار هدية من 3، ومن 1,000 هدية أو توصيل مجاني، ومن 2,000 توصيل مجاني + هدية 🎁">
       <div class="go-gifts" data-go-gifts></div>
       <div class="go-copy">
         <h2 class="go-h" id="go-title-home" data-edit="offers.title" data-edit-label="عنوان كارت الهدايا في الرئيسية"><span class="em">اكسب هدية</span> من أول <bdi class="go-num">500 ج.م.</bdi></h2>
-        <p class="go-tiers" data-edit="home.gift-tiers" data-edit-label="شرائح الهدايا في الرئيسية"><span><b><bdi>500</bdi></b> شاي الأنوثة <em>هدية</em></span><span><b><bdi>1,000</bdi></b> توصيل مجاني <em>أو</em> منتج هدية</span><span><b><bdi>2,000</bdi></b> توصيل مجاني <em>+</em> هدية تختارها</span></p>
+        <p class="go-tiers" data-edit="home.gift-tiers" data-edit-label="شرائح الهدايا في الرئيسية"><span><b><bdi>500</bdi></b> اختار <em>هدية</em> من 3</span><span><b><bdi>1,000</bdi></b> هدية <em>أو</em> توصيل مجاني</span><span><b><bdi>2,000</bdi></b> توصيل مجاني <em>+</em> هدية تختارها</span></p>
         <a class="cta-honey go-cta" href="#shop">ابدأ التسوق</a>
       </div>
     </article>
@@ -122,14 +122,15 @@
     <summary class="loc-btn"><svg class="loc-pin" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.800 7 12 7 12z"/><circle cx="12" cy="10" r="2.500"/></svg><span id="locations-title">أماكننا</span><span class="loc-chev" aria-hidden="true"></span></summary>
     <div class="loc-panel">
       <div class="loc-map"><iframe id="loc-map" title="خريطة فرع بيت الهنا" loading="lazy" referrerpolicy="no-referrer-when-downgrade" data-src=""></iframe></div>
-      <div class="br-chips" role="group" aria-label="اختار الفرع"><button type="button" class="br-chip" data-branch="oct" data-q="29.976561,30.954201" data-addr="6 أكتوبر - فاميلي مول أمام جهاز مدينة 6 أكتوبر - بازار درة - الدور الأول" data-area="بازار درة · فاميلي مول" data-link="https://maps.google.com/?q=29.976561,30.954201" aria-pressed="true"><span class="br-dot" aria-hidden="true"></span>6 أكتوبر</button><button type="button" class="br-chip" data-branch="mohandessin" data-q="7 شارع فريد شوقي، المهندسين، الجيزة، مصر" data-addr="7 شارع فريد شوقي، متفرع من شارع جول جمال، خطوة واحدة من فاكسيرا (المصل واللقاح) بشارع البطل أحمد عبد العزيز بالمهندسين" data-area="المهندسين" data-link="https://maps.app.goo.gl/HEF29zf48esUnwB49" aria-pressed="false"><span class="br-dot" aria-hidden="true"></span>جود بازار</button><button type="button" class="br-chip" data-branch="tagamoa1" data-q="30.055576,31.465332" data-addr="فيلا 213 البنفسج 6، البوابة الجانبية (مش بوابة الفيلا الرئيسية)" data-area="التجمع الأول" data-link="https://maps.google.com/?q=30.055576,31.465332" aria-pressed="false"><span class="br-dot" aria-hidden="true"></span>دو بازار</button><button type="button" class="br-chip" data-branch="tagamoa5" data-q="بلو مول، التجمع الخامس، القاهرة، مصر" data-addr="بلو مول التجمع الخامس، بجوار معاهد البخاري، البوابة الرئيسية" data-area="التجمع الخامس · بلو مول" data-link="https://maps.app.goo.gl/knQAiE7dMqUKvfQr9" aria-pressed="false"><span class="br-dot" aria-hidden="true"></span>بازار البخاري</button><button type="button" class="br-chip" data-branch="maadi" data-q="29.973222,31.307917" data-addr="8152 ش د. أشرف البدري، أمام نهاية سور الجيش، المعراج السفلي" data-area="المعادي" data-link="https://www.google.com/maps/search/?api=1&amp;query=29.973222,31.307917" aria-pressed="false"><span class="br-dot" aria-hidden="true"></span>روعة بازار</button></div>
+      <div class="br-chips" role="group" aria-label="اختار الفرع"><button type="button" class="br-chip" data-branch="oct" data-q="29.976561,30.954201" data-addr="6 أكتوبر - فاميلي مول أمام جهاز مدينة 6 أكتوبر - بازار درة - الدور الأول" data-place="بازار درة · فاميلي مول" data-link="https://maps.google.com/?q=29.976561,30.954201" aria-pressed="true"><span class="br-dot" aria-hidden="true"></span>6 أكتوبر</button><button type="button" class="br-chip" data-branch="mohandessin" data-q="7 شارع فريد شوقي، المهندسين، الجيزة، مصر" data-addr="7 شارع فريد شوقي، متفرع من شارع جول جمال، خطوة واحدة من فاكسيرا (المصل واللقاح) بشارع البطل أحمد عبد العزيز بالمهندسين" data-place="جود بازار" data-link="https://maps.app.goo.gl/HEF29zf48esUnwB49" aria-pressed="false"><span class="br-dot" aria-hidden="true"></span>المهندسين</button><button type="button" class="br-chip" data-branch="tagamoa1" data-q="30.055576,31.465332" data-addr="فيلا 213 البنفسج 6، البوابة الجانبية (مش بوابة الفيلا الرئيسية)" data-place="دو بازار" data-link="https://maps.google.com/?q=30.055576,31.465332" aria-pressed="false"><span class="br-dot" aria-hidden="true"></span>التجمع الأول</button><button type="button" class="br-chip" data-branch="tagamoa5" data-q="بلو مول، التجمع الخامس، القاهرة، مصر" data-addr="بلو مول التجمع الخامس، بجوار معاهد البخاري، البوابة الرئيسية" data-place="بازار البخاري · بلو مول" data-link="https://maps.app.goo.gl/knQAiE7dMqUKvfQr9" aria-pressed="false"><span class="br-dot" aria-hidden="true"></span>التجمع الخامس</button><button type="button" class="br-chip" data-branch="maadi" data-q="29.973222,31.307917" data-addr="8152 ش د. أشرف البدري، أمام نهاية سور الجيش، المعراج السفلي" data-place="روعة بازار" data-link="https://www.google.com/maps/search/?api=1&amp;query=29.973222,31.307917" aria-pressed="false"><span class="br-dot" aria-hidden="true"></span>المعادي</button></div>
       <div class="br-info" id="br-info" aria-live="polite"></div>
     </div>
     </details>
   </section>
   <section class="complain-strip v-home" id="help" aria-labelledby="help-title">
-    <p class="cs3-text" id="help-title" data-edit="contact.help-title" data-edit-label="سطر الشكاوى">عندك شكوى؟ كلّمنا</p>
+    <p class="cs3-text" id="help-title" data-edit="contact.help-title" data-edit-label="سطر الشكاوى والمقترحات">نحب نسمع <b class="em-a">مقترحاتك</b> هنا</p>
     <div class="cs3-actions">
+      <button type="button" class="cs3-btn cs3-write" data-open-feedback><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4.500L16.500 4a2 2 0 0 1 2.800 0l.7.700a2 2 0 0 1 0 2.800L8.500 19z"/></svg><span>اكتب لنا</span></button>
       <a class="cs3-btn cs3-call" href="tel:01556099092" aria-label="اتصل بينا للشكاوى: 01556099092"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 3.5h2.6l1.4 4.2-2 1.4a12 12 0 0 0 6.3 6.3l1.4-2 4.2 1.4v2.6a2 2 0 0 1-2.2 2A16.6 16.6 0 0 1 4.6 5.7a2 2 0 0 1 2-2.2z"/></svg><span>اتصل</span></a>
       <a class="cs3-btn cs3-wa" href="https://wa.me/201556099092" target="_blank" rel="noopener" aria-label="ابعت شكوتك على واتساب"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3C9 3 3.4 8.6 3.4 15.5c0 2.3.6 4.4 1.7 6.3L3 29l7.4-1.9c1.8 1 3.8 1.5 5.6 1.5 7 0 12.6-5.6 12.6-12.5S23 3 16 3zm0 2.5c5.6 0 10.1 4.4 10.1 10s-4.5 10-10.1 10c-1.8 0-3.5-.5-5-1.4l-.4-.2-4.1 1 1.1-4-.3-.4a9.9 9.9 0 0 1-1.5-5.1C5.8 9.9 10.4 5.5 16 5.5z"/></svg><span>واتساب</span></a>
     </div>
@@ -140,7 +141,7 @@
       <div class="go-gifts" id="go-gifts" data-go-gifts></div>
       <div class="go-copy">
         <h3 id="go-title" data-edit="offers.gift-title" data-edit-label="عنوان كارت الهدايا في العروض"><span class="em">اكسب هدية</span> من أول <bdi class="go-num">500 ج.م.</bdi></h3>
-        <p class="go-tiers" data-edit="offers.gift-tiers" data-edit-label="شرائح الهدايا في صفحة العروض"><span><b><bdi>500</bdi></b> شاي الأنوثة <em>هدية</em></span><span><b><bdi>1,000</bdi></b> توصيل مجاني <em>أو</em> منتج هدية</span><span><b><bdi>2,000</bdi></b> توصيل مجاني <em>+</em> هدية تختارها</span></p>
+        <p class="go-tiers" data-edit="offers.gift-tiers" data-edit-label="شرائح الهدايا في صفحة العروض"><span><b><bdi>500</bdi></b> اختار <em>هدية</em> من 3</span><span><b><bdi>1,000</bdi></b> هدية <em>أو</em> توصيل مجاني</span><span><b><bdi>2,000</bdi></b> توصيل مجاني <em>+</em> هدية تختارها</span></p>
         <a class="cta-honey go-cta" href="#shop">ابدأ التسوق</a>
       </div>
     </article>
@@ -225,16 +226,16 @@
     <div class="ab-contact">
       <bdi class="ab-num" dir="ltr" data-edit="contact.phone" data-edit-label="رقم التواصل المعروض">01556099092</bdi>
       <div class="cs3-actions">
+        <button type="button" class="cs3-btn cs3-write" data-open-feedback><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4.500L16.500 4a2 2 0 0 1 2.800 0l.7.700a2 2 0 0 1 0 2.800L8.500 19z"/></svg><span>اكتب لنا</span></button>
         <a class="cs3-btn cs3-call" href="tel:01556099092"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 3.5h2.6l1.4 4.2-2 1.4a12 12 0 0 0 6.3 6.3l1.4-2 4.2 1.4v2.6a2 2 0 0 1-2.2 2A16.6 16.6 0 0 1 4.6 5.7a2 2 0 0 1 2-2.2z"/></svg><span>اتصل</span></a>
         <a class="cs3-btn cs3-wa" href="https://wa.me/201556099092" target="_blank" rel="noopener"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3C9 3 3.4 8.6 3.4 15.5c0 2.3.6 4.4 1.7 6.3L3 29l7.4-1.9c1.8 1 3.8 1.5 5.6 1.5 7 0 12.6-5.6 12.6-12.5S23 3 16 3zm0 2.5c5.6 0 10.1 4.4 10.1 10s-4.5 10-10.1 10c-1.8 0-3.5-.5-5-1.4l-.4-.2-4.1 1 1.1-4-.3-.4a9.9 9.9 0 0 1-1.5-5.1C5.8 9.9 10.4 5.5 16 5.5z"/></svg><span>واتساب</span></a>
       </div>
     </div>
     <h3 class="ab-h" data-edit="about.social-title" data-edit-label="عنوان السوشيال ميديا">صفحات السوشيال ميديا</h3>
     <ul class="social social-lg" aria-label="صفحاتنا على السوشيال ميديا">
-      <!-- data-todo="social-url": صاحب المتجر هيبعت الروابط الحقيقية -->
-      <li><a href="#" data-todo="social-url" aria-label="فيسبوك بيت الهنا"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 8.5V6.8c0-.8.5-1.3 1.3-1.3H17V2.6h-2.6C11.6 2.6 10.6 4.4 10.6 7v1.5H8v3h2.6V21.4H14V11.5h2.6l.4-3z"/></svg></a></li>
-      <li><a href="#" data-todo="social-url" aria-label="إنستجرام بيت الهنا"><svg viewBox="0 0 24 24" aria-hidden="true" class="ic-stroke"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r=".6"/></svg></a></li>
-      <li><a href="#" data-todo="social-url" aria-label="تيك توك بيت الهنا"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.6 3c.4 2.2 1.8 3.6 4 3.9v3.2a7.6 7.6 0 0 1-4-1.2v6.3a5.8 5.8 0 1 1-5.8-5.8c.3 0 .6 0 .9.1v3.3a2.6 2.6 0 1 0 1.7 2.4V3z"/></svg></a></li>
+      <li><a href="https://www.facebook.com/771663649356307" target="_blank" rel="noopener" aria-label="فيسبوك بيت الهنا"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 8.5V6.8c0-.8.5-1.3 1.3-1.3H17V2.6h-2.6C11.6 2.6 10.6 4.4 10.6 7v1.5H8v3h2.6V21.4H14V11.5h2.6l.4-3z"/></svg></a></li>
+      <li><a href="https://www.instagram.com/beitelhana.1/" target="_blank" rel="noopener" aria-label="إنستجرام بيت الهنا"><svg viewBox="0 0 24 24" aria-hidden="true" class="ic-stroke"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r=".6"/></svg></a></li>
+      <li><a href="https://www.facebook.com/groups/687267473025684/" target="_blank" rel="noopener" aria-label="مجتمع بيت الهنا، جروب فيسبوك"><svg viewBox="0 0 24 24" aria-hidden="true" class="ic-stroke"><path d="M3 19c.6-3.200 3-5 6-5s5.400 1.800 6 5M16 5.500a3 3 0 0 1 0 5.600M18 19c-.2-1.600-.6-2.900-1.300-3.900"/><circle class="ic-line" cx="9" cy="8" r="3"/></svg></a></li>
       <li><a href="https://wa.me/201556099092" target="_blank" rel="noopener" aria-label="واتساب بيت الهنا"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3C9 3 3.4 8.6 3.4 15.5c0 2.3.6 4.4 1.7 6.3L3 29l7.4-1.9c1.8 1 3.8 1.5 5.6 1.5 7 0 12.6-5.6 12.6-12.5S23 3 16 3zm0 2.5c5.6 0 10.1 4.4 10.1 10s-4.5 10-10.1 10c-1.8 0-3.5-.5-5-1.4l-.4-.2-4.1 1 1.1-4-.3-.4a9.9 9.9 0 0 1-1.5-5.1C5.8 9.9 10.4 5.5 16 5.5z"/></svg></a></li>
     </ul>
   </section>
@@ -243,10 +244,9 @@
   <div class="wrap f3">
     <a class="f3-brand" href="#home" aria-label="بيت الهنا، الرئيسية"><img src="assets/brand.webp" width="36" height="33" alt="" loading="lazy"><span>بيت الهنا</span></a>
     <ul class="social social-sm" aria-label="صفحاتنا على السوشيال ميديا">
-      <!-- data-todo="social-url": صاحب المتجر هيبعت الروابط الحقيقية -->
-      <li><a href="#" data-todo="social-url" aria-label="فيسبوك بيت الهنا"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 8.5V6.8c0-.8.5-1.3 1.3-1.3H17V2.6h-2.6C11.6 2.6 10.6 4.4 10.6 7v1.5H8v3h2.6V21.4H14V11.5h2.6l.4-3z"/></svg></a></li>
-      <li><a href="#" data-todo="social-url" aria-label="إنستجرام بيت الهنا"><svg viewBox="0 0 24 24" aria-hidden="true" class="ic-stroke"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r=".6"/></svg></a></li>
-      <li><a href="#" data-todo="social-url" aria-label="تيك توك بيت الهنا"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.6 3c.4 2.2 1.8 3.6 4 3.9v3.2a7.6 7.6 0 0 1-4-1.2v6.3a5.8 5.8 0 1 1-5.8-5.8c.3 0 .6 0 .9.1v3.3a2.6 2.6 0 1 0 1.7 2.4V3z"/></svg></a></li>
+      <li><a href="https://www.facebook.com/771663649356307" target="_blank" rel="noopener" aria-label="فيسبوك بيت الهنا"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 8.5V6.8c0-.8.5-1.3 1.3-1.3H17V2.6h-2.6C11.6 2.6 10.6 4.4 10.6 7v1.5H8v3h2.6V21.4H14V11.5h2.6l.4-3z"/></svg></a></li>
+      <li><a href="https://www.instagram.com/beitelhana.1/" target="_blank" rel="noopener" aria-label="إنستجرام بيت الهنا"><svg viewBox="0 0 24 24" aria-hidden="true" class="ic-stroke"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r=".6"/></svg></a></li>
+      <li><a href="https://www.facebook.com/groups/687267473025684/" target="_blank" rel="noopener" aria-label="مجتمع بيت الهنا، جروب فيسبوك"><svg viewBox="0 0 24 24" aria-hidden="true" class="ic-stroke"><path d="M3 19c.6-3.200 3-5 6-5s5.400 1.800 6 5M16 5.500a3 3 0 0 1 0 5.600M18 19c-.2-1.600-.6-2.900-1.300-3.900"/><circle class="ic-line" cx="9" cy="8" r="3"/></svg></a></li>
       <li><a href="https://wa.me/201556099092" target="_blank" rel="noopener" aria-label="واتساب بيت الهنا"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3C9 3 3.4 8.6 3.4 15.5c0 2.3.6 4.4 1.7 6.3L3 29l7.4-1.9c1.8 1 3.8 1.5 5.6 1.5 7 0 12.6-5.6 12.6-12.5S23 3 16 3zm0 2.5c5.6 0 10.1 4.4 10.1 10s-4.5 10-10.1 10c-1.8 0-3.5-.5-5-1.4l-.4-.2-4.1 1 1.1-4-.3-.4a9.9 9.9 0 0 1-1.5-5.1C5.8 9.9 10.4 5.5 16 5.5z"/></svg></a></li>
     </ul>
     <p class="f3-meta" data-edit="footer.note" data-edit-label="سطر أسفل الموقع"><span>تاريخ إطلاق الموقع: ديسمبر 2026</span><span class="f3-credit">تنفيذ: <a href="https://tact-website-preview-eslamba7r1991-8820.vercel.app" target="_blank" rel="noopener"><bdi>TACT</bdi></a></span></p>

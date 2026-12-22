@@ -406,11 +406,6 @@
 #swap-meter #basket-lines .qs-item::before{content:"";position:absolute;top:58px;inset-inline:0;margin-inline:auto;width:48px;height:10px;border-radius:50%;background:radial-gradient(closest-side,#07292A2E,transparent);pointer-events:none}
 #swap-meter #basket-lines .qs-item .qs-ph{width:64px;height:64px;max-width:none;object-fit:contain;background:transparent;border-radius:0;mix-blend-mode:multiply}
 #swap-meter .qs-item.qs-tick .qs-ph{animation:qs-pop 320ms cubic-bezier(.34,1.56,.64,1)}
-#swap-meter .qs-rm{position:absolute;top:-8px;inset-inline-end:-6px;z-index:1;width:44px;height:44px;padding:0;border:0;background:none;display:grid;place-items:center;cursor:pointer}
-#swap-meter .qs-rm::before{content:"";position:absolute;inset:11px;border-radius:50%;background:#fff;box-shadow:0 0 0 1px var(--c-line),0 3px 8px -4px #07292A80;transition:background var(--dur-state),transform var(--dur-tap)}
-#swap-meter .qs-rm svg{position:relative;width:12px;height:12px;fill:none;stroke:var(--c-olive-deep);stroke-width:3;stroke-linecap:round}
-#swap-meter .qs-rm:active::before{transform:scale(.88)}
-@media (hover:hover){#swap-meter .qs-rm:hover::before{background:var(--c-olive-wash)}}
 #swap-meter .qs-ctl{display:flex;align-items:center;justify-content:center;gap:2px;margin-top:-4px}
 #swap-meter .qs-n{min-width:2.2ch;font-size:.78rem;font-weight:700;color:var(--c-olive-deep);font-variant-numeric:tabular-nums}
 #swap-meter .qs-plus{position:relative;width:44px;height:44px;padding:0;border:0;background:none;color:#fff;font:inherit;font-size:1.15rem;font-weight:700;line-height:1;display:grid;place-items:center;cursor:pointer}
@@ -418,7 +413,7 @@
 #swap-meter .qs-plus{z-index:0}
 #swap-meter .qs-plus:active::before{transform:scale(.88)}
 @media (hover:hover){#swap-meter .qs-plus:hover::before{background:var(--c-olive-deep)}}
-#swap-meter .qs-rm:focus-visible,#swap-meter .qs-plus:focus-visible{outline:3px solid var(--c-honey);outline-offset:-4px;border-radius:50%}
+#swap-meter .qs-less:focus-visible,#swap-meter .qs-plus:focus-visible{outline:3px solid var(--c-honey);outline-offset:-4px;border-radius:50%}
 #swap-meter #basket-lines li.qs-restore{grid-column:1/-1;display:flex;justify-content:center;padding:0;background:none;border:0}
 #swap-meter .qs-restore button{min-height:44px;padding:0 14px;border:0;background:none;color:var(--c-olive);font:inherit;font-size:.82rem;font-weight:700;text-decoration:underline;text-underline-offset:4px;cursor:pointer}
 /* الباقي على الهدية الجاية: الرقم كبير وبولد بلون الأكشن */
@@ -468,7 +463,7 @@
 @media (min-width:1100px){.pc-track>.pc3{flex-basis:22%}}
 
 @media (prefers-reduced-motion:reduce){
-  #swap-meter .qs-need-ic img,#swap-meter .qs-x,#swap-meter .qs-rm::before,#swap-meter .qs-plus::before,.pc-arrow{transition:none!important}
+  #swap-meter .qs-need-ic img,#swap-meter .qs-x,#swap-meter .qs-less::before,#swap-meter .qs-plus::before,.pc-arrow{transition:none!important}
   #swap-meter #basket-hint .qs-pop,#swap-meter .qs-item.qs-tick .qs-ph{animation:none!important}
 }
 
@@ -626,3 +621,15 @@
 #product-dialog .pp4 .product-intro{line-height:1.75;margin:0}
 #product-dialog .pp4 .pp-intro{margin-top:10px}
 #product-dialog .pp4 .pp-recs{margin-top:14px}
+
+/* − / سلة مهملات و + تحت كل منتج في الباقة */
+#swap-meter .qs-ctl{gap:0}
+#swap-meter .qs-plus,#swap-meter .qs-less{width:36px;flex:none}
+#swap-meter .qs-plus::before{inset:8px 4px}
+#swap-meter .qs-less{position:relative;z-index:0;height:44px;padding:0;border:0;background:none;color:var(--c-olive-deep);font:inherit;font-size:1.15rem;font-weight:700;line-height:1;display:grid;place-items:center;cursor:pointer}
+#swap-meter .qs-less::before{content:"";position:absolute;inset:8px 4px;border-radius:50%;background:var(--c-olive-wash);z-index:-1;transition:background var(--dur-state),transform var(--dur-tap)}
+#swap-meter .qs-less:active::before{transform:scale(.88)}
+#swap-meter .qs-less.is-trash{color:#A33A2F}
+#swap-meter .qs-less.is-trash::before{background:#FBE9E7}
+#swap-meter .qs-less svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+@media (max-width:599px){#swap-meter #basket-lines.qs-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}

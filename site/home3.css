@@ -159,3 +159,9 @@ footer.foot3 .social a:hover{background:#ffffff1a}
 .f3-meta .f3-credit{font-size:.95rem;font-weight:700;color:#E4F0EE}
 .f3-meta .f3-credit a{font-size:1.15rem;font-weight:800;letter-spacing:.04em}
 @media (max-width:760px){footer.foot3,footer{padding-bottom:calc(124px + env(safe-area-inset-bottom))!important}}
+
+/* زرار "اكتب لنا" */
+.cs3-write{border:0;background:var(--c-olive);color:#fff;font-family:inherit;cursor:pointer}
+.cs3-write svg{fill:none;stroke:currentColor;stroke-width:1.9;stroke-linejoin:round}
+.social svg.ic-stroke circle.ic-line{fill:none}
+@media (max-width:480px){.cs3-actions{width:100%}.cs3-actions .cs3-btn{flex:1;justify-content:center;padding:0 8px}}

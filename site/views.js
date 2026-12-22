@@ -10,12 +10,13 @@ const mapSrc = q => "https://www.google.com/maps?q=" + encodeURIComponent(q) + "
 
 function pick(chip, load) {
   chips.forEach(c => c.setAttribute("aria-pressed", String(c === chip)));
-  const {q, addr, area, link} = chip.dataset;
+  const {q, addr, place, link} = chip.dataset;
+  const area = chip.textContent.trim();
   const src = mapSrc(q);
   if (load) { if (map.getAttribute("src") !== src) map.setAttribute("src", src); }
   else map.dataset.src = src;
-  map.title = "خريطة " + chip.textContent.trim();
-  info.innerHTML = `<h3>${esc(chip.textContent.trim())} <small>${esc(area)}</small></h3>
+  map.title = "خريطة " + place + "، " + area;
+  info.innerHTML = `<h3>${esc(place)} <small>${esc(area)}</small></h3>
     <p class="bi-addr">${esc(addr)}</p>
     <p class="bi-hours">مواعيد العمل: <span>هتتضاف قريبًا</span></p>
     <a class="bi-link" href="${esc(link)}" target="_blank" rel="noopener">افتح في خرائط جوجل</a>`;
@@ -32,9 +33,8 @@ if (box && map && chips.length) {
   document.addEventListener("click", e => { if (e.target.closest('a[href="#locations"]')) box.open = true; });
 }
 
-/* ---------- العروض: صور الهدايا الثلاثة ---------- */
-/* كارت الهدايا موجود في العروض وفي الرئيسية */
+/* ---------- كارت الهدايا (الرئيسية والعروض): صور العبوات الثلاثة اللي العميل بيختار منها ---------- */
 if (window.giftTiers && typeof photo === "function") for (const host of document.querySelectorAll("[data-go-gifts]")) {
-  host.innerHTML = window.giftTiers.gifts.map((gift, i) => `<figure class="go-gift" style="--k:${i}">${window.giftTiers.art(gift.id === "t1000" ? "ship" : gift.options[0], "go-img")}<figcaption><b>${gift.short}</b><small>من ${money(gift.min)}</small></figcaption></figure>`).join("");
+  host.innerHTML = window.giftTiers.products.map((item, i) => `<figure class="go-gift" style="--k:${i}">${window.giftTiers.art(item.id, "go-img")}<figcaption><b>${item.title}</b></figcaption></figure>`).join("");
 }
 })();

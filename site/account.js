@@ -179,7 +179,7 @@ async function viewOrders(quiet) {
   if (!quiet) card(`<h2 id="login-title">طلباتي</h2><p class="lg-sub">بنحمّل طلباتك…</p>`);
   let rows = [];
   try {
-    rows = await db.select("orders", "select=order_no,placed_at,status,total,subtotal,shipping,cashback_used,cashback_earned,order_items(code,name,size_label,qty,unit_price)&order=placed_at.desc&limit=40") || [];
+    rows = await db.select("orders", "select=*,order_items(code,name,size_label,qty,unit_price)&order=placed_at.desc&limit=40") || [];
   } catch (e) {
     if (quiet) { watchOrders(); return; }
     card(`<h2 id="login-title">طلباتي</h2><p class="lg-err">${esc(e.message)}</p><div class="bh-links"><button type="button" data-bh="account">رجوع</button></div>`);
@@ -202,7 +202,7 @@ async function viewOrders(quiet) {
       <header><b>طلب #${esc(o.order_no)}</b><span>${esc(when)}</span></header>
       <p class="bh-status s-${esc(o.status)}">${esc(STATUS[o.status] || o.status)}</p>
       ${track(o.status)}
-      <ul>${items}</ul>
+      <ul>${items}${o.gift_name ? `<li>🎁 هدية: ${esc(o.gift_name)}</li>` : ""}</ul>
       <footer><span>${money(o.total)}</span><button type="button" data-bh="reorder" data-order="${esc(o.order_no)}">اطلب تاني</button></footer>
     </article>`;
   }).join("");
@@ -368,8 +368,12 @@ function syncCheckoutAccount() {
   fill("ck-phone", profile.phone);
   fill("ck-address", profile.address);
   const zone = document.getElementById("shipping-zone");
-  if (zone && !zone.value && [...zone.options].some(o => o.value && o.value === profile.governorate)) {
-    zone.value = profile.governorate;
+  /* الحسابات القديمة متسجل فيها كود المجموعة: نملاه لوحده بس لو المجموعة مكان واحد */
+  const all = typeof zones === "undefined" ? {} : zones;
+  const same = Object.keys(all).filter(a => all[a][3] === profile.governorate);
+  const mine = all[profile.governorate] ? profile.governorate : same.length === 1 ? same[0] : "";
+  if (zone && !zone.value && mine) {
+    zone.value = mine;
     zone.dispatchEvent(new Event("change", {bubbles: true}));
   }
 }
@@ -437,17 +441,25 @@ async function placeOrder() {
       if (!(Number(p.price) > 0)) throw new Error(p.name + " من غير سعر معتمد، شيله من السلة أو كلّمنا.");
       items.push({product_id: p.id, qty: cart[k]});
     }
+    /* القاعدة هي اللي بتحسب الهدية والتوصيل المجاني. لو لسه على النسخة القديمة، بنكتبهم للفريق في الملاحظة */
+    const gift = window.swapGiftFor?.(currentLines().reduce((s, l) => s + l.price * l.quantity, 0)) ?? null;
+    const cfg = await window.bhConfig();
+    const giftArg = !gift?.pick ? null : gift.pick.ship ? "ship" : bySku.get(gift.sku)?.code ?? null;
+    const zoneArg = cfg?.gifts ? zone : zones[zone]?.[3] ?? zone;
+    const extra = cfg?.gifts ? {p_gift: giftArg} : {};
+    const note = cfg?.gifts ? null : ["المكان: " + zone, gift?.title ? "هدية الطلب: " + gift.title : ""].filter(Boolean).join(" · ");
     const cbInput = Number(document.getElementById("bh-cb-use")?.value || 0);
     const result = await db.rpc("site_place_order", {
       p_items: items,
       p_name: name,
       p_phone: phone,
       p_email: profile?.email || null,
-      p_zone: zone,
+      p_zone: zoneArg,
       p_address: address,
-      p_note: null,
+      p_note: note,
       p_cashback_used: Number.isFinite(cbInput) ? cbInput : 0,
-      p_request: requestId(JSON.stringify([items, name, phone, zone, address, cbInput]))
+      p_request: requestId(JSON.stringify([items, name, phone, zone, address, cbInput, giftArg])),
+      ...extra
     }, {anon: !db.signedIn()});
     const code = (document.getElementById("ck-code")?.value || "").trim().toUpperCase();
     if (code && result && result.order_id) {
@@ -481,7 +493,8 @@ function showPlaced(result) {
     <p class="bh-done-no">رقم الطلب <b>#${esc(result.order_no)}</b></p>
     <dl>
       <div><dt>المنتجات</dt><dd>${money(result.subtotal)}</dd></div>
-      <div><dt>الشحن</dt><dd>${money(result.shipping)}</dd></div>
+      <div><dt>الشحن</dt><dd>${Number(result.shipping) > 0 ? money(result.shipping) : "مجاني 🎁"}</dd></div>
+      ${result.gift ? `<div><dt>هديتك</dt><dd>${esc(result.gift)} 🎁</dd></div>` : ""}
       ${Number(result.cashback_used) > 0 ? `<div><dt>كاش باك مستخدم</dt><dd>− ${money(result.cashback_used)}</dd></div>` : ""}
       ${Number(result.discount) > 0 ? `<div><dt>خصم كود ${esc(result.codeOwner || "")}</dt><dd>− ${money(result.discount)}</dd></div>` : ""}
       ${result.codeNote ? `<div><dt>كود الخصم</dt><dd>${esc(result.codeNote)}</dd></div>` : ""}
@@ -508,7 +521,7 @@ document.getElementById("cart-dialog")?.addEventListener("click", event => {
   location.hash = "#shop";
   location.reload();
 });
-dlg?.addEventListener("close", () => { clearTimeout(ordersTimer); backToCheckout = false; });
+dlg?.addEventListener("close", () => { clearTimeout(ordersTimer); backToCheckout = false; sendAfterLogin = false; });
 dlg?.addEventListener("click", async event => {
   const close = event.target.closest("[data-bh-close]");
   if (close) { dlg.close(); return; }
@@ -616,10 +629,62 @@ if (cartDialog) {
 
 /* اللي دخل من خطوة تأكيد الطلب بيرجع لها على طول */
 async function afterLogin() {
-  const back = backToCheckout;
+  const back = backToCheckout, send = sendAfterLogin;
   await viewAccount();
   if (back && profile) { dlg.close(); syncOrderUi(); }
+  if (send && profile) { dlg.close(); sendFeedback(); }
 }
+
+/* ---------- نحب نسمع مقترحاتك: الكتابة مفتوحة للكل، والدخول مطلوب عند الإرسال بس ---------- */
+const FB_KEY = "bh-feedback-draft";
+let sendAfterLogin = false, fbDialog = null;
+function openFeedback() {
+  if (!fbDialog) {
+    fbDialog = document.createElement("dialog");
+    fbDialog.id = "feedback-dialog";
+    fbDialog.className = "login-dialog fb-dialog";
+    fbDialog.setAttribute("aria-labelledby", "fb-title");
+    document.body.append(fbDialog);
+    fbDialog.addEventListener("click", event => { if (event.target === fbDialog || event.target.closest("[data-fb-close]")) fbDialog.close(); });
+    fbDialog.addEventListener("input", event => { fbDialog.querySelector(".lg-err").textContent = ""; try { sessionStorage.setItem(FB_KEY, event.target.value); } catch {} });
+    fbDialog.addEventListener("submit", event => { event.preventDefault(); sendFeedback(); });
+  }
+  let draft = "";
+  try { draft = sessionStorage.getItem(FB_KEY) || ""; } catch {}
+  fbDialog.innerHTML = `<div class="lg-card bh-card"><button type="button" class="lg-x" data-fb-close aria-label="إغلاق">×</button>
+    <h2 id="fb-title">نحب نسمع مقترحاتك</h2><p class="lg-sub">شكوى أو اقتراح، رسالتك بتوصل للإدارة على طول.</p>
+    <form class="bh-form" novalidate><label>رسالتك<textarea name="message" rows="5" maxlength="1500" required>${esc(draft)}</textarea></label>
+    <p class="lg-err" role="alert"></p><button type="submit" class="cta-honey lg-go">إرسال</button></form></div>`;
+  if (!fbDialog.open) fbDialog.showModal();
+  fbDialog.querySelector("textarea").focus();
+}
+async function sendFeedback() {
+  const err = fbDialog.querySelector(".lg-err"), go = fbDialog.querySelector(".lg-go");
+  const text = fbDialog.querySelector("textarea").value.trim();
+  if (text.length < 5) { err.textContent = "اكتب رسالتك الأول."; return; }
+  err.textContent = "";
+  if (!db.signedIn()) { dlg.showModal(); viewLogin(); sendAfterLogin = true; return; }
+  go.disabled = true;
+  try {
+    await db.rpc("site_send_feedback", {p_message: text});
+    try { sessionStorage.removeItem(FB_KEY); } catch {}
+    fbDialog.querySelector(".lg-card").innerHTML = `<h2 id="fb-title">وصلتنا رسالتك 💚</h2><p class="lg-sub">شكرًا إنك كتبت لنا. الإدارة هتراجعها.</p><button type="button" class="cta-honey lg-go" data-fb-close>تمام</button>`;
+  } catch (e) {
+    err.textContent = /[\u0600-\u06FF]/.test(e.message) && !/site_send_feedback/.test(e.message) ? e.message : "الرسالة ما اتبعتتش. جرّب تاني، أو كلّمنا على واتساب.";
+    go.disabled = false;
+  }
+}
+document.addEventListener("click", event => { if (event.target.closest("[data-open-feedback]")) openFeedback(); });
+
+/* مناطق وأسعار الشحن من الكاشير */
+window.bhConfig?.().then(cfg => {
+  if (!cfg?.shipping || typeof setZones !== "function") return;
+  const live = cfg.shipping;
+  /* قبل تحديث القاعدة: الأماكن من الجدول المحلي والسعر من القاعدة */
+  setZones(cfg.gifts ? live : Object.fromEntries(Object.entries(zoneGroups).map(([k, g]) => [k, {...g, fee: live[k]?.fee ?? g.fee}])));
+  renderCart();
+  syncCheckoutAccount();
+});
 
 /* تحميل الحساب عند فتح الموقع */
 (async () => {

@@ -1,4 +1,4 @@
-/* شريط الهدايا العمودي على حافة الشاشة: 500 شاي الأنوثة · 1000 توصيل مجاني أو هدية · 2000 توصيل مجاني + هدية.
+/* شريط الهدايا العمودي على حافة الشاشة: 500 هدية تختارها · 1000 هدية أو توصيل مجاني · 2000 توصيل مجاني + هدية.
    بيتملّى من تحت لفوق حسب إجمالي السلة، والدوسة عليه بتفتح السلة. */
 (() => {
 const bar = document.getElementById("gift-bar");
@@ -15,7 +15,7 @@ let last = -1, tipTimer;
 marks.forEach(mark => {
   const gift = gifts.find(g => g.min === Number(mark.dataset.min));
   if (!gift) { mark.hidden = true; return; }
-  mark.innerHTML = window.giftTiers.art(gift.id === "t1000" ? "ship" : gift.options[0], "gr-photo");
+  mark.innerHTML = window.giftTiers.art(gift.art, "gr-photo");
   mark.title = gift.title;
 });
 
@@ -62,7 +62,7 @@ window.giftBarUpdate = subtotal => {
   if (last >= 0 && open.length > unlocked(last).length) {
     const gift = open[open.length - 1];
     bar.classList.remove("pop"); void bar.offsetWidth; bar.classList.add("pop");
-    window.bhGiftBurst ? window.bhGiftBurst(gift) : toast("كسبت هدية: " + gift.title + " 🎁");
+    if (!window.bhGiftPrompt?.(gift)) window.bhGiftBurst(gift);
     document.dispatchEvent(new CustomEvent("bh:gift", {detail: {gift, subtotal, final: !upcoming}}));
   }
   if (last >= 0 && subtotal !== last) showTip();

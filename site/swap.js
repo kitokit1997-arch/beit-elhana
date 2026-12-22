@@ -25,21 +25,24 @@ for (const swap of swaps) {
   swapsByProduct.set(id, [...(swapsByProduct.get(id) ?? []), swap]);
 }
 
-// الهدايا حسب قيمة الطلب (طلب المالك، 13 ديسمبر):
-// 500 ج: شاي الأنوثة هدية · 1,000 ج: يختار توصيل مجاني أو منتج هدية · 2,000 ج: توصيل مجاني + يختار هدية من 3
-// كل مرحلة بتحل محل اللي قبلها (مش بتتجمّع).
+// الهدايا حسب قيمة الطلب (طلب المالك، 22 ديسمبر):
+// 500 ج: هدية من 3 · 1,000 ج: هدية من 3 أو توصيل مجاني · 2,000 ج: توصيل مجاني + هدية من 3
+// كل مرحلة بتحل محل اللي قبلها (مش بتتجمّع). الحساب النهائي في قاعدة البيانات (site_place_order).
 const giftProducts = [
   {id: "tea",   sku: "sku-68", title: "شاي الأنوثة"},
-  {id: "honey", sku: "sku-29", title: "عسل البردقوش"},
   {id: "oats",  sku: "sku-65", title: "شوفان كامل الحبة"},
+  {id: "honey", sku: "sku-29", title: "عسل البردقوش"},
 ].filter(item => variants.has(item.sku));
 const SHIP = {id: "ship", title: "توصيل مجاني", ship: true};
 const giftOption = id => id === "ship" ? SHIP : giftProducts.find(item => item.id === id) ?? null;
+/* هدية خلصت من المخزن مش بتتعرض */
+const giftReady = id => id === "ship" || (!!giftOption(id) && !variants.get(giftOption(id).sku).option.hidden);
+const packs = giftProducts.map(item => item.id);
 const gifts = [
-  {id: "t500",  min: 500,  sku: "sku-68", short: "شاي الأنوثة",            title: "شاي الأنوثة هدية",            options: ["tea"],                 freeShip: false},
-  {id: "t1000", min: 1000, sku: "sku-29", short: "توصيل مجاني أو هدية",     title: "توصيل مجاني أو منتج هدية",    options: ["ship", "honey"],       freeShip: false},
-  {id: "t2000", min: 2000, sku: "sku-68", short: "توصيل مجاني + هدية",      title: "توصيل مجاني + هدية تختارها",  options: ["tea", "honey", "oats"], freeShip: true},
-].map(tier => ({...tier, options: tier.options.filter(giftOption)})).filter(tier => tier.options.length);
+  {id: "t500",  min: 500,  art: "tea",   short: "هدية تختارها",         title: "هدية تختارها",            options: packs,             freeShip: false},
+  {id: "t1000", min: 1000, art: "ship",  short: "هدية أو توصيل مجاني",  title: "هدية أو توصيل مجاني",      options: [...packs, "ship"], freeShip: false},
+  {id: "t2000", min: 2000, art: "honey", short: "توصيل مجاني + هدية",   title: "توصيل مجاني + هدية تختارها", options: packs,             freeShip: true},
+];
 const FIRST_GIFT = Math.min(...gifts.map(gift => gift.min));
 const unlockedGifts = subtotal => gifts.filter(gift => subtotal >= gift.min);
 const nextGift = subtotal => gifts.find(gift => subtotal < gift.min) ?? null;
@@ -58,8 +61,8 @@ window.giftTiers = {gifts, unlocked: unlockedGifts, next: nextGift, products: gi
 // مراحل الوش: الحد الأدنى لكل مرحلة
 const moods = [
   {min: 0,        id: "start", gift: null,    title: "يلا نبدأ! 👋",            text: "حرّك السهم: كل ما باقتك تكبر، بتكسب هدية أكبر."},
-  {min: 500,      id: "tea",   gift: "t500",  title: "كسبت شاي الأنوثة هدية! 🎁", text: "كمّل لحد 1,000 ج.م. وتختار: توصيل مجاني أو منتج هدية."},
-  {min: 1000,     id: "honey", gift: "t1000", title: "الله! اختار هديتك 🍯",       text: "توصيل مجاني أو منتج هدية. ولحد 2,000 ج.م. تاخد الاتنين."},
+  {min: 500,      id: "tea",   gift: "t500",  title: "مبروك! اختار هديتك 🎁", text: "ولحد 1,000 ج.م. تقدر تختار توصيل مجاني بدل الهدية."},
+  {min: 1000,     id: "honey", gift: "t1000", title: "مبروك! هدية أو توصيل مجاني 🍯", text: "اختار اللي يناسبك. ولحد 2,000 ج.م. تاخد الاتنين."},
   {min: GIFT_MIN, id: "won",   gift: "t2000", title: "إنت كسبت معانا! 🎉",        text: "توصيل مجاني + هدية تختارها من تحت."},
 ];
 const moodFor = value => [...moods].reverse().find(mood => value >= mood.min);
@@ -79,20 +82,24 @@ function loadChoices() {
 }
 function loadGift(tierId) { return loadChoices()[tierId] ?? null; }
 function saveGift(tierId, optionId) {
-  const all = loadChoices(); all[tierId] = optionId;
+  const all = loadChoices(); all[tierId] = all.last = optionId;
   try { localStorage.setItem(giftKey, JSON.stringify(all)); } catch {}
 }
-const chosenOption = tier => tier.options.includes(loadGift(tier.id)) ? loadGift(tier.id) : tier.options[0];
+/* آخر اختيار للعميل بيكمّل معاه في كل المراحل اللي ينفع فيها. من غير اختيار = null ونطلب منه يختار */
+const chosenOption = tier => {
+  const all = loadChoices(), ok = id => tier.options.includes(id) && giftReady(id);
+  return ok(all.last) ? all.last : ok(all[tier.id]) ? all[tier.id] : null;
+};
 /* الهدية اللي هتتكتب في الطلب: أعلى مرحلة اتفتحت + الاختيار بتاعها */
 function giftLine(subtotal) {
   const open = unlockedGifts(subtotal);
   if (!open.length) return null;
   const tier = open[open.length - 1];
   const pick = giftOption(chosenOption(tier));
-  const freeShip = tier.freeShip || pick.ship === true;
-  const title = tier.freeShip ? `توصيل مجاني + ${pick.title}` : pick.title;
-  const note = pick.ship ? "التوصيل على حسابنا" : `${pick.title} ${sizeOf(pick.sku)} هدية${tier.freeShip ? " والتوصيل على حسابنا" : ""}`;
-  return {id: tier.id, tier, pick, title, note, freeShip};
+  const freeShip = tier.freeShip || pick?.ship === true;
+  const title = [tier.freeShip ? "توصيل مجاني" : "", pick?.title ?? ""].filter(Boolean).join(" + ");
+  const note = [pick && !pick.ship ? `${pick.title} ${sizeOf(pick.sku)} هدية` : "", freeShip ? "التوصيل على حسابنا" : ""].filter(Boolean).join(" و");
+  return {id: tier.id, tier, pick, sku: pick?.sku ?? null, title, note, freeShip};
 }
 window.swapGiftFor = giftLine;
 window.GIFT_MIN = GIFT_MIN;
@@ -251,11 +258,11 @@ function updateFace(value) {
   lastMood = mood.id;
 }
 
-const xIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg>';
+const trashIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"/></svg>';
 // الباقة المعروضة = الاقتراح + العبوات اللي العميل زوّدها بـ +
 function basketPicks(value) {
   const {picks} = suggestBasket(value);
-  for (const [sku, more] of extraSkus) if (!removedSkus.has(sku)) picks.set(sku, (picks.get(sku) ?? 0) + more);
+  for (const [sku, more] of extraSkus) if (!removedSkus.has(sku)) picks.set(sku, Math.max(1, (picks.get(sku) ?? 0) + more));
   const total = [...picks].reduce((sum, [sku, qty]) => sum + priceOf(sku) * qty, 0);
   return {picks, total};
 }
@@ -279,9 +286,8 @@ function renderBasket(value, bump = false) {
   const lines = [...picks].map(([sku, qty]) => {
     const name = nameOf(sku);
     return `<li class="qs-item" data-sku="${sku}">
-      <button type="button" class="qs-rm" data-qs-rm="${sku}" aria-label="شيل ${name} من الباقة">${xIcon}</button>
       ${photo(imageOf(sku), "qs-ph")}<b>${name}</b><em class="price">${money(priceOf(sku) * qty)}</em>
-      <span class="qs-ctl"><span class="qs-n" title="الكمية">×${number.format(qty)}</span><button type="button" class="qs-plus" data-qs-add="${sku}" aria-label="زوّد عبوة ${name}">+</button></span>
+      <span class="qs-ctl"><button type="button" class="qs-less${qty === 1 ? " is-trash" : ""}" data-qs-less="${sku}" aria-label="${qty === 1 ? `شيل ${name} من الباقة` : `قلّل عبوة ${name}`}">${qty === 1 ? trashIcon : "−"}</button><span class="qs-n" title="الكمية">×${number.format(qty)}</span><button type="button" class="qs-plus" data-qs-add="${sku}" aria-label="زوّد عبوة ${name}">+</button></span>
     </li>`;
   }).join("");
   const restore = removedSkus.size ? `<li class="qs-restore"><button type="button" data-qs-restore>رجّع اللي شلته (${number.format(removedSkus.size)})</button></li>` : "";
@@ -314,14 +320,18 @@ function burstIfNewTier(total) {
   burstTier = tier;
 }
 
-// ✕ و + و "رجّع" جوه الباقة
+// − (وسلة مهملات لو العدد 1) و + و "رجّع" جوه الباقة
 function setupBasketEdits() {
   const list = get("basket-lines");
   list.addEventListener("click", event => {
-    const rm = event.target.closest("[data-qs-rm]"), add = event.target.closest("[data-qs-add]"), back = event.target.closest("[data-qs-restore]");
-    if (!rm && !add && !back) return;
+    const less = event.target.closest("[data-qs-less]"), add = event.target.closest("[data-qs-add]"), back = event.target.closest("[data-qs-restore]");
+    if (!less && !add && !back) return;
     const value = Number(get("swap-range").value);
-    if (rm) { removedSkus.add(rm.dataset.qsRm); extraSkus.delete(rm.dataset.qsRm); toast("اتشال من الباقة: " + nameOf(rm.dataset.qsRm)); }
+    if (less) {
+      const sku = less.dataset.qsLess;
+      if ((basketPicks(value).picks.get(sku) ?? 0) > 1) extraSkus.set(sku, (extraSkus.get(sku) ?? 0) - 1);
+      else { removedSkus.add(sku); extraSkus.delete(sku); toast("اتشال من الباقة: " + nameOf(sku)); }
+    }
     if (add) {
       const sku = add.dataset.qsAdd;
       if ((basketPicks(value).picks.get(sku) ?? 0) >= 20) return;
@@ -330,11 +340,77 @@ function setupBasketEdits() {
     if (back) removedSkus.clear();
     renderBasket(value, true);
     /* الفوكس يفضل في مكان منطقي بعد إعادة الرسم */
-    const again = add && list.querySelector(`[data-qs-add="${add.dataset.qsAdd}"]`);
-    (again ?? list.querySelector("[data-qs-rm], [data-qs-restore]") ?? get("basket-add")).focus({preventScroll: true});
+    const again = add ? list.querySelector(`[data-qs-add="${add.dataset.qsAdd}"]`) : less && list.querySelector(`[data-qs-less="${less.dataset.qsLess}"]`);
+    (again ?? list.querySelector("[data-qs-less], [data-qs-restore]") ?? get("basket-add")).focus({preventScroll: true});
     if (again && !reduceMotion()) again.closest(".qs-item")?.classList.add("qs-tick");
   });
 }
+
+/* ---------- نافذة "مبروك! اختار هديتك" + سطر الهدية في السلة ---------- */
+const pickButtons = (tier, pick) => tier.options.filter(giftReady).map(id => {
+  const item = giftOption(id);
+  return `<button type="button" class="gift-option${item.ship ? " is-ship" : ""}" data-gift-pick="${id}" aria-pressed="${id === pick}"><span class="gift-card">${giftArt(id)}<b>${item.ship ? "أو " : ""}${item.title}</b>${item.ship ? "" : `<small>${sizeOf(item.sku)}</small>`}</span></button>`;
+}).join("");
+let afterGift = null;
+function openGiftDialog(then = null) {
+  const got = giftLine(cartSubtotal());
+  if (!got) return;
+  let dialog = get("gift-dialog");
+  if (!dialog) {
+    dialog = document.createElement("dialog");
+    dialog.id = "gift-dialog"; dialog.className = "gift-dialog";
+    dialog.setAttribute("aria-labelledby", "gd-title");
+    document.body.append(dialog);
+    /* دوسة بره النافذة بتقفلها، و"اختار هديتك" بتفضل ظاهرة في السلة */
+    dialog.addEventListener("click", event => {
+      if (event.target === dialog || event.target.closest("[data-gd-close]")) { dialog.close(); return; }
+      if (event.target.closest("[data-gd-skip]")) { const go = afterGift; afterGift = null; dialog.close(); go?.(); }
+    });
+    dialog.addEventListener("close", () => { afterGift = null; });
+  }
+  afterGift = then;
+  dialog.innerHTML = `<div class="gd-box"><button type="button" class="gd-x" data-gd-close aria-label="إغلاق">×</button>
+    <p class="gd-won">مبروك! 🎉</p><h2 id="gd-title">اختار <span class="em-a">هديتك</span></h2>
+    <p class="gd-sub">${got.tier.freeShip ? "التوصيل علينا، ومعاه هدية من دول:" : got.tier.id === "t1000" ? "هدية من دول، أو توصيل مجاني:" : "طلبك وصل 500 ج.م.، والهدية علينا:"}</p>
+    <div class="gt-opts">${pickButtons(got.tier, got.pick?.id)}</div>
+    ${then ? `<button type="button" class="gd-skip" data-gd-skip>كمّل من غير هدية</button>` : ""}</div>`;
+  if (!dialog.open) dialog.showModal();
+}
+/* بتتنادى لما السلة توصل مرحلة جديدة: لو محتاج يختار نفتح النافذة، وإلا احتفال بس */
+window.bhGiftPrompt = tier => {
+  if (chosenOption(tier) && (tier.id !== "t1000" || loadGift("t1000"))) return false;
+  setTimeout(() => openGiftDialog(), 350);
+  return true;
+};
+window.cartGiftRow = subtotal => {
+  const got = giftLine(subtotal);
+  if (!got) return "";
+  const ship = got.tier.freeShip || got.pick?.ship ? `<div class="cart-line cl-gift">${giftArt("ship", "cl-thumb")}<div class="cl-info"><strong>توصيل مجاني</strong>${got.pick?.ship ? `<button type="button" class="cl-change" data-goto-gift>غيّر الهدية</button>` : ""}</div><b class="cl-total">مجانًا</b></div>` : "";
+  if (got.pick?.ship) return ship;
+  if (got.pick) return ship + `<div class="cart-line cl-gift">${giftArt(got.pick.id, "cl-thumb")}<div class="cl-info"><strong>هديتك: ${got.pick.title}</strong><small>${sizeOf(got.pick.sku)}</small><button type="button" class="cl-change" data-goto-gift>غيّر الهدية</button></div><b class="cl-total">هدية</b></div>`;
+  return ship + `<div class="cl-pick"><p><b>مبروك! 🎉</b> اختار هديتك</p><div class="gt-opts">${pickButtons(got.tier, null)}</div></div>`;
+};
+document.addEventListener("click", event => {
+  const button = event.target.closest("[data-gift-pick]");
+  if (button) {
+    const got = giftLine(cartSubtotal());
+    if (!got) return;
+    saveGift(got.tier.id, button.dataset.giftPick);
+    toast("اخترت هديتك: " + giftOption(button.dataset.giftPick).title);
+    const go = afterGift; afterGift = null;
+    get("gift-dialog")?.close();
+    renderCart();
+    go?.();
+    return;
+  }
+  /* تكملة الطلب من غير اختيار: بنسأله تاني قبل صفحة البيانات */
+  const next = event.target.closest("#to-checkout");
+  if (!next || next.dataset.ok) return;
+  const got = giftLine(cartSubtotal());
+  if (!got || got.pick || !got.tier.options.some(giftReady)) return;
+  event.preventDefault(); event.stopImmediatePropagation();
+  openGiftDialog(() => { next.dataset.ok = "1"; next.click(); delete next.dataset.ok; });
+}, true);
 
 let giftToast;
 function renderGiftPicker(level = Math.max(lastBasketTotal, cartSubtotal())) {
@@ -345,15 +421,15 @@ function renderGiftPicker(level = Math.max(lastBasketTotal, cartSubtotal())) {
   box.innerHTML = [shown].map(tier => {
     const locked = level < tier.min, live = current && current.id === tier.id;
     const pick = chosenOption(tier);
-    const opts = tier.options.map(id => {
+    const opts = tier.options.filter(giftReady).map(id => {
       const item = giftOption(id);
-      return `<label class="gift-option${locked ? " locked" : ""}">
+      return `<label class="gift-option${locked ? " locked" : ""}${item.ship ? " is-ship" : ""}">
         <input type="radio" name="gift-${tier.id}" value="${id}" ${live && id === pick ? "checked" : ""} ${live ? "" : "disabled"}>
-        <span class="gift-card">${giftArt(id)}<b>${item.title}</b>${item.ship ? "" : `<small>قيمتها ${money(priceOf(item.sku))}</small>`}</span>
+        <span class="gift-card">${giftArt(id)}<b>${item.ship ? "أو " : ""}${item.title}</b>${item.ship ? "" : `<small>${sizeOf(item.sku)}</small>`}</span>
       </label>`;
-    }).join(tier.options.length > 1 && !tier.freeShip ? '<span class="gt-or" aria-hidden="true">أو</span>' : "");
+    }).join("");
     return `<div class="gift-tier${locked ? " locked" : ""}${live ? " live" : ""}" role="radiogroup" aria-label="هدية طلب ${number.format(tier.min)} ج.م.">
-      <p class="gt-head"><span class="gt-min">${locked ? "🔒 " : "✓ "}من <bdi>${money(tier.min)}</bdi></span> <b>${tier.title}</b></p>
+      <p class="gt-head">${live ? `<b class="gt-won">مبروك! 🎉</b> ` : ""}<span class="gt-min">${locked ? "🔒 " : "✓ "}من <bdi>${money(tier.min)}</bdi></span> <b>${tier.title}</b></p>
       ${tier.freeShip ? `<p class="gt-ship">${truckSVG}<b>توصيل مجاني</b> + اختار هدية:</p>` : ""}
       <div class="gt-opts">${opts}</div>
     </div>`;
@@ -565,8 +641,7 @@ window.cartUpsell = (lines, subtotal) => {
   const giftBlock = `<div class="cg">
     <p class="cg-line">${upcoming ? `باقي <b class="cg-left">${money(remaining)}</b> على <b>${upcoming.title}</b>` : `كسبت كل الهدايا 🎉`}</p>
     <div class="cg-row" style="--p:${pct.toFixed(3)}"><i class="cg-track" aria-hidden="true"></i>${gifts.map(gift => `
-      <span class="cg-gift${subtotal >= gift.min ? " on" : ""}${got && got.id === gift.id ? " chosen" : ""}">${giftArt(gift.id === "t1000" ? "ship" : gift.options[0], "cg-photo")}<small>${number.format(gift.min)}</small></span>`).join("")}</div>
-    ${got ? `<p class="cg-chosen">هديتك: <b>${got.title}</b> <a href="#gift-picker" data-goto-gift>غيّرها</a></p>` : ""}
+      <span class="cg-gift${subtotal >= gift.min ? " on" : ""}${got && got.id === gift.id ? " chosen" : ""}">${giftArt(gift.art, "cg-photo")}<small>${number.format(gift.min)}</small></span>`).join("")}</div>
   </div>`;
   const ideas = upsellPool().filter(sku => !inCartProducts.has(productOf(sku)))
     .sort((a, b) => Math.abs(priceOf(a) - Math.max(remaining, 250)) - Math.abs(priceOf(b) - Math.max(remaining, 250)))
@@ -592,6 +667,7 @@ document.addEventListener("click", event => {
   const goto = event.target.closest("[data-goto-gift]");
   if (goto) {
     event.preventDefault();
+    if (giftLine(cartSubtotal())) { openGiftDialog(); return; }
     goto.closest("dialog")?.close();
     syncGiftPicker();
     if (window.bhView && window.bhView() !== "shop") { location.hash = "#gift-picker"; return; }

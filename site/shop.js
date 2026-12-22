@@ -1,15 +1,17 @@
-const zones = {
-  cairo:["القاهرة والجيزة",74,"1–2 يوم"],
-  shorouk:["الشروق",81,"المدة بتتأكد حسب العنوان"],
-  suburbs:["باقي ضواحي القاهرة والجيزة",81,"المدة بتتأكد حسب العنوان"],
-  alex:["الإسكندرية",92,"المدة بتتأكد حسب العنوان"],
-  canal:["مدن القناة",99,"2–3 أيام"],
-  delta:["الدلتا",106,"2–3 أيام"],
-  upper:["شمال الصعيد",123,"3–5 أيام"],
-  south:["قنا والأقصر وأسوان",147,"3–5 أيام"],
-  borders:["المحافظات الحدودية",164,"5–7 أيام"],
-  sinai:["جنوب سيناء",196,"المدة بتتأكد حسب العنوان"]
+/* مناطق الشحن حسب جدول شركة الشحن. المصدر الأساسي قاعدة البيانات (الكاشير ← مناطق الشحن)،
+   والجدول ده احتياطي لو القاعدة مش متاحة. zones: اسم المكان ← [المكان، السعر، المدة، كود المجموعة، اسم المجموعة] */
+const zoneGroups = {
+  cairo:   {label:"القاهرة والجيزة", fee:74, eta:"1–2 يوم عمل", areas:["القاهرة","الجيزة"]},
+  suburbs: {label:"ضواحي القاهرة والجيزة", fee:81, eta:"1–2 يوم عمل", areas:["مدينتي","الشروق","العبور","بدر","المستقبل","الحوامدية","البدرشين","الصف","العياط","أطفيح"]},
+  alex:    {label:"الإسكندرية", fee:92, eta:"2–3 أيام عمل", areas:["الإسكندرية"]},
+  canal:   {label:"محافظات القناة", fee:99, eta:"2–3 أيام عمل", areas:["الإسماعيلية","بورسعيد","السويس"]},
+  delta:   {label:"محافظات الدلتا", fee:106, eta:"2–3 أيام عمل", areas:["القليوبية","المنوفية","الغربية","الشرقية","الدقهلية","كفر الشيخ","دمياط","البحيرة"]},
+  upper:   {label:"محافظات شمال الصعيد", fee:123, eta:"3–5 أيام عمل", areas:["الفيوم","بني سويف","المنيا","أسيوط","سوهاج"]},
+  south:   {label:"محافظات جنوب الصعيد", fee:147, eta:"3–5 أيام عمل", areas:["قنا","الأقصر","أسوان"]},
+  borders: {label:"المحافظات الحدودية", fee:164, eta:"5–7 أيام عمل", areas:["الوادي الجديد","مرسى مطروح","الساحل الشمالي","البحر الأحمر"]},
+  sinai:   {label:"جنوب سيناء", fee:196, eta:"5–7 أيام عمل", areas:["شرم الشيخ","دهب","طور سيناء"]}
 };
+const zones = {};
 
 const FREE_SHIPPING_MIN = null; // ج.م. : حد الشحن المجاني. مش متسجل في أي مكان، فالشريط مخفي لحد ما يتحدد.
 const get = id => document.getElementById(id);
@@ -331,7 +333,6 @@ function complementChip(key) {
     <a class="pp-chip-open" data-product="${item.id}" href="${optionHash(item, option)}" title="${attr(item.name)}" aria-label="${attr(item.name + "، " + option[0] + "، " + money(option[1]))}">${image ? `<img src="assets/${image}.webp" alt="" loading="lazy" width="96" height="96">` : `<span class="pp-chip-ph" aria-hidden="true"></span>`}<span class="pp-chip-name">${item.name}</span><b class="price">${money(option[1])}</b></a>
     <button type="button" class="pp-chip-add" data-chip-add="${key}" aria-label="أضف ${attr(item.name)} للسلة">+</button></div>`;
 }
-const shippingTimes = ["cairo", "canal", "delta", "upper", "south"].map(id => zones[id]);
 let displayedProduct;
 let returnHash = "";
 const waIcon = '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3C9 3 3.4 8.6 3.4 15.5c0 2.3.6 4.4 1.7 6.3L3 29l7.4-1.9c1.8 1 3.8 1.5 5.6 1.5 7 0 12.6-5.6 12.6-12.5S23 3 16 3zm0 2.5c5.6 0 10.1 4.4 10.1 10s-4.5 10-10.1 10c-1.8 0-3.5-.5-5-1.4l-.4-.2-4.1 1 1.1-4-.3-.4a9.9 9.9 0 0 1-1.5-5.1C5.8 9.9 10.4 5.5 16 5.5zm-4 4.7c-.3 0-.7.1-1 .5-.4.4-1.3 1.3-1.3 3.1s1.3 3.6 1.5 3.8c.2.3 2.6 4.1 6.4 5.6 3.1 1.2 3.7 1 4.4.9.7-.1 2.2-.9 2.5-1.8.3-.9.3-1.6.2-1.8-.1-.2-.3-.3-.7-.5l-2.3-1.1c-.3-.1-.6-.2-.8.2-.2.3-.9 1.1-1.1 1.3-.2.2-.4.3-.7.1-.4-.2-1.5-.5-2.8-1.7-1-.9-1.7-2.1-1.9-2.4-.2-.4 0-.6.2-.8l.5-.6c.2-.2.2-.4.4-.6.1-.3.1-.5 0-.7l-1.1-2.6c-.3-.7-.6-.6-.8-.6z"/></svg>';
@@ -586,17 +587,15 @@ function addCartSelection(keys) {
 function summarize(lines) {
   const subtotal = lines.reduce((sum, line) => sum + line.price * line.quantity, 0);
   const zone = zones[get("shipping-zone").value];
-  const weight = lines.reduce((sum, line) => sum + (line.weight ?? 0) * line.quantity, 0);
-  const needsConfirmation = lines.some(line => line.weight === null) || weight >= 2000;
   /* هدية التوصيل المجاني (من 1,000 لو اختارها، ومن 2,000 دايمًا) */
   const freeShip = !!(lines.length && window.swapGiftFor?.(subtotal)?.freeShip);
-  const shipping = freeShip ? 0 : zone && lines.length && !needsConfirmation ? zone[1] : null;
-  return {subtotal, zone, needsConfirmation: freeShip ? false : needsConfirmation, shipping};
+  const shipping = freeShip ? 0 : zone && lines.length ? zone[1] : null;
+  return {subtotal, zone, shipping};
 }
 
 function renderCart() {
   const lines = currentLines();
-  const {subtotal, zone, needsConfirmation, shipping} = summarize(lines);
+  const {subtotal, zone, shipping} = summarize(lines);
   const totalQty = lines.reduce((sum, line) => sum + line.quantity, 0);
   get("cart-count").textContent = number.format(totalQty);
   get("cart-count").toggleAttribute("data-zero", !totalQty);
@@ -617,6 +616,7 @@ function renderCart() {
     <div class="cl-info"><strong>${line.name}</strong><small>${line.label}</small>
     <div class="quantity"><button type="button" data-quantity="${line.key}" data-change="-1" aria-label="${line.quantity === 1 ? "شيل" : "تقليل كمية"} ${line.name}">${line.quantity === 1 ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"/></svg>' : "−"}</button><span aria-live="polite">${number.format(line.quantity)}</span><button type="button" data-quantity="${line.key}" data-change="1" aria-label="زيادة كمية ${line.name}">+</button></div></div>
     <b class="cl-total price">${money(line.price * line.quantity)}</b></div>`).join("") || `<div class="cart-empty"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M10 14h7l6 28h26l5-20H20" fill="none" stroke="#0F3D3E" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="26" cy="50" r="3.5" fill="#C9822F"/><circle cx="45" cy="50" r="3.5" fill="#C9822F"/></svg><p>سلتك فاضية لسه.</p><a class="cta-honey" href="#shop" data-close-cart>ابدأ التسوق</a></div>`;
+  if (lines.length) get("cart-lines").insertAdjacentHTML("beforeend", window.cartGiftRow?.(subtotal) ?? "");
   const csCount = get("cs-count");
   if (csCount) csCount.textContent = totalQty ? number.format(totalQty) : "";
   const csTotal = get("cs-total");
@@ -625,12 +625,12 @@ function renderCart() {
   if (csTotal2) csTotal2.textContent = money(subtotal + (shipping ?? 0));
   get("cart-dialog").classList.toggle("is-empty", !lines.length);
   get("shipping-info").textContent = zone && lines.length
-    ? (needsConfirmation ? "هنأكد سعر الشحن على واتساب بعد مراجعة الوزن بالتغليف." : "مدة التوصيل: " + zone[2] + " · التقدير بيتأكد بعد وزن الشحنة بالتغليف.")
-    : (lines.length ? "اختار المنطقة عشان تشوف تقدير الشحن." : "");
+    ? "التوصيل لـ" + zone[0] + (zone[2] ? " خلال " + zone[2] : "")
+    : (lines.length ? "اختار المنطقة عشان يظهر سعر الشحن." : "");
   get("cart-totals").innerHTML = `
     <div><dt>المنتجات</dt><dd>${money(subtotal)}</dd></div>
-    <div><dt>تقدير الشحن</dt><dd>${shipping === 0 ? "مجاني 🎁" : shipping !== null ? money(shipping) : (zone && lines.length ? "يتأكد على واتساب" : "—")}</dd></div>
-    <div><dt>${shipping !== null ? "الإجمالي التقديري" : "إجمالي المنتجات قبل الشحن"}</dt><dd>${money(subtotal + (shipping ?? 0))}</dd></div>`;
+    <div><dt>${zone && shipping !== 0 ? "الشحن لـ" + zone[0] : "الشحن"}</dt><dd>${shipping === 0 ? "مجاني 🎁" : shipping !== null ? money(shipping) : "اختار المنطقة"}</dd></div>
+    <div><dt>${shipping !== null ? "الإجمالي" : "إجمالي المنتجات قبل الشحن"}</dt><dd>${money(subtotal + (shipping ?? 0))}</dd></div>`;
   const link = get("send-order");
   link.hidden = !lines.length || get("cart-dialog").dataset.step !== "checkout";
   get("order-note").hidden = !lines.length;
@@ -643,13 +643,13 @@ function renderCart() {
   const summary = [
     "أهلًا، عايز أطلب من متجر بيت الهنا.",
     ...lines.map(line => `• ${number.format(line.quantity)} × ${line.name} (${line.label}${line.sku === null ? "" : " · كود " + number.format(line.sku)}) — ${money(line.price * line.quantity)}`),
-    ...(gift ? [`🎁 هدية الطلب: ${gift.title} (${gift.note})`] : []),
+    ...(gift?.title ? [`🎁 هدية الطلب: ${gift.title} (${gift.note})`] : []),
     ...(window.quizWinLine?.() ? [window.quizWinLine()] : []),
     ...checkoutLines(),
     "المنتجات: " + money(subtotal),
     "المنطقة: " + (zone?.[0] ?? "تتحدد عند التأكيد"),
-    "الشحن: " + (shipping === null ? "يتأكد مع فريق بيت الهنا" : shipping === 0 ? "مجاني (هدية الطلب)" : money(shipping) + " تقديريًا"),
-    ...(shipping === null ? [] : ["الإجمالي التقديري: " + money(subtotal + shipping)]),
+    "الشحن: " + (shipping === null ? "يتأكد مع فريق بيت الهنا" : shipping === 0 ? "مجاني (هدية الطلب)" : money(shipping)),
+    ...(shipping === null ? [] : ["الإجمالي: " + money(subtotal + shipping)]),
     "يرجى تأكيد التوفر والإجمالي النهائي."
   ].join("\n");
   link.href = whatsappLink(summary);
@@ -686,7 +686,22 @@ get("filters").innerHTML = [["all","كل المنتجات",null], ...shopCategor
   `<button type="button" class="cat-chip" data-filter="${id}" aria-pressed="false"><span class="cc-ph">${id === "all"
     ? `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg>`
     : photo(image)}</span><span class="cc-label">${label}</span></button>`).join("");
-for (const [id, [label]] of Object.entries(zones)) get("shipping-zone").add(new Option(label,id));
+function setZones(groups) {
+  const select = get("shipping-zone"), before = select.value;
+  for (const key of Object.keys(zones)) delete zones[key];
+  select.querySelectorAll("optgroup").forEach(el => el.remove());
+  for (const [key, g] of Object.entries(groups).sort((a, b) => (a[1].sort ?? 0) - (b[1].sort ?? 0))) {
+    const box = document.createElement("optgroup");
+    box.label = g.label;
+    for (const area of g.areas?.length ? g.areas : [g.label]) {
+      zones[area] = [area, Number(g.fee) || 0, g.eta ?? "", key, g.label];
+      box.append(new Option(area, area));
+    }
+    select.append(box);
+  }
+  if (zones[before]) select.value = before;
+}
+setZones(zoneGroups);
 
 document.addEventListener("click", event => {
   const productLink = event.target.closest("a[data-product]");
