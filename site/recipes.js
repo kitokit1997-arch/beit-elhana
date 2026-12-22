@@ -1217,3 +1217,15 @@ const recipes = [
   "method": "يُسخن اللبن مع القرفة، ثم تُضاف بودرة التمر حسب المذاق المطلوب ويُقدم دافئًا."
  }
 ];
+
+
+/* وصفات مضافة من صفحة الإدارة (قاعدة البيانات) */
+window.bhAddRecipes = list => {
+  const have = new Set(recipes.map(r => r.id));
+  for (const item of list || []) {
+    if (!item || !item.id || have.has(item.id)) continue;
+    recipes.push(item);
+    have.add(item.id);
+  }
+  window.bhRecipesIndex?.();
+};

@@ -1,0 +1,510 @@
+/* وضع تعديل الموقع — قلم جنب كل جزء، وتعديل في نفس الصفحة، ومسودة قبل النشر.
+   بيفتح من الكاشير على /index.html?edit=1 ومش بيظهر لحد عنده حساب إدارة. */
+(() => {
+const URL = "https://opbhdcrnmbrkdlioamen.supabase.co";
+const KEY = "sb_publishable_Rv-hklO-afWz43uoWcFyRw_QMo1dIuZ";
+const SESSION_KEY = "bh-session-v1";
+const BUCKET = "site-media";
+const params = new URLSearchParams(location.search);
+if (params.get("edit") !== "1") return;
+
+const CATS = [["breakfast","فطار الهنا"],["lunch","سفرة الهنا"],["dinner","عشا الهنا"],["salads","سلطات الهنا"],["touch","لمسة الهنا"],["snacks","سناكس الهنا"],["dessert","حلا الهنا"],["drinks","مشروبات الهنا"]];
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+let session = null;
+try { session = JSON.parse(localStorage.getItem(SESSION_KEY) || "null"); } catch {}
+const keepSession = next => {
+  session = next || null;
+  try { session ? localStorage.setItem(SESSION_KEY, JSON.stringify(session)) : localStorage.removeItem(SESSION_KEY); } catch {}
+};
+
+async function token() {
+  if (!session) return null;
+  if (session.expires_at && Date.now() < session.expires_at - 60000) return session.access_token;
+  if (!session.refresh_token) { keepSession(null); return null; }
+  const res = await fetch(URL + "/auth/v1/token?grant_type=refresh_token", {
+    method: "POST", headers: {apikey: KEY, "Content-Type": "application/json"},
+    body: JSON.stringify({refresh_token: session.refresh_token})
+  });
+  if (!res.ok) { keepSession(null); return null; }
+  const d = await res.json();
+  keepSession({...session, access_token: d.access_token, refresh_token: d.refresh_token, expires_at: Date.now() + (d.expires_in || 3600) * 1000});
+  return session.access_token;
+}
+
+async function api(path, {method = "GET", body, prefer} = {}) {
+  const t = await token();
+  const headers = {apikey: KEY, "Content-Type": "application/json"};
+  if (t) headers.Authorization = "Bearer " + t;
+  if (prefer) headers.Prefer = prefer;
+  const res = await fetch(URL + path, {method, headers, body: body === undefined ? undefined : JSON.stringify(body)});
+  const text = await res.text();
+  let data = null;
+  try { data = text ? JSON.parse(text) : null; } catch { data = text; }
+  if (!res.ok) throw new Error((data && (data.message || data.msg || data.error_description || data.hint)) || ("خطأ " + res.status));
+  return data;
+}
+
+async function signIn(email, password) {
+  const res = await fetch(URL + "/auth/v1/token?grant_type=password", {
+    method: "POST", headers: {apikey: KEY, "Content-Type": "application/json"},
+    body: JSON.stringify({email, password})
+  });
+  const d = await res.json();
+  if (!res.ok) throw new Error(d.error_description || d.msg || "الإيميل أو كلمة السر غلط");
+  keepSession({access_token: d.access_token, refresh_token: d.refresh_token, expires_at: Date.now() + (d.expires_in || 3600) * 1000, email});
+}
+
+async function upload(file) {
+  const t = await token();
+  const path = Date.now() + "-" + file.name.replace(/[^\w.\-]+/g, "-").toLowerCase();
+  const res = await fetch(URL + "/storage/v1/object/" + BUCKET + "/" + path, {
+    method: "POST",
+    headers: {apikey: KEY, Authorization: "Bearer " + t, "Content-Type": file.type || "application/octet-stream", "x-upsert": "true"},
+    body: file
+  });
+  if (!res.ok) throw new Error("الصورة ما اترفعتش: " + (await res.text()).slice(0, 120));
+  return URL + "/storage/v1/object/public/" + BUCKET + "/" + path;
+}
+
+/* ---------- أدوات الواجهة ---------- */
+function make(tag, cls, html) {
+  const n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (html !== undefined) n.innerHTML = html;
+  return n;
+}
+
+let overlay = null;
+function openOverlay(box) {
+  closeOverlay();
+  overlay = make("div", "bh-editor");
+  const wrap = make("div", "bh-editor-box");
+  wrap.appendChild(box);
+  overlay.appendChild(wrap);
+  overlay.addEventListener("click", e => { if (e.target === overlay) closeOverlay(); });
+  document.body.appendChild(overlay);
+  return wrap;
+}
+function closeOverlay() { if (overlay) { overlay.remove(); overlay = null; } }
+
+/* ---------- تسجيل الدخول ---------- */
+function loginBox(onDone) {
+  const box = make("div", "bh-login-box");
+  box.innerHTML = `
+    <h3>تعديل الموقع</h3>
+    <p>ادخل بإيميل الإدارة وكلمة السر، وبعدها تقدر تعدّل أي جزء في الصفحة.</p>
+    <label>الإيميل<input type="text" dir="ltr" id="bh-l-mail" autocomplete="username"></label>
+    <label>كلمة السر<input type="password" dir="ltr" id="bh-l-pass" autocomplete="current-password"></label>
+    <p class="bh-err" id="bh-l-err"></p>
+    <div class="bh-ed-row"><button class="primary" id="bh-l-go" type="button">دخول</button></div>`;
+  const login = make("div", "bh-login");
+  login.appendChild(box);
+  document.body.appendChild(login);
+  const err = box.querySelector("#bh-l-err");
+  const go = async () => {
+    const btn = box.querySelector("#bh-l-go");
+    btn.disabled = true; err.textContent = "";
+    try {
+      await signIn(box.querySelector("#bh-l-mail").value.trim(), box.querySelector("#bh-l-pass").value);
+      const admins = await api("/rest/v1/site_admins?select=user_id");
+      if (!admins.length) { keepSession(null); throw new Error("الحساب ده مش من إدارة الموقع."); }
+      login.remove();
+      onDone();
+    } catch (e) { err.textContent = e.message; btn.disabled = false; }
+  };
+  box.querySelector("#bh-l-go").onclick = go;
+  box.querySelectorAll("input").forEach(i => i.addEventListener("keydown", e => { if (e.key === "Enter") go(); }));
+  setTimeout(() => box.querySelector("#bh-l-mail").focus(), 50);
+}
+
+/* ---------- شريط الأدوات ---------- */
+function toolbar() {
+  const bar = make("div", "bh-editbar");
+  bar.innerHTML = `<b>وضع التعديل</b><span>دوس على القلم اللي جنب أي جزء</span>
+    <a href="${location.pathname}?preview=1${location.hash}" target="_blank" rel="noopener">معاينة نظيفة</a>
+    <button type="button" data-publish-all>نشر كل المسودات</button>
+    <button type="button" data-exit>خروج</button>`;
+  bar.querySelector("[data-exit]").onclick = () => { keepSession(null); location.href = location.pathname + location.hash; };
+  bar.querySelector("[data-publish-all]").onclick = async e => {
+    e.target.disabled = true;
+    try {
+      const rows = await api("/rest/v1/site_content?select=key,draft&draft=not.is.null");
+      for (const r of rows) {
+        await api("/rest/v1/site_content?key=eq." + encodeURIComponent(r.key), {method: "PATCH",
+          body: {value: r.draft, draft: null, published_at: new Date().toISOString()}, prefer: "return=minimal"});
+      }
+      e.target.textContent = rows.length ? "اتنشر " + rows.length + " تعديل" : "مفيش مسودات";
+      document.querySelectorAll(".bh-pencil.has-draft").forEach(p => p.classList.remove("has-draft"));
+      document.querySelectorAll(".bh-draft-chip").forEach(c => c.remove());
+    } catch (err) { e.target.textContent = err.message; }
+    setTimeout(() => { e.target.disabled = false; e.target.textContent = "نشر كل المسودات"; }, 2500);
+  };
+  document.body.appendChild(bar);
+}
+
+/* ---------- تعديل جزء من المحتوى ---------- */
+function applyToDom(key, value, kind) {
+  const nodes = document.querySelectorAll('[data-edit="' + key + '"]');
+  nodes.forEach(node => {
+    if (kind === "image") {
+      const img = node.tagName === "IMG" ? node : node.querySelector("img");
+      if (img) img.src = value;
+    } else if (value !== null && value !== undefined) {
+      node.innerHTML = value;
+    }
+  });
+}
+
+async function saveDraft(key, kind, label, value) {
+  await api("/rest/v1/site_content?on_conflict=key", {method: "POST",
+    body: [{key, kind, label, draft: value, updated_at: new Date().toISOString()}],
+    prefer: "resolution=merge-duplicates,return=minimal"});
+}
+
+async function publishOne(key) {
+  const fresh = await api("/rest/v1/site_content?select=draft&key=eq." + encodeURIComponent(key));
+  const draft = fresh[0] ? fresh[0].draft : null;
+  if (draft === null || draft === undefined) throw new Error("مفيش مسودة تتنشر.");
+  await api("/rest/v1/site_content?key=eq." + encodeURIComponent(key), {method: "PATCH",
+    body: {value: draft, draft: null, published_at: new Date().toISOString()}, prefer: "return=minimal"});
+}
+
+function openContentEditor(row) {
+  const kind = row.kind || "text";
+  const current = row.draft ?? row.value ?? "";
+  const box = make("div");
+  box.innerHTML = `
+    <h3>${esc(row.label || row.key)}</h3>
+    <p class="bh-key">${esc(row.key)}</p>
+    ${kind === "image"
+      ? `<label>صورة جديدة<input type="file" accept="image/*" id="bh-f"></label><img class="bh-thumb" id="bh-thumb" src="${esc(current)}" alt="">`
+      : `<label>النص<textarea id="bh-text" rows="6">${esc(current)}</textarea></label>`}
+    <p class="bh-err" id="bh-e"></p>
+    <div class="bh-ed-row">
+      <button type="button" class="primary" id="bh-save">حفظ كمسودة</button>
+      <button type="button" class="gold" id="bh-pub">نشر</button>
+      <button type="button" id="bh-cancel">إلغاء</button>
+    </div>`;
+  openOverlay(box);
+  const err = box.querySelector("#bh-e");
+  const pick = () => kind === "image" ? box.querySelector("#bh-f").files[0] : null;
+  const value = async () => {
+    if (kind !== "image") return box.querySelector("#bh-text").value;
+    const file = pick();
+    if (!file) return current;
+    const url = await upload(file);
+    box.querySelector("#bh-thumb").src = url;
+    return url;
+  };
+  box.querySelector("#bh-cancel").onclick = closeOverlay;
+  box.querySelector("#bh-save").onclick = async e => {
+    e.target.disabled = true; err.textContent = "";
+    try {
+      const v = await value();
+      await saveDraft(row.key, kind, row.label, v);
+      applyToDom(row.key, v, kind);
+      closeOverlay();
+      markDraft(row.key, true);
+    } catch (ex) { err.textContent = ex.message; }
+    finally { e.target.disabled = false; }
+  };
+  box.querySelector("#bh-pub").onclick = async e => {
+    e.target.disabled = true; err.textContent = "";
+    try {
+      const v = await value();
+      await saveDraft(row.key, kind, row.label, v);
+      await publishOne(row.key);
+      applyToDom(row.key, v, kind);
+      closeOverlay();
+      markDraft(row.key, false);
+    } catch (ex) { err.textContent = ex.message; }
+    finally { e.target.disabled = false; }
+  };
+}
+
+function markDraft(key, on) {
+  const pencil = document.querySelector('.bh-pencil[data-key="' + key + '"]');
+  if (pencil) pencil.classList.toggle("has-draft", on);
+  const host = pencil && pencil.parentElement;
+  if (!host) return;
+  let chip = host.querySelector(':scope > .bh-draft-chip[data-key="' + key + '"]');
+  if (on && !chip) {
+    chip = make("span", "bh-draft-chip", "مسودة");
+    chip.dataset.key = key;
+    host.appendChild(chip);
+  }
+  if (!on && chip) chip.remove();
+}
+
+function pencilFor(row) {
+  const node = document.querySelector('[data-edit="' + row.key + '"]');
+  if (!node || node.dataset.bhPencil) return;
+  /* بنلف الجزء في غلاف والقلم بيتحط في الغلاف، عشان لما النص يتغيّر القلم يفضل مكانه */
+  node.dataset.bhPencil = "1";
+  let host = node.parentElement;
+  if (!host || !host.classList.contains("bh-edit-wrap")) {
+    const wrap = document.createElement(node.tagName === "IMG" ? "span" : "div");
+    wrap.className = "bh-edit-wrap" + (node.tagName === "IMG" ? " bh-inline" : "");
+    node.parentNode.insertBefore(wrap, node);
+    wrap.appendChild(node);
+    host = wrap;
+  }
+  const b = make("button", "bh-pencil", "✎");
+  b.type = "button";
+  b.dataset.key = row.key;
+  b.title = "تعديل: " + (row.label || row.key);
+  if (row.draft !== null && row.draft !== undefined) b.classList.add("has-draft");
+  b.onclick = e => { e.preventDefault(); e.stopPropagation(); openContentEditor(row); };
+  host.appendChild(b);
+  if (row.draft !== null && row.draft !== undefined) {
+    const chip = make("span", "bh-draft-chip", "مسودة");
+    chip.dataset.key = row.key;
+    host.appendChild(chip);
+  }
+}
+
+async function loadContent() {
+  const rows = await api("/rest/v1/site_content?select=key,kind,label,value,draft&order=key.asc");
+  for (const row of rows) {
+    const v = row.draft !== null && row.draft !== undefined ? row.draft : row.value;
+    applyToDom(row.key, v, row.kind);
+    pencilFor(row);
+  }
+}
+
+/* ---------- إضافة وصفة ---------- */
+function openRecipeEditor() {
+  const box = make("div");
+  box.innerHTML = `
+    <h3>وصفة جديدة</h3>
+    <p class="bh-key">صفحة وصفة فاضية — اكتب كل حاجة بنفسك</p>
+    <label>اسم الوصفة<input type="text" id="bh-r-title" placeholder="مثال: بان كيك الشوفان بالعسل"></label>
+    <label>القسم<select id="bh-r-cat">${CATS.map(([v,t]) => `<option value="${v}">${t}</option>`).join("")}</select></label>
+    <label>الوقت<input type="text" id="bh-r-time" placeholder="مثال: 15 دقيقة"></label>
+    <label>المكونات (كل مكوّن في سطر)<textarea id="bh-r-ings" rows="6" placeholder="كوب شوفان&#10;ملعقة عسل"></textarea></label>
+    <label>الطريقة (كل خطوة في سطر)<textarea id="bh-r-steps" rows="5" placeholder="اخلط المكونات&#10;اسكبها في الطاسة"></textarea></label>
+    <label>صورة الوصفة<input type="file" accept="image/*" id="bh-r-img"></label>
+    <p class="bh-err" id="bh-r-err"></p>
+    <p class="bh-ok" id="bh-r-ok"></p>
+    <div class="bh-ed-row">
+      <button type="button" class="primary" id="bh-r-save">حفظ كمسودة</button>
+      <button type="button" class="gold" id="bh-r-pub">نشر الوصفة</button>
+      <button type="button" id="bh-r-cancel">إلغاء</button>
+    </div>`;
+  openOverlay(box);
+  const err = box.querySelector("#bh-r-err"), ok = box.querySelector("#bh-r-ok");
+  const payload = async () => {
+    const title = box.querySelector("#bh-r-title").value.trim();
+    if (!title) throw new Error("اكتب اسم الوصفة.");
+    const file = box.querySelector("#bh-r-img").files[0];
+    const image = file ? await upload(file) : null;
+    return {
+      slug: title.replace(/\s+/g, "-").slice(0, 40) + "-" + Date.now().toString(36),
+      title,
+      category: box.querySelector("#bh-r-cat").value,
+      minutes: box.querySelector("#bh-r-time").value.trim(),
+      ingredients: box.querySelector("#bh-r-ings").value.split("\n").map(t => t.trim()).filter(Boolean).map(t => ({t, sku: null})),
+      steps: box.querySelector("#bh-r-steps").value.split("\n").map(t => t.trim()).filter(Boolean),
+      image,
+      products: [],
+      status: "draft",
+      updated_at: new Date().toISOString()
+    };
+  };
+  const addToPage = row => {
+    window.bhAddRecipes?.([{
+      id: "db-" + row.slug, num: 900, title: row.title, cat: row.category || "breakfast",
+      time: row.minutes || "", photo: row.image || "assets/brand.webp", products: [],
+      ings: (row.ingredients || []).map(i => ({t: i.t, sku: i.sku ?? null})),
+      method: (row.steps || []).join(" ")
+    }]);
+    window.bhRecipesRerender?.();
+  };
+  box.querySelector("#bh-r-cancel").onclick = closeOverlay;
+  box.querySelector("#bh-r-save").onclick = async e => {
+    e.target.disabled = true; err.textContent = ""; ok.textContent = "";
+    try {
+      const p = await payload();
+      const rows = await api("/rest/v1/site_recipes", {method: "POST", body: [p], prefer: "return=representation"});
+      ok.textContent = "اتحفظت كمسودة. مش ظاهرة للناس لحد ما تنشرها.";
+      addToPage(rows[0] || p);
+      setTimeout(closeOverlay, 900);
+    } catch (ex) { err.textContent = ex.message; }
+    finally { e.target.disabled = false; }
+  };
+  box.querySelector("#bh-r-pub").onclick = async e => {
+    e.target.disabled = true; err.textContent = ""; ok.textContent = "";
+    try {
+      const p = {...(await payload()), status: "published", published_at: new Date().toISOString()};
+      const rows = await api("/rest/v1/site_recipes", {method: "POST", body: [p], prefer: "return=representation"});
+      addToPage(rows[0] || p);
+      ok.textContent = "الوصفة اتنشرت وظهرت في صفحة الوصفات.";
+      setTimeout(closeOverlay, 900);
+    } catch (ex) { err.textContent = ex.message; }
+    finally { e.target.disabled = false; }
+  };
+}
+
+function addRecipeButton() {
+  const page = document.getElementById("recipes");
+  const head = document.getElementById("rx-page-title");
+  if (!page || !head || document.getElementById("bh-add-recipe")) return;
+  const b = make("button", "bh-add", "＋ إضافة وصفة");
+  b.type = "button"; b.id = "bh-add-recipe";
+  b.onclick = () => openRecipeEditor();
+  head.insertAdjacentElement("afterend", b);
+}
+
+
+/* ---------- إضافة منتج / عرض (بيكتب في جداول الكاشير عن طريق دوال الإدارة) ---------- */
+const SITE_PLACES = [["pantry","السمن والزيوت والخل"],["spread","الإسبريدات والطحينة"],["honey","العسل ومنتجات الخلية"],["nuts","التمور والمكسرات"],["seeds","البذور والألياف"],["flour","الدقيق والشوفان"],["herbs","المنتجات الطبيعية والأعشاب"],["sweeteners","المحليات والكاكاو"],["spices","التوابل والأملاح"],["natural-oils","الزيوت الطبيعية"]];
+const CASH_CATS = ["السمن والزيوت والخل","الإسبريدات والطحينة","العسل ومنتجات الخلية","التمور والمكسرات","البذور والألياف","الدقيق والشوفان","المنتجات الطبيعية والأعشاب","المحليات والكاكاو","التوابل والأملاح","الزيوت الطبيعية","عروض"];
+
+async function rpc(name, body) {
+  const t = await token();
+  const res = await fetch(URL + "/rest/v1/rpc/" + name, {
+    method: "POST",
+    headers: {apikey: KEY, "Content-Type": "application/json", ...(t ? {Authorization: "Bearer " + t} : {})},
+    body: JSON.stringify(body || {})
+  });
+  const text = await res.text();
+  let data = null;
+  try { data = text ? JSON.parse(text) : null; } catch { data = text; }
+  if (!res.ok) throw new Error((data && (data.message || data.details || data.hint)) || ("خطأ " + res.status));
+  return data;
+}
+
+function openProductEditor() {
+  const box = make("div");
+  box.innerHTML = `
+    <h3>منتج جديد</h3>
+    <p class="bh-key">بيتسجل في الكاشير، ومنه للأسعار والمخزون</p>
+    <label>كود المنتج<input type="text" id="bh-p-code" dir="ltr" placeholder="مثال: 120"></label>
+    <label>اسم المنتج<input type="text" id="bh-p-name" placeholder="مثال: عسل البرسيم"></label>
+    <label>العبوة / الحجم<input type="text" id="bh-p-size" placeholder="مثال: ٥٠٠ جم"></label>
+    <label>القسم<select id="bh-p-cat">${CASH_CATS.map(c => `<option value="${c}">${c}</option>`).join("")}</select></label>
+    <label>السعر<input type="number" id="bh-p-price" min="0" step="0.5" placeholder="0"></label>
+    <label>الصورة (اسم الصورة في الموقع، تقدر تسيبه فاضي)<input type="text" id="bh-p-image" dir="ltr" placeholder="oil-glass-250"></label>
+    <label>مكان الظهور في الموقع<select id="bh-p-place">${SITE_PLACES.map(([id,t]) => `<option value="${id}">${t}</option>`).join("")}<option value="">كاشير بس (مش في الموقع)</option></select></label>
+    <p class="bh-err" id="bh-p-err"></p>
+    <p class="bh-ok" id="bh-p-ok"></p>
+    <div class="bh-ed-row">
+      <button type="button" class="primary" id="bh-p-save">حفظ المنتج</button>
+      <button type="button" id="bh-p-cancel">إلغاء</button>
+    </div>`;
+  openOverlay(box);
+  const err = box.querySelector("#bh-p-err"), ok = box.querySelector("#bh-p-ok");
+  box.querySelector("#bh-p-cancel").onclick = closeOverlay;
+  box.querySelector("#bh-p-save").onclick = async e => {
+    e.target.disabled = true; err.textContent = ""; ok.textContent = "";
+    try {
+      const price = Number(box.querySelector("#bh-p-price").value);
+      if (!box.querySelector("#bh-p-code").value.trim()) throw new Error("اكتب كود المنتج.");
+      if (!box.querySelector("#bh-p-name").value.trim()) throw new Error("اكتب اسم المنتج.");
+      if (!(price > 0)) throw new Error("اكتب سعر أكبر من صفر.");
+      const id = await rpc("app_site_admin_create_product", {
+        p_code: box.querySelector("#bh-p-code").value.trim(),
+        p_name: box.querySelector("#bh-p-name").value.trim(),
+        p_size: box.querySelector("#bh-p-size").value.trim(),
+        p_category: box.querySelector("#bh-p-cat").value,
+        p_price: price,
+        p_image: box.querySelector("#bh-p-image").value.trim() || null,
+        p_active: true
+      });
+      ok.textContent = "المنتج اتسجل في الكاشير: " + (typeof id === "string" ? id.slice(0, 8) : "");
+      const place = box.querySelector("#bh-p-place").value;
+      if (place) {
+        await api("/rest/v1/site_cards?on_conflict=code", {method: "POST",
+          body: [{code: box.querySelector("#bh-p-code").value.trim(), category: place, sort: 500, active: true}],
+          prefer: "resolution=merge-duplicates,return=minimal"});
+        const label = (SITE_PLACES.find(([pid]) => pid === place) || [null, place])[1];
+        ok.textContent += " · وظهر في الموقع في «" + label + "»";
+      }
+    } catch (ex) { err.textContent = ex.message; }
+    finally { e.target.disabled = false; }
+  };
+}
+
+function openOfferEditor() {
+  const box = make("div");
+  box.innerHTML = `
+    <h3>عرض جديد</h3>
+    <p class="bh-key">عرض = باكدج من أصناف موجودة، بسعر أقل</p>
+    <label>كود العرض<input type="text" id="bh-o-code" dir="ltr" placeholder="مثال: 910"></label>
+    <label>اسم العرض<input type="text" id="bh-o-name" placeholder="مثال: باكدج العسل"></label>
+    <label>العبوة / الوصف<input type="text" id="bh-o-size" placeholder="مثال: ٣ عبوات"></label>
+    <label>سعر العرض<input type="number" id="bh-o-price" min="0" step="0.5" placeholder="0"></label>
+    <label>الخصم<input type="number" id="bh-o-disc" min="0" step="0.5" value="0"></label>
+    <label>الصورة (اختياري)<input type="text" id="bh-o-image" dir="ltr"></label>
+    <label>أصناف العرض (كود الصنف والكمية)<textarea id="bh-o-items" rows="4" dir="ltr" placeholder="065 x1&#10;021 x1"></textarea></label>
+    <p class="bh-err" id="bh-o-err"></p>
+    <p class="bh-ok" id="bh-o-ok"></p>
+    <div class="bh-ed-row">
+      <button type="button" class="primary" id="bh-o-save">حفظ العرض</button>
+      <button type="button" id="bh-o-cancel">إلغاء</button>
+    </div>`;
+  openOverlay(box);
+  const err = box.querySelector("#bh-o-err"), ok = box.querySelector("#bh-o-ok");
+  box.querySelector("#bh-o-cancel").onclick = closeOverlay;
+  box.querySelector("#bh-o-save").onclick = async e => {
+    e.target.disabled = true; err.textContent = ""; ok.textContent = "";
+    try {
+      const price = Number(box.querySelector("#bh-o-price").value);
+      if (!box.querySelector("#bh-o-code").value.trim()) throw new Error("اكتب كود العرض.");
+      if (!(price > 0)) throw new Error("اكتب سعر العرض.");
+      const items = box.querySelector("#bh-o-items").value.split("\n").map(l => l.trim()).filter(Boolean).map(line => {
+        const m = line.match(/^([0-9A-Za-z\-]+)\s*(?:x|×|\*)?\s*(\d+)?$/);
+        if (!m) throw new Error("سطر الأصناف مش مفهوم: " + line);
+        return {code: m[1], qty: Number(m[2] || 1)};
+      });
+      if (!items.length) throw new Error("اكتب أصناف العرض.");
+      const id = await rpc("app_site_admin_create_offer", {
+        p_code: box.querySelector("#bh-o-code").value.trim(),
+        p_name: box.querySelector("#bh-o-name").value.trim(),
+        p_size: box.querySelector("#bh-o-size").value.trim(),
+        p_price: price,
+        p_discount: Number(box.querySelector("#bh-o-disc").value || 0),
+        p_image: box.querySelector("#bh-o-image").value.trim() || null,
+        p_items: items
+      });
+      ok.textContent = "العرض اتسجل في الكاشير: " + (typeof id === "string" ? id.slice(0, 8) : "");
+    } catch (ex) { err.textContent = ex.message; }
+    finally { e.target.disabled = false; }
+  };
+}
+
+function addShopButtons() {
+  const shopHead = document.getElementById("shop-title");
+  if (shopHead && !document.getElementById("bh-add-product")) {
+    const b = make("button", "bh-add", "＋ إضافة منتج");
+    b.type = "button"; b.id = "bh-add-product";
+    b.onclick = () => openProductEditor();
+    shopHead.insertAdjacentElement("afterend", b);
+  }
+  const offHead = document.getElementById("offers-title");
+  if (offHead && !document.getElementById("bh-add-offer")) {
+    const b = make("button", "bh-add", "＋ إضافة عرض");
+    b.type = "button"; b.id = "bh-add-offer";
+    b.onclick = () => openOfferEditor();
+    offHead.insertAdjacentElement("afterend", b);
+  }
+}
+
+/* ---------- تشغيل ---------- */
+async function start() {
+  try {
+    const admins = await api("/rest/v1/site_admins?select=user_id");
+    if (!admins.length) { keepSession(null); loginBox(start); return; }
+  } catch { loginBox(start); return; }
+  toolbar();
+  loadContent().catch(e => {
+    const bar = document.querySelector(".bh-editbar");
+    if (bar) bar.insertAdjacentHTML("beforeend", `<span style="color:#ffb4a8">${esc(e.message)}</span>`);
+  });
+  addRecipeButton();
+  addShopButtons();
+}
+
+start();
+})();
