@@ -245,13 +245,13 @@ function renderLogin(msg){
 }
 /* ---------- shell ---------- */
 const ROLE_PAGES={
-  manager:["sell","all","stock","issue","recv","ret","sup","exp","prod","staff","users","cust","set","review","rep","log"],
-  main:["sell","stock","issue","recv","exp","rep","log"],
+  manager:["sell","ord","all","stock","issue","recv","ret","sup","exp","prod","staff","users","cust","set","review","rep","log"],
+  main:["sell","ord","stock","issue","recv","exp","rep","log"],
   branch:["sell","stock","wd","vissue","vrecv","ret","exp","rep","log"]
 };
-const PAGE_T={sell:"بيع",all:"كل المخازن",stock:"مخزوني",issue:"إذن صرف",recv:"استلام",ret:"مرتجع",vissue:"صرف",vrecv:"استلام",wd:"سحب",sup:"الموردين",exp:"المصروفات",prod:"الأصناف",staff:"أسماء البيع",users:"الحسابات والصلاحيات",cust:"العملاء",set:"الإعدادات",review:"عكس الأذونات",rep:"التقرير",log:"الحركة"};
-const PAGE_ICON={sell:"sell",all:"all",stock:"box",issue:"issue",recv:"recv",ret:"exp",vissue:"issue",vrecv:"recv",wd:"issue",sup:"sup",exp:"exp",prod:"prod",staff:"staff",users:"users",cust:"users",set:"exp",review:"staff",rep:"rep",log:"log"};
-const PAGE_GROUP={sell:"sell",all:"inv",stock:"inv",issue:"move",recv:"move",ret:"move",vissue:"move",vrecv:"move",wd:"move",sup:"sup",exp:"exp",prod:"prod",staff:"staff",users:"staff",cust:"cust",set:"set",review:"move",rep:"rep",log:"log"};
+const PAGE_T={sell:"بيع",ord:"طلبات الموقع",all:"كل المخازن",stock:"مخزوني",issue:"إذن صرف",recv:"استلام",ret:"مرتجع",vissue:"صرف",vrecv:"استلام",wd:"سحب",sup:"الموردين",exp:"المصروفات",prod:"الأصناف",staff:"أسماء البيع",users:"الحسابات والصلاحيات",cust:"العملاء",set:"الإعدادات",review:"عكس الأذونات",rep:"التقرير",log:"الحركة"};
+const PAGE_ICON={sell:"sell",ord:"rep",all:"all",stock:"box",issue:"issue",recv:"recv",ret:"exp",vissue:"issue",vrecv:"recv",wd:"issue",sup:"sup",exp:"exp",prod:"prod",staff:"staff",users:"users",cust:"users",set:"exp",review:"staff",rep:"rep",log:"log"};
+const PAGE_GROUP={sell:"sell",ord:"sell",all:"inv",stock:"inv",issue:"move",recv:"move",ret:"move",vissue:"move",vrecv:"move",wd:"move",sup:"sup",exp:"exp",prod:"prod",staff:"staff",users:"staff",cust:"cust",set:"set",review:"move",rep:"rep",log:"log"};
 const GROUP_ORDER=[["sell","بيع"],["inv","المخزون"],["move","حركة البضائع"],["cust","العملاء"],["sup","الموردين"],["exp","المصروفات"],["prod","الأصناف"],["staff","الموظفون"],["rep","التقرير"],["log","الحركة"],["set","الإعدادات"]];
 function allowedPages(){const m=S.me;if(!m)return[];if(Array.isArray(m.pages)&&m.pages.length)return m.pages.filter(p=>PAGE_T[p]);return ROLE_PAGES[m.role]||ROLE_PAGES.branch}
 function can(p){return allowedPages().includes(p)}
@@ -280,7 +280,7 @@ function render(){
   document.querySelectorAll(".side .grp").forEach(b=>b.onclick=()=>{const gg=gs.find(x=>x.k===b.dataset.g);if(!gg)return;S.view=gg.pages[0];S.q="";S.cat="";closeSide();render()});
   $("#out").onclick=async()=>{await sb.auth.signOut();S.me=null;S.view=null;S.cart.clear();S.emp={};renderLogin()};
   $("#pw").onclick=()=>changePwSheet();
-  ({sell:vSell,stock:vStock,all:vAll,issue:()=>vVoucher("issue"),recv:()=>vVoucher("receive"),exp:vExp,prod:vProd,staff:vStaff,rep:vRep,log:vLog,wd:vWithdraw,vissue:()=>vVoucher("issue"),vrecv:()=>vVoucher("receive"),ret:vReturn,review:vReview,sup:vSup,users:vUsers,cust:vCust,set:vSet})[S.view]();
+  ({sell:vSell,ord:vOrders,stock:vStock,all:vAll,issue:()=>vVoucher("issue"),recv:()=>vVoucher("receive"),exp:vExp,prod:vProd,staff:vStaff,rep:vRep,log:vLog,wd:vWithdraw,vissue:()=>vVoucher("issue"),vrecv:()=>vVoucher("receive"),ret:vReturn,review:vReview,sup:vSup,users:vUsers,cust:vCust,set:vSet})[S.view]();
 }
 function changePwSheet(){
   document.body.insertAdjacentHTML("beforeend",`<div class="sheet" id="sh"><div class="box"><h2>كلمة السر</h2><div class="muted">اكتب كلمة سر جديدة لحسابك.</div><input type="password" id="p1" placeholder="كلمة السر الجديدة" style="margin:12px 0"><input type="password" id="p2" placeholder="تأكيد كلمة السر"><div class="row" style="margin-top:12px"><button class="btn ghost" id="cc">إلغاء</button><button class="btn" id="ok">حفظ</button></div></div></div>`);
@@ -705,6 +705,49 @@ function vStaff(){
     $("#sn").value="";await refreshStaff();draw();e.target.disabled=false;toast("اتضاف")};
   draw();
 }
+/* ---------- طلبات الموقع ---------- */
+const ordState={status:""};
+const ORDST={new:"جديد",confirmed:"متأكد",out_for_delivery:"في الطريق",delivered:"اتسلم",cancelled:"ملغي",returned:"مرتجع"};
+async function vOrders(){
+  const draw=async()=>{
+    $("#main").innerHTML=`<h2>طلبات الموقع</h2><div class="muted" style="margin-bottom:8px">الطلبات الجاية من الموقع. «تسليم» هو اللي بينزّل المخزون من فاميلي مول وبيسجل فاتورة في الكاشير.</div>
+    <div class="row" style="margin-bottom:10px"><select id="os" style="max-width:220px">${[["","كل الطلبات"],["new","جديد"],["confirmed","متأكد"],["out_for_delivery","في الطريق"],["delivered","اتسلم"],["cancelled","ملغي"]].map(([v,t])=>`<option value="${v}" ${v===ordState.status?"selected":""}>${t}</option>`).join("")}</select><button class="btn ghost" id="orf">تحديث</button></div><div id="ol" class="muted">جاري التحميل...</div>`;
+    $("#os").onchange=e=>{ordState.status=e.target.value;draw()};
+    $("#orf").onclick=()=>draw();
+    let q=sb.from("orders").select("id,order_no,placed_at,status,name,phone,address,governorate,subtotal,shipping,total,cashback_used,cashback_earned,order_items(name,size_label,qty,unit_price)").order("placed_at",{ascending:false}).limit(60);
+    if(ordState.status)q=q.eq("status",ordState.status);
+    const {data,error}=await q;
+    if(error){$("#ol").innerHTML=`<div class="muted">${esc(error.message)}</div>`;return}
+    if(!data.length){$("#ol").innerHTML=`<div class="muted">مفيش طلبات</div>`;return}
+    $("#ol").innerHTML=data.map(o=>{
+      const when=new Date(o.placed_at).toLocaleString("ar-EG",{dateStyle:"short",timeStyle:"short",timeZone:"Africa/Cairo"});
+      const items=(o.order_items||[]).map(it=>`<div class="muted">${esc(it.name)} ${esc(it.size_label||"")} × ${it.qty} — ${money2(it.unit_price*it.qty)}</div>`).join("");
+      const acts=[];
+      if(o.status==="new")acts.push(`<button class="btn" data-a="confirm" data-o="${o.id}">تأكيد</button>`);
+      if(o.status==="confirmed")acts.push(`<button class="btn" data-a="out" data-o="${o.id}">خرج للتوصيل</button>`);
+      if(o.status==="out_for_delivery"||o.status==="confirmed"||o.status==="new")acts.push(`<button class="btn cta" data-a="deliver" data-o="${o.id}">تسليم</button>`);
+      if(o.status!=="delivered"&&o.status!=="cancelled")acts.push(`<button class="chip" data-a="cancel" data-o="${o.id}">إلغاء</button>`);
+      return `<div class="card" style="margin-bottom:10px"><div class="row" style="justify-content:space-between"><b>طلب #${o.order_no}</b><span class="tag">${ORDST[o.status]||o.status}</span></div>
+        <div class="muted">${esc(when)} · ${esc(o.name)} · <bdi>${esc(o.phone)}</bdi></div>
+        <div class="muted">${esc(o.address)} — ${esc(o.governorate||"")}</div>
+        <div style="margin:8px 0">${items}</div>
+        <div class="row" style="justify-content:space-between"><span class="muted">شحن ${money2(o.shipping)}${Number(o.cashback_used)>0?` · كاش باك ${money2(o.cashback_used)}`:""}</span><b>${money2(o.total)}</b></div>
+        <div class="row" style="margin-top:8px">${acts.join("")}</div></div>`;
+    }).join("");
+    document.querySelectorAll("[data-a]").forEach(b=>b.onclick=async()=>{
+      const a=b.dataset.a,id=b.dataset.o;b.disabled=true;
+      const rpc=a==="confirm"?"pos_order_confirm":a==="out"?"pos_order_out":a==="deliver"?"pos_order_deliver":"pos_order_cancel";
+      const args=a==="cancel"?{p_order:id,p_reason:"إلغاء من الكاشير"}:{p_order:id};
+      const {error}=await sb.rpc(rpc,args);
+      if(error){toast(error.message,true);b.disabled=false;return}
+      toast(a==="deliver"?"اتسلم واتسجلت الفاتورة":a==="confirm"?"اتأكد":a==="out"?"خرج للتوصيل":"اتلغى");
+      if(a==="deliver")await refreshStock?.();
+      draw();
+    });
+  };
+  draw();
+}
+
 /* ---------- report ---------- */
 const repState={y:new Date().getFullYear(),m:new Date().getMonth()+1,loc:""};
 const MONTHS=["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
