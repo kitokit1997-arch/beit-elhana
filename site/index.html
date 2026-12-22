@@ -27,7 +27,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap">
 <link rel="preload" as="image" href="assets/brand.webp">
 <link rel="stylesheet" href="style.css?v=22">
-<link rel="stylesheet" href="account.css?v=1">
+<link rel="stylesheet" href="account.css?v=2">
 <link rel="stylesheet" href="swap.css?v=25">
 <link rel="stylesheet" href="hero.css?v=10">
 <link rel="stylesheet" href="gifts.css?v=4">
@@ -65,9 +65,8 @@
 <script src="recipes-ui.js?v=9" defer></script>
 <script src="content.js?v=2" defer></script>
 <script src="edit.js?v=6" defer></script>
-<script src="auth.js?v=3" defer></script>
 <script src="bh-db.js?v=1" defer></script>
-<script src="account.js?v=1" defer></script>
+<script src="account.js?v=2" defer></script>
 <script src="views.js?v=3" defer></script>
 <script src="router.js?v=6" defer></script>
 <script src="intro.js?v=3" defer></script>
@@ -77,7 +76,7 @@
 <script>try{if(sessionStorage.getItem("bh-intro")||matchMedia("(prefers-reduced-motion: reduce)").matches||/#(sku|product)=/.test(location.hash))document.documentElement.classList.add("no-intro");else document.documentElement.classList.add("intro-on")}catch(e){document.documentElement.classList.add("no-intro")}</script>
 <header>
   <div class="wrap top">
-    <!-- تسجيل الدخول: محلي بس لحد ما يتحدد باك إند (auth.js) -->
+    <!-- تسجيل الدخول: account.js -->
     <button type="button" class="login-btn" id="login-btn" aria-haspopup="dialog" aria-label="تسجيل الدخول"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.2" r="3.8"/><path d="M4.5 20.5c.9-4 3.900-6 7.500-6s6.600 2 7.500 6"/></svg><span id="login-label" aria-hidden="true"></span></button>
     <a class="brand" href="#home" aria-label="بيت الهنا، الرئيسية"><img class="brand-logo" src="assets/brand.webp" alt="" width="53" height="53"><span>بيت الهنا<small>BAYT EL HANA</small></span></a>
     <nav class="top-links" aria-label="أقسام الموقع"><a href="#home">الرئيسية</a><a href="#shop">المنتجات</a><a href="#recipes">الوصفات</a><a href="#offers">العروض</a><a href="#about">من نحن</a></nav>

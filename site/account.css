@@ -51,3 +51,35 @@
 .bh-primary[disabled] { opacity: .7; }
 .bh-radio { display: flex; gap: 16px; font-weight: 400; }
 .bh-radio label { display: flex; align-items: center; gap: 6px; font-weight: 600; }
+
+/* خطوات متابعة الطلب */
+.bh-track { list-style: none; margin: 10px 0 12px; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); }
+.bh-track li { position: relative; padding-top: 24px; text-align: center; font-size: 12px; line-height: 1.5; color: #6b7268; }
+.bh-track li::before { content: ""; position: absolute; top: 2px; inset-inline-start: 50%; margin-inline-start: -8px; width: 16px; height: 16px; border-radius: 50%; background: #d9d3c4; z-index: 1; }
+.bh-track li + li::after { content: ""; position: absolute; top: 8px; inset-inline-start: -50%; width: 100%; height: 4px; background: #e4dfd2; }
+.bh-track li.done { color: #24312b; }
+.bh-track li.done::before { background: #1f5d4c; }
+.bh-track li.done + li.done::after { background: #1f5d4c; }
+.bh-track li[aria-current] { font-weight: 700; }
+.bh-track li[aria-current]::before { box-shadow: 0 0 0 4px #cfe3da; }
+.bh-ck-login { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; background: #f4f1e7; border-radius: 14px; padding: 12px; margin-bottom: 12px; }
+.bh-ck-login[hidden] { display: none; }
+.bh-ck-login p { flex: 1 1 100%; margin: 0; font-size: 14px; line-height: 1.6; }
+.bh-ck-login button { flex: 1; min-height: 44px; border: 1px solid #1f5d4c; border-radius: 12px; background: #fff; color: #1f5d4c; font: inherit; font-weight: 700; cursor: pointer; }
+.bh-ck-login button:first-of-type { background: #1f5d4c; color: #fff; }
+.bh-done button { width: 100%; min-height: 46px; margin-top: 8px; }
+/* النافذة الطويلة (حساب جديد) بتنزل جواها، وزرار الإغلاق ثابت */
+.login-dialog:has(.bh-card) { max-height: calc(100dvh - 32px); }
+.login-dialog .bh-card { max-width: none; max-height: calc(100dvh - 32px); overflow-y: auto; overscroll-behavior: contain; border-radius: inherit; box-sizing: border-box; }
+.login-dialog .bh-card .lg-x { position: sticky; top: -46px; justify-self: end; margin-block: -46px 0; margin-inline: 0 -12px; z-index: 2; }
+.bh-card .bh-radio label { display: flex; align-items: center; min-height: 44px; }
+.bh-card .bh-radio input { min-height: 0; width: 20px; height: 20px; padding: 0; }
+.bh-card .bh-orders { max-height: none; overflow: visible; }
+/* الطلب أونلاين هو الأساسي، وواتساب بديل أهدى */
+.cs-foot .bh-primary { width: 100%; border: 0; font-family: inherit; cursor: pointer; }
+.cs-foot .bh-primary b:empty { display: none; }
+.cs-foot .bh-primary:not([hidden]) + .cs-send { margin-top: 8px; min-height: 48px; background: #fff; color: #167a3f; border: 1.5px solid #1FA855; box-sizing: border-box; }
+.cs-foot .bh-primary:not([hidden]) + .cs-send svg { fill: #1FA855; }
+.cs-foot .bh-primary:not([hidden]) + .cs-send b { display: none; }
+.bh-card .bh-order header, .bh-card .bh-order footer { position: static; padding: 0; margin: 0; border: 0; background: none; box-shadow: none; min-height: 0; }
+.bh-card .bh-order footer { margin-top: 8px; }

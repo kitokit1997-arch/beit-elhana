@@ -10,6 +10,8 @@
 - مشروع `beit-elhana-live` بيبني من فرع `main` وفولدر `site/` → https://beit-elhana-live.vercel.app
 - مشروع `beit-elhana-pos` بيبني من فرع `main` وفولدر `pos/` → https://beit-elhana-pos.vercel.app
 
+- نسخة واحدة تجمع الاتنين: مشروع Vercel بيبني من جذر المستودع (من غير Root Directory) وبيستخدم `vercel.json`: الموقع على `/` والكاشير على `/pos/`.
+
 أي تعديل في `site/` أو `pos/` على فرع `main` بينزل لوحده على المشروع بتاعه.
 
 ## الفروع القديمة

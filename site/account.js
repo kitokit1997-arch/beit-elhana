@@ -16,6 +16,14 @@ const STATUS = {
   cancelled: "ملغي",
   returned: "مرتجع"
 };
+/* خطوات الطلب زي ما الكاشير بيحركها */
+const STEPS = [["new", "استلمنا طلبك"], ["confirmed", "اتأكد وبنجهّزه"], ["out_for_delivery", "في الطريق"], ["delivered", "وصلك"]];
+function track(status) {
+  const at = STEPS.findIndex(s => s[0] === status);
+  if (at < 0) return "";
+  return `<ol class="bh-track" aria-label="حالة الطلب">${STEPS.map(([, t], i) =>
+    `<li class="${i <= at ? "done" : ""}"${i === at ? ' aria-current="step"' : ""}>${t}</li>`).join("")}</ol>`;
+}
 const TIERS = [
   {min: 0, name: "أساسي"},
   {min: 10000, name: "فضي"},
@@ -157,15 +165,31 @@ function viewEdit(message) {
     <div class="bh-links"><button type="button" data-bh="account">رجوع</button></div>`);
 }
 
-async function viewOrders() {
-  card(`<h2 id="login-title">طلباتي</h2><p class="lg-sub">بنحمّل طلباتك…</p>`);
+/* الصفحة بتتحدّث لوحدها كل 20 ثانية طول ما هي مفتوحة */
+let ordersTimer = null;
+function watchOrders() {
+  clearTimeout(ordersTimer);
+  ordersTimer = setTimeout(() => {
+    if (!dlg.open || !dlg.querySelector("[data-orders-view]")) return;
+    if (document.hidden) watchOrders(); else viewOrders(true);
+  }, 20000);
+}
+
+async function viewOrders(quiet) {
+  if (!quiet) card(`<h2 id="login-title">طلباتي</h2><p class="lg-sub">بنحمّل طلباتك…</p>`);
   let rows = [];
   try {
     rows = await db.select("orders", "select=order_no,placed_at,status,total,subtotal,shipping,cashback_used,cashback_earned,order_items(code,name,size_label,qty,unit_price)&order=placed_at.desc&limit=40") || [];
   } catch (e) {
+    if (quiet) { watchOrders(); return; }
     card(`<h2 id="login-title">طلباتي</h2><p class="lg-err">${esc(e.message)}</p><div class="bh-links"><button type="button" data-bh="account">رجوع</button></div>`);
     return;
   }
+  if (quiet) {
+    if (!dlg.open || !dlg.querySelector("[data-orders-view]")) return;
+    if (JSON.stringify(rows) === JSON.stringify(ordersCache)) { watchOrders(); return; }
+  }
+  const scroll = quiet ? dlg.querySelector(".bh-card")?.scrollTop || 0 : 0;
   ordersCache = rows;
   if (!rows.length) {
     card(`<h2 id="login-title">طلباتي</h2><p class="lg-sub">مفيش طلبات لسه. أول طلب هيظهر هنا.</p><div class="bh-links"><button type="button" data-bh="account">رجوع</button></div>`);
@@ -177,12 +201,15 @@ async function viewOrders() {
     return `<article class="bh-order">
       <header><b>طلب #${esc(o.order_no)}</b><span>${esc(when)}</span></header>
       <p class="bh-status s-${esc(o.status)}">${esc(STATUS[o.status] || o.status)}</p>
+      ${track(o.status)}
       <ul>${items}</ul>
       <footer><span>${money(o.total)}</span><button type="button" data-bh="reorder" data-order="${esc(o.order_no)}">اطلب تاني</button></footer>
     </article>`;
   }).join("");
-  card(`<h2 id="login-title">طلباتي</h2><div class="bh-orders">${list}</div>
+  card(`<h2 id="login-title">طلباتي</h2><p class="bh-hint">الحالة بتتحدّث لوحدها.</p><div class="bh-orders" data-orders-view aria-live="polite">${list}</div>
     <div class="bh-links"><button type="button" data-bh="account">رجوع</button></div>`);
+  dlg.querySelector(".bh-card").scrollTop = scroll;
+  watchOrders();
 }
 
 /* ---------- السلة ---------- */
@@ -313,6 +340,40 @@ function prefillCode() {
   checkCode(el.value);
 }
 
+/* عميل مش داخل: بنعرض عليه الدخول عشان يقدر يتابع الطلب. اللي داخل: بنملى عنوانه ومنطقته */
+let backToCheckout = false;
+function syncCheckoutAccount() {
+  const lead = document.querySelector("#checkout-form .ck-lead");
+  if (!lead) return;
+  let box = document.getElementById("bh-ck-login");
+  if (!box) {
+    box = document.createElement("div");
+    box.id = "bh-ck-login";
+    box.className = "bh-ck-login";
+    box.innerHTML = `<p><b>ادخل بحسابك</b> عشان تتابع الطلب لحد ما يوصلك.</p>
+      <button type="button" data-ck="login">دخول</button><button type="button" data-ck="signup">حساب جديد</button>`;
+    box.addEventListener("click", event => {
+      const kind = event.target.closest("[data-ck]")?.dataset.ck;
+      if (!kind) return;
+      backToCheckout = true;
+      dlg.showModal();
+      if (kind === "login") viewLogin(); else viewSignup();
+    });
+    lead.after(box);
+  }
+  box.hidden = db.signedIn();
+  if (!profile) return;
+  const fill = (id, v) => { const el = document.getElementById(id); if (el && !el.value && v) { el.value = v; return true; } return false; };
+  fill("ck-name", profile.name);
+  fill("ck-phone", profile.phone);
+  fill("ck-address", profile.address);
+  const zone = document.getElementById("shipping-zone");
+  if (zone && !zone.value && [...zone.options].some(o => o.value && o.value === profile.governorate)) {
+    zone.value = profile.governorate;
+    zone.dispatchEvent(new Event("change", {bubbles: true}));
+  }
+}
+
 function syncOrderUi() {
   const dialog = document.getElementById("cart-dialog");
   const place = document.getElementById("bh-place-order");
@@ -320,7 +381,9 @@ function syncOrderUi() {
   if (!dialog || !place) return;
   const step = dialog.dataset.step;
   place.hidden = step !== "checkout";
-  if (step === "checkout") prefillCode();
+  const total = document.getElementById("bh-total");
+  if (total) total.textContent = dialog.querySelector("#cart-totals > div:last-child dd")?.textContent || "";
+  if (step === "checkout") { prefillCode(); syncCheckoutAccount(); }
   if (box) box.hidden = step !== "checkout" || !db.signedIn();
   if (box && !box.hidden && profile) {
     const bal = document.getElementById("bh-cb-bal");
@@ -332,6 +395,15 @@ function orderError(msg) {
   const box = document.getElementById("bh-order-err");
   if (box) box.textContent = msg || "";
   return false;
+}
+
+/* نفس الطلب لو اتبعت تاني (النت قطع مثلًا) بياخد نفس الرقم، فمايتسجلش مرتين */
+let requestFor = {key: "", id: null};
+function requestId(key) {
+  if (requestFor.key !== key || !requestFor.id) {
+    requestFor = {key, id: crypto.randomUUID ? crypto.randomUUID() : null};
+  }
+  return requestFor.id;
 }
 
 async function placeOrder() {
@@ -375,7 +447,7 @@ async function placeOrder() {
       p_address: address,
       p_note: null,
       p_cashback_used: Number.isFinite(cbInput) ? cbInput : 0,
-      p_request: (crypto.randomUUID ? crypto.randomUUID() : null)
+      p_request: requestId(JSON.stringify([items, name, phone, zone, address, cbInput]))
     }, {anon: !db.signedIn()});
     const code = (document.getElementById("ck-code")?.value || "").trim().toUpperCase();
     if (code && result && result.order_id) {
@@ -416,7 +488,9 @@ function showPlaced(result) {
       <div class="bh-done-total"><dt>الإجمالي</dt><dd>${money(result.total)}</dd></div>
     </dl>
     <p class="bh-hint">هنكلمك على ${esc(db.norm(document.getElementById("ck-phone")?.value || ""))} لتأكيد الميعاد. الدفع كاش عند الاستلام.</p>
-    <button type="button" class="cta-honey" data-bh="finish">تمام</button>
+    ${db.signedIn() ? `<button type="button" class="cta-honey" data-bh-done="track">تابع طلبك</button>
+    <button type="button" class="bh-ghost" data-bh-done="finish">رجوع للمتجر</button>` : `<p class="bh-hint">احتفظ برقم الطلب. المتابعة من الموقع متاحة للي طالب وهو داخل بحسابه.</p>
+    <button type="button" class="cta-honey" data-bh-done="finish">تمام</button>`}
   </div>`;
   if (body) body.innerHTML = html;
   const place = document.getElementById("bh-place-order");
@@ -426,6 +500,15 @@ function showPlaced(result) {
 }
 
 /* ---------- ربط الأحداث ---------- */
+/* شاشة "تم استلام طلبك" جوه السلة مش جوه نافذة الحساب */
+document.getElementById("cart-dialog")?.addEventListener("click", event => {
+  const what = event.target.closest("[data-bh-done]")?.dataset.bhDone;
+  if (!what) return;
+  if (what === "track") { try { sessionStorage.setItem("bh-open-orders", "1"); } catch {} }
+  location.hash = "#shop";
+  location.reload();
+});
+dlg?.addEventListener("close", () => { clearTimeout(ordersTimer); backToCheckout = false; });
 dlg?.addEventListener("click", async event => {
   const close = event.target.closest("[data-bh-close]");
   if (close) { dlg.close(); return; }
@@ -462,13 +545,16 @@ dlg?.addEventListener("submit", async event => {
       if (!db.isEmail(who)) throw new Error("اكتب إيميل صحيح.");
       if (!pass) throw new Error("اكتب كلمة السر.");
       await db.signIn(who, pass);
-      const u = await db.user();
-      const meta = u?.user_metadata || {};
-      await db.syncProfile({
-        name: meta.name || "", phone: meta.phone || "", gender: meta.gender || "",
-        address: meta.address || "", governorate: meta.governorate || "", email: who
-      });
-      await viewAccount();
+      /* بيانات التسجيل بتتكتب أول مرة بس، عشان ماترجّعش العنوان القديم فوق اللي العميل عدّله */
+      if (!await db.account()) {
+        const u = await db.user();
+        const meta = u?.user_metadata || {};
+        await db.syncProfile({
+          name: meta.name || "", phone: meta.phone || "", gender: meta.gender || "",
+          address: meta.address || "", governorate: meta.governorate || "", email: who
+        });
+      }
+      await afterLogin();
     } else if (kind === "signup") {
       const f = name => form.querySelector("[name=" + name + "]").value.trim();
       const name = f("name"), email = f("email"), phone = db.norm(f("phone")), address = f("address");
@@ -483,7 +569,7 @@ dlg?.addEventListener("submit", async event => {
       if (!/[A-Za-z\u0600-\u06FF]/.test(pass) || !/\d/.test(pass)) throw new Error("كلمة السر لازم فيها حروف وأرقام.");
       if (pass !== pass2) throw new Error("كلمتين السر مش زي بعض.");
       const res = await db.signUp(email, pass, {name, phone, gender, address});
-      if (res.confirmed) await viewAccount();
+      if (res.confirmed) await afterLogin();
       else { form.innerHTML = `<p class="lg-sub">بعتنالك رسالة تأكيد على ${esc(res.email)}. افتحها واضغط الرابط، وبعدها ادخل بإيميلك وكلمة السر.</p>`; }
     } else if (kind === "reset") {
       await db.recover(who);
@@ -520,6 +606,19 @@ const cartDialog = document.getElementById("cart-dialog");
 if (cartDialog) {
   new MutationObserver(() => { ensureOrderUi(); syncOrderUi(); }).observe(cartDialog, {attributes: true, attributeFilter: ["data-step"]});
   ensureOrderUi();
+  /* الإجمالي على الزرار بيمشي مع السلة والشحن */
+  const totals = document.getElementById("cart-totals");
+  if (totals) new MutationObserver(() => {
+    const total = document.getElementById("bh-total");
+    if (total) total.textContent = totals.querySelector(":scope > div:last-child dd")?.textContent || "";
+  }).observe(totals, {childList: true});
+}
+
+/* اللي دخل من خطوة تأكيد الطلب بيرجع لها على طول */
+async function afterLogin() {
+  const back = backToCheckout;
+  await viewAccount();
+  if (back && profile) { dlg.close(); syncOrderUi(); }
 }
 
 /* تحميل الحساب عند فتح الموقع */
@@ -529,5 +628,8 @@ if (cartDialog) {
   } catch { profile = null; }
   paintButton();
   if (cartDialog) syncOrderUi();
+  let open = false;
+  try { open = sessionStorage.getItem("bh-open-orders") === "1"; sessionStorage.removeItem("bh-open-orders"); } catch {}
+  if (open && db.signedIn()) { dlg.showModal(); viewOrders(); }
 })();
 })();
