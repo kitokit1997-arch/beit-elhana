@@ -5,8 +5,14 @@
 - `site/` — موقع بيت الهنا (المتجر).
 - `pos/` — نظام الكاشير والمخزون.
 
-كل مشروع بيتنشر على Vercel من الفولدر بتاعه، فالتاريخ الكامل لكل مشروع محفوظ في الفروع:
+## النشر على Vercel
 
-- فروع الموقع: `site/main` (اللي بيتنشر)، `site/site-all`, `site/site-admin`, `site/site-accounts`, `site/db-prices`.
-- فروع الكاشير: `pos/main` (اللي بيتنشر)، `pos/open-day`, `pos/site-orders`.
-- فرع `main` فيه المشروعين مع بعض.
+- مشروع `beit-elhana-live` بيبني من فرع `main` وفولدر `site/` → https://beit-elhana-live.vercel.app
+- مشروع `beit-elhana-pos` بيبني من فرع `main` وفولدر `pos/` → https://beit-elhana-pos.vercel.app
+
+أي تعديل في `site/` أو `pos/` على فرع `main` بينزل لوحده على المشروع بتاعه.
+
+## الفروع القديمة
+
+كل فرع قديم محفوظ بتاريخه: `site/main`, `site/site-all`, `site/site-admin`, `site/site-accounts`, `site/db-prices`, و `pos/main`, `pos/open-day`, `pos/site-orders`.
+الدفع على أي فرع غير `main` بيعمل نشر تجريبي (preview) مش نشر رسمي.
