@@ -1285,7 +1285,7 @@ async function vRevs(){
       <label>عن إيه؟<select id="rp"><option value="">بيت الهنا عمومًا</option>${ps.map(p=>`<option value="${p.id}"${p.id===r.product_id?" selected":""}>${esc(pname(p.id))}</option>`).join("")}</select></label>
       <label style="display:block;margin-top:10px">صورة التعليق<input type="file" id="ri" accept="image/*"></label>
       <div id="rprev"></div>
-      <label style="display:block;margin-top:10px">أو اكتب التعليق<textarea id="rb" rows="4" maxlength="1500">${esc(r.body||"")}</textarea></label>
+      <label style="display:block;margin-top:10px">أو اكتب التعليق<textarea id="rb" rows="4" maxlength="1000">${esc(r.body||"")}</textarea></label>
       <label style="display:block;margin-top:10px">اسم العميل (اختياري)<input type="text" id="rn" maxlength="80" value="${esc(r.name||"")}"></label>
       <label style="display:block;margin-top:10px">لينك التعليق الأصلي (اختياري)<input type="url" id="rl" dir="ltr" placeholder="https://" value="${esc(r.link||"")}"></label>
       <label style="display:block;margin-top:10px">التقييم<select id="rs"><option value="">من غير نجوم</option>${[5,4,3,2,1].map(n=>`<option value="${n}"${n===r.stars?" selected":""}>${"★".repeat(n)}</option>`).join("")}</select></label>
