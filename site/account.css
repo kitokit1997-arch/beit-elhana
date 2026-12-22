@@ -84,6 +84,15 @@
 .bh-card .bh-order header, .bh-card .bh-order footer { position: static; padding: 0; margin: 0; border: 0; background: none; box-shadow: none; min-height: 0; }
 .bh-card .bh-order footer { margin-top: 8px; padding: 0 !important; }
 
-/* نافذة المقترحات */
-.fb-dialog textarea { width: 100%; box-sizing: border-box; min-height: 120px; padding: 12px 14px; border: 1.5px solid var(--c-line); border-radius: 16px; background: #F7F9F8; font: inherit; font-size: 1rem; line-height: 1.7; resize: vertical; }
-.fb-dialog textarea:focus { outline: none; border-color: var(--c-olive); background: #fff; }
+/* مكان كتابة المقترحات جوه الصفحة */
+.fb-box { flex: 1 1 100%; width: 100%; max-width: 560px; margin: 6px auto 4px; box-sizing: border-box; }
+.fb-box label { display: block; margin-bottom: 6px; font-size: .9rem; font-weight: 700; color: var(--c-olive-deep); }
+.fb-box textarea { display: block; width: 100%; box-sizing: border-box; height: 132px; padding: 12px 14px; border: 1.5px solid var(--c-line); border-radius: 14px; background: #fff; font: inherit; font-size: 1rem; line-height: 1.7; resize: vertical; }
+.fb-box textarea:focus { outline: none; border-color: var(--c-olive); box-shadow: 0 0 0 3px #0F3D3E22; }
+.fb-row { display: flex; gap: 8px; margin-top: 8px; }
+.fb-row button { min-height: 44px; padding: 0 20px; border: 0; border-radius: 999px; font: inherit; font-weight: 700; cursor: pointer; }
+.fb-send { flex: 1; background: var(--c-olive); color: #fff; }
+.fb-send:disabled { opacity: .6; }
+.fb-cancel { background: none; color: var(--c-muted); }
+.fb-row button:focus-visible { outline: 3px solid var(--c-honey); outline-offset: 2px; }
+.fb-ok { margin: 0; padding: 14px; border-radius: 14px; background: #E3F4EA; color: var(--c-olive-deep); text-align: center; outline: none; }

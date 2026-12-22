@@ -637,30 +637,41 @@ async function afterLogin() {
 
 /* ---------- نحب نسمع مقترحاتك: الكتابة مفتوحة للكل، والدخول مطلوب عند الإرسال بس ---------- */
 const FB_KEY = "bh-feedback-draft";
-let sendAfterLogin = false, fbDialog = null;
-function openFeedback() {
-  if (!fbDialog) {
-    fbDialog = document.createElement("dialog");
-    fbDialog.id = "feedback-dialog";
-    fbDialog.className = "login-dialog fb-dialog";
-    fbDialog.setAttribute("aria-labelledby", "fb-title");
-    document.body.append(fbDialog);
-    fbDialog.addEventListener("click", event => { if (event.target === fbDialog || event.target.closest("[data-fb-close]")) fbDialog.close(); });
-    fbDialog.addEventListener("input", event => { fbDialog.querySelector(".lg-err").textContent = ""; try { sessionStorage.setItem(FB_KEY, event.target.value); } catch {} });
-    fbDialog.addEventListener("submit", event => { event.preventDefault(); sendFeedback(); });
+let sendAfterLogin = false, fbBox = null;
+/* مكان الكتابة بيتفتح جوه الصفحة تحت الأزرار، مش نافذة */
+function closeFeedback() {
+  const from = fbBox?.previousElementSibling?.querySelector("[data-open-feedback]");
+  fbBox?.remove();
+  document.querySelectorAll("[data-open-feedback]").forEach(b => b.setAttribute("aria-expanded", "false"));
+  from?.focus({preventScroll: true});
+}
+function openFeedback(button) {
+  if (!fbBox) {
+    fbBox = document.createElement("div");
+    fbBox.id = "feedback-box";
+    fbBox.className = "fb-box";
+    fbBox.addEventListener("click", event => { if (event.target.closest("[data-fb-close]")) closeFeedback(); });
+    fbBox.addEventListener("input", event => { fbBox.querySelector(".lg-err").textContent = ""; try { sessionStorage.setItem(FB_KEY, event.target.value); } catch {} });
+    fbBox.addEventListener("submit", event => { event.preventDefault(); sendFeedback(); });
   }
+  const row = button.closest(".cs3-actions");
+  if (fbBox.isConnected && row.nextElementSibling === fbBox) { closeFeedback(); return; }
+  closeFeedback();
   let draft = "";
   try { draft = sessionStorage.getItem(FB_KEY) || ""; } catch {}
-  fbDialog.innerHTML = `<div class="lg-card bh-card"><button type="button" class="lg-x" data-fb-close aria-label="إغلاق">×</button>
-    <h2 id="fb-title">نحب نسمع مقترحاتك</h2><p class="lg-sub">شكوى أو اقتراح، رسالتك بتوصل للإدارة على طول.</p>
-    <form class="bh-form" novalidate><label>رسالتك<textarea name="message" rows="5" maxlength="1500" required>${esc(draft)}</textarea></label>
-    <p class="lg-err" role="alert"></p><button type="submit" class="cta-honey lg-go">إرسال</button></form></div>`;
-  if (!fbDialog.open) fbDialog.showModal();
-  fbDialog.querySelector("textarea").focus();
+  fbBox.innerHTML = `<form novalidate><label for="fb-text">اكتب شكوتك أو اقتراحك، وهيوصل للإدارة على طول</label>
+    <textarea id="fb-text" name="message" rows="4" maxlength="1500" required>${esc(draft)}</textarea>
+    <p class="lg-err" role="alert"></p>
+    <div class="fb-row"><button type="submit" class="fb-send">إرسال</button><button type="button" class="fb-cancel" data-fb-close>إلغاء</button></div></form>`;
+  row.after(fbBox);
+  button.setAttribute("aria-expanded", "true");
+  const area = fbBox.querySelector("textarea");
+  area.focus({preventScroll: true});
+  fbBox.scrollIntoView({block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"});
 }
 async function sendFeedback() {
-  const err = fbDialog.querySelector(".lg-err"), go = fbDialog.querySelector(".lg-go");
-  const text = fbDialog.querySelector("textarea").value.trim();
+  const err = fbBox.querySelector(".lg-err"), go = fbBox.querySelector(".fb-send");
+  const text = fbBox.querySelector("textarea").value.trim();
   if (text.length < 5) { err.textContent = "اكتب رسالتك الأول."; return; }
   err.textContent = "";
   if (!db.signedIn()) { dlg.showModal(); viewLogin(); sendAfterLogin = true; return; }
@@ -668,13 +679,14 @@ async function sendFeedback() {
   try {
     await db.rpc("site_send_feedback", {p_message: text});
     try { sessionStorage.removeItem(FB_KEY); } catch {}
-    fbDialog.querySelector(".lg-card").innerHTML = `<h2 id="fb-title">وصلتنا رسالتك 💚</h2><p class="lg-sub">شكرًا إنك كتبت لنا. الإدارة هتراجعها.</p><button type="button" class="cta-honey lg-go" data-fb-close>تمام</button>`;
+    fbBox.innerHTML = `<p class="fb-ok" role="status" tabindex="-1"><b>وصلتنا رسالتك 💚</b> شكرًا إنك كتبت لنا، الإدارة هتراجعها.</p>`;
+    fbBox.firstElementChild.focus({preventScroll: true});
   } catch (e) {
     err.textContent = /[\u0600-\u06FF]/.test(e.message) && !/site_send_feedback/.test(e.message) ? e.message : "الرسالة ما اتبعتتش. جرّب تاني، أو كلّمنا على واتساب.";
     go.disabled = false;
   }
 }
-document.addEventListener("click", event => { if (event.target.closest("[data-open-feedback]")) openFeedback(); });
+document.addEventListener("click", event => { const b = event.target.closest("[data-open-feedback]"); if (b) openFeedback(b); });
 
 /* مناطق وأسعار الشحن من الكاشير */
 window.bhConfig?.().then(cfg => {

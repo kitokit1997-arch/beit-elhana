@@ -66,8 +66,6 @@ footer.foot3{margin-top:var(--sec-gap);background:var(--c-olive-deep);color:#E4F
 footer.foot3 .f3{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 16px;padding:10px 0;font-size:.78rem;min-height:0}
 .f3-brand{display:inline-flex;align-items:center;gap:6px;color:#fff!important;font-weight:700;font-size:.9rem;text-decoration:none;min-height:44px}
 .f3-brand img{width:32px;height:auto;background:#fff;border-radius:50%;padding:2px}
-.f3-meta{margin:0;display:flex;flex-wrap:wrap;gap:2px 14px;color:#B9D3CF;font-size:.75rem;line-height:1.6}
-.f3-meta a{color:var(--c-gold)!important;font-weight:700;text-decoration:underline;text-underline-offset:3px;display:inline-flex;align-items:center;min-height:44px;min-width:44px;justify-content:center}
 .social{list-style:none;margin:0;padding:0;display:flex;gap:4px}
 .social a{width:44px;height:44px;display:grid;place-items:center;border-radius:50%;color:inherit;transition:background-color 200ms,transform 120ms var(--ease-out)}
 .social a:active{transform:scale(.92)}
@@ -80,8 +78,7 @@ footer.foot3 .social a:hover{background:#ffffff1a}
 @media (max-width:760px){
   footer.foot3{padding-bottom:calc(66px + env(safe-area-inset-bottom))}
   footer.foot3 .f3{flex-direction:row;align-items:center;justify-content:center;padding:6px 0 8px;gap:0 10px;text-align:center}
-  footer.foot3 .f3-meta{justify-content:center;width:100%}
-  /* مساحة للشريط العمودي اللي على الحافة */
+  footer.foot3   /* مساحة للشريط العمودي اللي على الحافة */
   footer.foot3 .wrap{width:auto;margin-inline:13px 35px}
 }
 
@@ -156,8 +153,6 @@ footer.foot3 .social a:hover{background:#ffffff1a}
 /* مساحة الشريط السفلي بقت جوه الفوتر الغامق بدل فراغ أبيض تحت الصفحة */
 @media (max-width:760px){body{padding-bottom:0!important}}
 /* الفوتر (تعديلات المالك 6): "تنفيذ: TACT" أكبر، ومسافة واضحة بينه وبين شريط التنقل اللي تحت */
-.f3-meta .f3-credit{font-size:.95rem;font-weight:700;color:#E4F0EE}
-.f3-meta .f3-credit a{font-size:1.15rem;font-weight:800;letter-spacing:.04em}
 @media (max-width:760px){footer.foot3,footer{padding-bottom:calc(124px + env(safe-area-inset-bottom))!important}}
 
 /* زرار "اكتب لنا" */
@@ -165,3 +160,22 @@ footer.foot3 .social a:hover{background:#ffffff1a}
 .cs3-write svg{fill:none;stroke:currentColor;stroke-width:1.9;stroke-linejoin:round}
 .social svg.ic-stroke circle.ic-line{fill:none}
 @media (max-width:480px){.cs3-actions{width:100%}.cs3-actions .cs3-btn{flex:1;justify-content:center;padding:0 8px}}
+
+/* ===== الفوتر: سوشيال ملوّن باسمه + الحقوق + زرار TACT ===== */
+footer.foot3 .f3{flex-direction:column;justify-content:center;gap:10px;padding:18px 0;text-align:center}
+.social a[class^=so-]{background:none;width:auto;height:auto;min-width:58px;min-height:44px;gap:4px;border-radius:14px;text-decoration:none}
+.social a[class^=so-] i{width:44px;height:44px;margin-inline:auto;display:grid;place-items:center;border-radius:50%;color:#fff;background:var(--so);transition:transform 160ms var(--ease-out)}
+.social a[class^=so-] small{font-size:.75rem;font-weight:700;text-align:center}
+.social a[class^=so-]:hover,footer.foot3 .social a[class^=so-]:hover{background:none}
+.social a[class^=so-]:hover i{transform:translateY(-2px)}
+.so-fb{--so:#1877F2}.so-gr{--so:#0A5BC4}.so-wa{--so:#1C9A4D}
+.so-ig{--so:linear-gradient(45deg,#F08A24 0%,#D62F6B 50%,#7A3BC0 100%)}
+.f3-meta{display:grid;gap:2px;color:#CFE2DF;font-size:.85rem;line-height:1.7}
+.f3-meta p{margin:0}.f3-date{font-weight:700;color:#fff}
+.f3-credit{display:grid;justify-items:center;gap:6px;font-size:.85rem;color:#CFE2DF}
+.f3-tact{position:relative;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 26px;border-radius:999px;background:linear-gradient(180deg,#F3C77A,#E0A85C);color:var(--c-olive-deep)!important;font-size:1.05rem;font-weight:800;letter-spacing:.08em;text-decoration:none;box-shadow:0 0 0 3px #E0A85C33,0 6px 18px -8px #E0A85C}
+.f3-tact::after{content:"";position:absolute;inset-block:-20%;left:0;width:34%;background:linear-gradient(100deg,transparent,#ffffffb8,transparent);transform:translateX(-160%) skewX(-18deg);animation:tact-shine 3.6s ease-in-out infinite}
+@keyframes tact-shine{0%,55%{transform:translateX(-160%) skewX(-18deg)}100%{transform:translateX(420%) skewX(-18deg)}}
+.f3-tact:active{transform:scale(.97)}
+.f3-tact:focus-visible{outline:3px solid #fff;outline-offset:3px}
+@media (prefers-reduced-motion:reduce){.f3-tact::after{display:none}}
