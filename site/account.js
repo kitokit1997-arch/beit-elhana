@@ -351,9 +351,10 @@ async function placeOrder() {
   try {
     const products = await loadProducts();
     const bySku = new Map(products.map(p => [p.site_sku, p]));
+    const byCode = new Map(products.map(p => [String(p.code), p]));
     const items = [];
     for (const k of keys) {
-      const p = bySku.get(k);
+      const p = bySku.get(k) || byCode.get(String(k));
       if (!p) throw new Error("فيه منتج في سلتك مش موجود في المتجر، شيله وجرب تاني.");
       if (!p.in_stock) throw new Error(p.name + " خلص من المخزن دلوقتي، شيله من السلة.");
       items.push({product_id: p.id, qty: cart[k]});

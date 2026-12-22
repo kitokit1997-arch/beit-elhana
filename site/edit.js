@@ -358,6 +358,7 @@ function addRecipeButton() {
 
 
 /* ---------- إضافة منتج / عرض (بيكتب في جداول الكاشير عن طريق دوال الإدارة) ---------- */
+const SITE_PLACES = [["pantry","السمن والزيوت والخل"],["spread","الإسبريدات والطحينة"],["honey","العسل ومنتجات الخلية"],["nuts","التمور والمكسرات"],["seeds","البذور والألياف"],["flour","الدقيق والشوفان"],["herbs","المنتجات الطبيعية والأعشاب"],["sweeteners","المحليات والكاكاو"],["spices","التوابل والأملاح"],["natural-oils","الزيوت الطبيعية"]];
 const CASH_CATS = ["السمن والزيوت والخل","الإسبريدات والطحينة","العسل ومنتجات الخلية","التمور والمكسرات","البذور والألياف","الدقيق والشوفان","المنتجات الطبيعية والأعشاب","المحليات والكاكاو","التوابل والأملاح","الزيوت الطبيعية","عروض"];
 
 async function rpc(name, body) {
@@ -385,6 +386,7 @@ function openProductEditor() {
     <label>القسم<select id="bh-p-cat">${CASH_CATS.map(c => `<option value="${c}">${c}</option>`).join("")}</select></label>
     <label>السعر<input type="number" id="bh-p-price" min="0" step="0.5" placeholder="0"></label>
     <label>الصورة (اسم الصورة في الموقع، تقدر تسيبه فاضي)<input type="text" id="bh-p-image" dir="ltr" placeholder="oil-glass-250"></label>
+    <label>مكان الظهور في الموقع<select id="bh-p-place">${SITE_PLACES.map(([id,t]) => `<option value="${id}">${t}</option>`).join("")}<option value="">كاشير بس (مش في الموقع)</option></select></label>
     <p class="bh-err" id="bh-p-err"></p>
     <p class="bh-ok" id="bh-p-ok"></p>
     <div class="bh-ed-row">
@@ -411,6 +413,14 @@ function openProductEditor() {
         p_active: true
       });
       ok.textContent = "المنتج اتسجل في الكاشير: " + (typeof id === "string" ? id.slice(0, 8) : "");
+      const place = box.querySelector("#bh-p-place").value;
+      if (place) {
+        await api("/rest/v1/site_cards?on_conflict=code", {method: "POST",
+          body: [{code: box.querySelector("#bh-p-code").value.trim(), category: place, sort: 500, active: true}],
+          prefer: "resolution=merge-duplicates,return=minimal"});
+        const label = (SITE_PLACES.find(([pid]) => pid === place) || [null, place])[1];
+        ok.textContent += " · وظهر في الموقع في «" + label + "»";
+      }
     } catch (ex) { err.textContent = ex.message; }
     finally { e.target.disabled = false; }
   };

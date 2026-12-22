@@ -140,9 +140,17 @@ function renderHoneyOffers() {
     </div>`).join("");
 }
 
-const shopProducts = products.filter(product => !isOffer(product));
-const shopCategories = categories.filter(([id]) => shopProducts.some(product => product.category === id));
+let shopProducts = products.filter(product => !isOffer(product));
+let shopCategories = categories.filter(([id]) => shopProducts.some(product => product.category === id));
 const shopSize = shopProducts.reduce((count, product) => count + product.options.filter(option => option[3] !== null).length, 0);
+/* كروت المنتجات اللي بتتضاف من صفحة الإدارة: بنعيد بناء القوايم من جديد بعد ما تتضاف */
+window.bhRebuildShop = () => {
+  shopProducts = products.filter(product => !isOffer(product));
+  shopCategories = categories.filter(([id]) => shopProducts.some(product => product.category === id));
+  variants.clear();
+  for (const product of products) for (const option of product.options) variants.set(skuFor(product, option), {product, option});
+};
+window.bhRenderShop = () => { renderFeatured(); renderHoneyOffers(); renderCatalog(); renderCart(); };
 const attr = value => String(value).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 /* كارت المنتج: صورة + اسم + سعر + أحجام صغيرة + زرار + للسلة (الدوسة على الكارت بتفتح صفحة المنتج) */
 const productCard3 = ({product, options}) => {
