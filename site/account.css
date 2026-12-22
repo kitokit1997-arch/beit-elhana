@@ -82,4 +82,4 @@
 .cs-foot .bh-primary:not([hidden]) + .cs-send svg { fill: #1FA855; }
 .cs-foot .bh-primary:not([hidden]) + .cs-send b { display: none; }
 .bh-card .bh-order header, .bh-card .bh-order footer { position: static; padding: 0; margin: 0; border: 0; background: none; box-shadow: none; min-height: 0; }
-.bh-card .bh-order footer { margin-top: 8px; }
+.bh-card .bh-order footer { margin-top: 8px; padding: 0 !important; }
