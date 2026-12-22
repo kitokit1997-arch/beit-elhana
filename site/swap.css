@@ -188,7 +188,7 @@ header,.searchbar{background:var(--c-cream)}
 /* طيران المنتج للسلة + نبضة */
 .fly-ghost{position:fixed;z-index:60;pointer-events:none;border-radius:12px;object-fit:contain;background:#fff;box-shadow:0 8px 20px #07292A30}
 .cart-trigger.bump{animation:bump .5s var(--ease-out)}
-@keyframes bump{0%{transform:scale(1)}40%{transform:scale(1.18)}100%{transform:scale(1)}}
+@keyframes bump{0%,100%{transform:none}40%{transform:scale(.88)}}
 
 /* ---------- بيع متقاطع ---------- */
 .swap-note{display:flex;gap:12px;align-items:flex-start;background:var(--c-olive-wash);border-radius:12px;padding:12px;margin:10px 0}

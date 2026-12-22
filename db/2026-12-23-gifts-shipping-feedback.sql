@@ -1,4 +1,4 @@
--- هدايا الطلب + مناطق الشحن بالمحافظات + شكاوى ومقترحات العملاء
+-- هدايا الطلب + مناطق الشحن بالمحافظات + شكاوى ومقترحات العملاء + آراء العملاء + أقسام الأصناف
 -- إضافات بس: مفيش حذف لأي بيانات. site_place_order بتاخد p_gift اختياري، فالاستدعاء القديم يفضل شغال.
 begin;
 
@@ -57,7 +57,7 @@ create function public.site_place_order(p_items jsonb, p_name text, p_phone text
 returns jsonb language plpgsql security definer set search_path to 'public' as $function$
 declare
   it jsonb; pid uuid; q int; pr numeric; pname text; psize text; pcode text; pact boolean;
-  sub numeric := 0; ship numeric := 0; cb numeric := 0; tot numeric := 0;
+  sub numeric := 0; gsub numeric := 0; ship numeric := 0; cb numeric := 0; tot numeric := 0;
   oid uuid := gen_random_uuid(); ono bigint; cust uuid; bal numeric;
   ph text := site_phone_norm(p_phone); zone text := nullif(trim(coalesce(p_zone,'')),'');
   g text := nullif(trim(coalesce(p_gift,'')),''); gc jsonb; gid uuid; gname text;
@@ -106,17 +106,19 @@ begin
     insert into order_items(order_id, product_id, code, name, size_label, qty, unit_price, line_total)
     values (oid, pid, pcode, pname, psize, q, pr, pr*q);
     sub := sub + pr*q;
+    -- العروض والباكدجات مش بتتحسب في حد الهدية
+    if not exists(select 1 from bundles where product_id = pid) then gsub := gsub + pr*q; end if;
   end loop;
 
-  -- 500: هدية · 1000: هدية أو توصيل مجاني · 2000: الاتنين
+  -- 500: هدية · 1000: هدية أو توصيل مجاني · 2000: الاتنين (من غير العروض)
   select value::jsonb into gc from app_settings where key = 'site_gifts';
-  if gc is null or sub < (gc->>'first')::numeric then
+  if gc is null or gsub < (gc->>'first')::numeric then
     g := null;
-  elsif sub >= (gc->>'both')::numeric then
+  elsif gsub >= (gc->>'both')::numeric then
     ship := 0;
     if g = 'ship' then g := null; end if;
   elsif g = 'ship' then
-    if sub >= (gc->>'choice')::numeric then ship := 0; end if;
+    if gsub >= (gc->>'choice')::numeric then ship := 0; end if;
     g := null;
   end if;
   if g is not null then
@@ -236,5 +238,70 @@ begin
 end $$;
 revoke all on function public.pos_feedback_done(uuid,boolean) from public, anon;
 grant execute on function public.pos_feedback_done(uuid,boolean) to authenticated;
+
+-- 7) آراء العملاء الحقيقية: المدير بيضيفها من الكاشير، والموقع بيقرا الظاهر بس
+create table public.site_reviews(
+  id uuid primary key default gen_random_uuid(),
+  created_at timestamptz not null default now(),
+  product_id uuid references public.products(id) on delete set null,
+  name text check (length(name) <= 80),
+  body text check (length(body) <= 1000),
+  image text check (image ~ '^https://' and length(image) <= 500),
+  link text check (link ~* '^https?://' and length(link) <= 500),
+  stars int check (stars between 1 and 5),
+  active boolean not null default true,
+  created_by uuid,
+  check (body is not null or image is not null)
+);
+create index site_reviews_list on public.site_reviews(active, created_at desc);
+alter table public.site_reviews enable row level security;
+revoke all on public.site_reviews from anon, authenticated;
+grant select (id, created_at, product_id, name, body, image, link, stars, active) on public.site_reviews to anon, authenticated;
+create policy site_reviews_public on public.site_reviews for select to anon, authenticated using (active);
+create policy site_reviews_mgr on public.site_reviews for select to authenticated using (my_role() = 'manager');
+
+create function public.pos_review_save(p_id uuid, p_product uuid, p_name text, p_body text, p_image text, p_link text, p_stars int, p_active boolean default true)
+returns uuid language plpgsql security definer set search_path to 'public' as $$
+declare rid uuid := p_id; b text := nullif(trim(coalesce(p_body,'')),''); i text := nullif(trim(coalesce(p_image,'')),''); l text := nullif(trim(coalesce(p_link,'')),'');
+begin
+  if my_role() is distinct from 'manager' then raise exception 'غير مسموح'; end if;
+  if b is null and i is null then raise exception 'اكتب التعليق أو ضيف صورته'; end if;
+  if l is not null and l !~* '^https?://' then raise exception 'الرابط لازم يبدأ بـ https://'; end if;
+  if rid is null then
+    insert into site_reviews(product_id, name, body, image, link, stars, active, created_by)
+    values (p_product, nullif(trim(coalesce(p_name,'')),''), b, i, l, p_stars, coalesce(p_active,true), auth.uid()) returning id into rid;
+  else
+    update site_reviews set product_id = p_product, name = nullif(trim(coalesce(p_name,'')),''), body = b, image = i, link = l, stars = p_stars, active = coalesce(p_active,true) where id = rid;
+    if not found then raise exception 'الرأي مش موجود'; end if;
+  end if;
+  return rid;
+end $$;
+create function public.pos_review_delete(p_id uuid) returns void
+language plpgsql security definer set search_path to 'public' as $$
+begin
+  if my_role() is distinct from 'manager' then raise exception 'غير مسموح'; end if;
+  delete from site_reviews where id = p_id;
+end $$;
+revoke all on function public.pos_review_save(uuid,uuid,text,text,text,text,int,boolean) from public, anon;
+revoke all on function public.pos_review_delete(uuid) from public, anon;
+grant execute on function public.pos_review_save(uuid,uuid,text,text,text,text,int,boolean) to authenticated;
+grant execute on function public.pos_review_delete(uuid) to authenticated;
+
+-- صور التعليقات: مدير الكاشير يقدر يرفع في فولدر reviews بس
+create policy site_media_reviews_write on storage.objects for insert to authenticated
+  with check (bucket_id = 'site-media' and (storage.foldername(name))[1] = 'reviews' and my_role() = 'manager');
+
+-- 8) أقسام الأصناف في الكاشير = أقسام الموقع الـ11. العروض زي ما هي
+update public.products p set category = m.cat from (values
+ ('زيت الزيتون', array['002','003','005','006','007']),
+ ('أساسيات المطبخ والخل', array['001','008','009','010','011','012','013','014','015','016']),
+ ('عسل الهنا ومنتجات الخلية', array['025','026','027','028','029','030','031','032','033','034','035','036','037']),
+ ('سناكس الهنا: التمور والمكسرات', array['038','039','040','041','042','043','044','045','046','047','048','049']),
+ ('الدقيق والشوفان والتلبينة', array['061','062','063','064','065','066']),
+ ('أعشاب الهنا', array['068','069','070','071','074','075']),
+ ('حلا الهنا: المحليات والكاكاو', array['076','077','078','079']),
+ ('توابل الهنا والأملاح', array['080','081','082','083','084','085','086','087','088','089','090','091','092']),
+ ('عناية الهنا والزيوت الطبيعية', array['072','073','093','094','095','096','097'])
+) m(cat, codes) where p.code = any(m.codes) and p.category is distinct from m.cat;
 
 commit;

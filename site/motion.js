@@ -103,33 +103,46 @@ const scanSoon = () => { clearTimeout(scanT); scanT = setTimeout(scanReveal, 120
 const gridMO = new MutationObserver(scanSoon);
 
 /* ---------- طيران للسلة ---------- */
+/* صورة المنتج بتصغر وتدخل السلة. بتطير فوق أي نافذة مفتوحة (popover)، ولو النافذة مغطية السلة بتظهر سلة صغيرة مكانها */
+const inTop = el => { if (el.showPopover) { el.popover = "manual"; try { el.showPopover(); } catch {} } };
 window.bhFlyToCart = (fromEl, opts = {}) => {
   const cart = document.getElementById("open-cart");
-  const bump = () => {
-    if (!cart) return;
-    cart.classList.remove("bump"); void cart.offsetWidth; cart.classList.add("bump");
-    setTimeout(() => cart.classList.remove("bump"), 500);
+  const bump = el => {
+    if (!el) return;
+    el.classList.remove("bump"); void el.offsetWidth; el.classList.add("bump");
+    setTimeout(() => el.classList.remove("bump"), 500);
   };
-  if (!cart || !fromEl || !fromEl.getBoundingClientRect || reduce()) { bump(); return Promise.resolve(); }
-  const a = fromEl.getBoundingClientRect(), b = cart.getBoundingClientRect();
-  if (!a.width && !a.height) { bump(); return Promise.resolve(); }
+  const a = fromEl?.getBoundingClientRect?.();
+  if (!cart || !a || reduce() || (!a.width && !a.height)) { bump(cart); return Promise.resolve(); }
   const img = opts.img === false ? null : (fromEl.matches("img") ? fromEl : fromEl.querySelector("img"));
+  let target = cart, spot = null;
+  if (document.querySelector("dialog:modal")) {
+    const c = cart.getBoundingClientRect();
+    spot = document.createElement("div");
+    spot.className = "bh-fly-cart"; spot.setAttribute("aria-hidden", "true");
+    spot.append(cart.querySelector("svg").cloneNode(true));
+    spot.style.left = Math.max(12, c.left) + "px"; spot.style.top = (innerWidth < 768 ? c.bottom + 14 : c.top) + "px";
+    document.body.append(spot); inTop(spot);
+    target = spot;
+  }
+  const b = target.getBoundingClientRect();
   const ghost = document.createElement("div");
   ghost.className = "bh-fly" + (img ? " bh-fly-img" : "");
   ghost.setAttribute("aria-hidden", "true");
+  const w = img ? Math.min(a.width, 240) : 16, h = img ? Math.min(a.height, 240) : 16;
   if (img && img.currentSrc) ghost.style.backgroundImage = `url("${img.currentSrc}")`;
-  const size = img ? 44 : 16;
-  const sx = a.left + a.width / 2 - size / 2, sy = a.top + a.height / 2 - size / 2;
-  const ex = b.left + b.width / 2 - size / 2, ey = b.top + b.height / 2 - size / 2;
-  ghost.style.left = sx + "px"; ghost.style.top = sy + "px";
-  document.body.append(ghost);
-  const dx = ex - sx, dy = ey - sy, lift = Math.min(120, Math.abs(dx) * .35 + 40);
-  const anim = ghost.animate([
-    {transform: "translate(0,0) scale(1)", opacity: 1},
-    {transform: `translate(${dx * .45}px, ${dy * .45 - lift}px) scale(.9)`, opacity: 1, offset: .5},
-    {transform: `translate(${dx}px, ${dy}px) scale(.35)`, opacity: .6}
-  ], {duration: 440, easing: "cubic-bezier(.45,0,.2,1)"});
-  return anim.finished.catch(() => {}).then(() => { ghost.remove(); bump(); });
+  const sx = a.left + a.width / 2 - w / 2, sy = a.top + a.height / 2 - h / 2;
+  Object.assign(ghost.style, {left: sx + "px", top: sy + "px", width: w + "px", height: h + "px"});
+  document.body.append(ghost); inTop(ghost);
+  const dx = b.left + b.width / 2 - (sx + w / 2), dy = b.top + b.height / 2 - (sy + h / 2), end = img ? 18 / Math.max(w, h) : .4;
+  return ghost.animate([
+    {transform: "none", opacity: 1},
+    {transform: `translate(${dx * .35}px, ${dy * .3}px) scale(${.45 + end * .55})`, opacity: 1, offset: .45},
+    {transform: `translate(${dx}px, ${dy}px) scale(${end})`, opacity: .35}
+  ], {duration: img ? 620 : 440, easing: "cubic-bezier(.4,0,.2,1)"}).finished.catch(() => {}).then(() => {
+    ghost.remove(); bump(target);
+    if (spot) setTimeout(() => spot.remove(), 420);
+  });
 };
 
 function init() {

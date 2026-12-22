@@ -203,7 +203,7 @@ async function viewOrders(quiet) {
       <p class="bh-status s-${esc(o.status)}">${esc(STATUS[o.status] || o.status)}</p>
       ${track(o.status)}
       <ul>${items}${o.gift_name ? `<li>🎁 هدية: ${esc(o.gift_name)}</li>` : ""}</ul>
-      <footer><span>${money(o.total)}</span><button type="button" data-bh="reorder" data-order="${esc(o.order_no)}">اطلب تاني</button></footer>
+      <footer><span>${money(o.total)}</span><button type="button" class="bh-inv" data-invoice="view" data-order="${esc(o.order_no)}">الفاتورة</button><button type="button" data-bh="reorder" data-order="${esc(o.order_no)}">اطلب تاني</button></footer>
     </article>`;
   }).join("");
   card(`<h2 id="login-title">طلباتي</h2><p class="bh-hint">الحالة بتتحدّث لوحدها.</p><div class="bh-orders" data-orders-view aria-live="polite">${list}</div>
@@ -260,7 +260,7 @@ function ensureOrderUi() {
     box.hidden = true;
     box.innerHTML = `<label for="bh-cb-use">استخدم كاش باك (متاح <b id="bh-cb-bal">0</b> ج.م.)</label>
       <input id="bh-cb-use" type="number" min="0" step="1" value="0" inputmode="numeric">
-      <p class="bh-hint">أقصى حاجة ٢٠٪ من الطلب.</p>`;
+      <p class="bh-hint">أقصى حاجة 20% من الطلب.</p>`;
     const totals = controls.querySelector("#cart-totals");
     if (totals) totals.after(box); else controls.appendChild(box);
   }
@@ -276,11 +276,10 @@ function ensureOrderUi() {
     const place = document.createElement("button");
     place.type = "button";
     place.id = "bh-place-order";
-    place.className = "cs-send bh-primary";
+    place.className = "cs-next bh-primary";
     place.hidden = true;
-    place.innerHTML = `<span>تأكيد الطلب أونلاين</span><b id="bh-total"></b>`;
-    const send = foot.querySelector("#send-order");
-    if (send) foot.insertBefore(place, send); else foot.appendChild(place);
+    place.innerHTML = `<span>تأكيد الطلب</span><b id="bh-total"></b>`;
+    foot.appendChild(place);
     place.addEventListener("click", placeOrder);
   }
   syncOrderUi();
@@ -300,7 +299,9 @@ function codeMsg(text, bad) {
 
 async function checkCode(raw) {
   const code = String(raw || "").trim().toUpperCase();
+  const had = !!codeInfo;
   codeInfo = null;
+  if (had) renderCart();
   if (!code) { codeMsg(""); try { localStorage.removeItem(CODE_KEY); } catch {} return; }
   codeMsg("بنتأكد من الكود…");
   try {
@@ -311,6 +312,7 @@ async function checkCode(raw) {
       return;
     }
     codeInfo = {code, ...info};
+    renderCart();
     const pct = Math.round((Number(info.buyer_pct) || 0) * 1000) / 10;
     codeMsg("كود " + (info.owner_name || "") + (info.owner_level ? " · " + info.owner_level : "") + " · خصم " + pct + "% على الطلب", false);
     try { localStorage.setItem(CODE_KEY, code); } catch {}
@@ -318,6 +320,16 @@ async function checkCode(raw) {
     codeMsg("مش قادرين نتأكد من الكود دلوقتي، جرّب تاني.", true);
   }
 }
+
+/* خصم الكود والكاش باك بنفس حساب قاعدة البيانات، للعرض والفاتورة قبل التأكيد */
+window.bhOrderExtras = (subtotal, shipping) => {
+  const r2 = n => Math.round(n * 100) / 100;
+  const want = db.signedIn() ? Number(document.getElementById("bh-cb-use")?.value) || 0 : 0;
+  return {
+    discount: codeInfo ? r2(subtotal * (Number(codeInfo.buyer_pct) || 0)) : 0,
+    cashback: Math.min(Math.max(want, 0), Number(profile?.cashback_balance) || 0, r2((subtotal + shipping) * .2))
+  };
+};
 
 function codeInput() { return document.getElementById("ck-code"); }
 
@@ -415,6 +427,9 @@ async function placeOrder() {
   const phone = db.norm(document.getElementById("ck-phone")?.value || "");
   const address = (document.getElementById("ck-address")?.value || "").trim();
   const zone = document.getElementById("shipping-zone")?.value || "";
+  /* كل خانة ناقصة بيظهر تحتها السبب، والمؤشر بيروح لأول واحدة */
+  const first = showCheckoutErrors();
+  if (first) { orderError(""); first.focus(); return; }
   if (name.length < 2) return orderError("اكتب اسمك.");
   if (!/^01[0125]\d{8}$/.test(phone)) return orderError("رقم الموبايل لازم 11 رقم ويبدأ بـ 010 أو 011 أو 012 أو 015.");
   if (address.length < 8) return orderError("اكتب العنوان بالتفصيل.");
@@ -442,12 +457,14 @@ async function placeOrder() {
       items.push({product_id: p.id, qty: cart[k]});
     }
     /* القاعدة هي اللي بتحسب الهدية والتوصيل المجاني. لو لسه على النسخة القديمة، بنكتبهم للفريق في الملاحظة */
-    const gift = window.swapGiftFor?.(currentLines().reduce((s, l) => s + l.price * l.quantity, 0)) ?? null;
+    const gift = window.swapGiftFor?.(window.bhGiftBase()) ?? null;
     const cfg = await window.bhConfig();
     const giftArg = !gift?.pick ? null : gift.pick.ship ? "ship" : bySku.get(gift.sku)?.code ?? null;
     const zoneArg = cfg?.gifts ? zone : zones[zone]?.[3] ?? zone;
     const extra = cfg?.gifts ? {p_gift: giftArg} : {};
-    const note = cfg?.gifts ? null : ["المكان: " + zone, gift?.title ? "هدية الطلب: " + gift.title : ""].filter(Boolean).join(" · ");
+    const quiz = window.quizWinLine?.() ?? "";
+    const note = (cfg?.gifts ? [quiz] : ["المكان: " + zone, gift?.title ? "هدية الطلب: " + gift.title : "", quiz]).filter(Boolean).join(" · ") || null;
+    const draft = window.bhInvoiceDraft();
     const cbInput = Number(document.getElementById("bh-cb-use")?.value || 0);
     const result = await db.rpc("site_place_order", {
       p_items: items,
@@ -458,7 +475,7 @@ async function placeOrder() {
       p_address: address,
       p_note: note,
       p_cashback_used: Number.isFinite(cbInput) ? cbInput : 0,
-      p_request: requestId(JSON.stringify([items, name, phone, zone, address, cbInput, giftArg])),
+      p_request: requestId(JSON.stringify([items, name, phone, zone, address, cbInput, giftArg, note])),
       ...extra
     }, {anon: !db.signedIn()});
     const code = (document.getElementById("ck-code")?.value || "").trim().toUpperCase();
@@ -476,7 +493,8 @@ async function placeOrder() {
         result.codeNote = "الطلب اتسجل، بس الكود محتاج مراجعة من الفريق.";
       }
     }
-    showPlaced(result);
+    if (quiz) window.quizUsed?.();
+    showPlaced(result, draft);
   } catch (e) {
     orderError(e.message || "حصلت مشكلة، جرّب تاني.");
     place.disabled = false;
@@ -484,7 +502,10 @@ async function placeOrder() {
   }
 }
 
-function showPlaced(result) {
+let placedInvoice = null;
+function showPlaced(result, draft) {
+  placedInvoice = {...draft, no: result.order_no, subtotal: Number(result.subtotal), shipping: Number(result.shipping), cashback: Number(result.cashback_used) || 0,
+    discount: Number(result.discount) || 0, total: Number(result.total), gifts: [result.gift, window.quizWin?.() && draft.gifts.find(g => g.startsWith("🎮"))].filter(Boolean)};
   const dialog = document.getElementById("cart-dialog");
   const body = dialog.querySelector(".cs-step-checkout") || dialog.querySelector(".cart-body");
   try { localStorage.setItem(CART_KEY, "{}"); localStorage.setItem("bh-cart-reset", "1"); } catch {}
@@ -501,6 +522,7 @@ function showPlaced(result) {
       <div class="bh-done-total"><dt>الإجمالي</dt><dd>${money(result.total)}</dd></div>
     </dl>
     <p class="bh-hint">هنكلمك على ${esc(db.norm(document.getElementById("ck-phone")?.value || ""))} لتأكيد الميعاد. الدفع كاش عند الاستلام.</p>
+    <div class="inv-box"><p><b>شوف الفاتورة</b><small>صورة أو PDF</small></p><button type="button" data-invoice="view">معاينة</button><button type="button" data-invoice="pdf">تحميل</button></div>
     ${db.signedIn() ? `<button type="button" class="cta-honey" data-bh-done="track">تابع طلبك</button>
     <button type="button" class="bh-ghost" data-bh-done="finish">رجوع للمتجر</button>` : `<p class="bh-hint">احتفظ برقم الطلب. المتابعة من الموقع متاحة للي طالب وهو داخل بحسابه.</p>
     <button type="button" class="cta-honey" data-bh-done="finish">تمام</button>`}
@@ -508,9 +530,19 @@ function showPlaced(result) {
   if (body) body.innerHTML = html;
   const place = document.getElementById("bh-place-order");
   if (place) place.hidden = true;
-  const send = document.getElementById("send-order");
-  if (send) send.hidden = true;
 }
+
+/* بيانات الفاتورة: طلب قديم من "طلباتي"، أو الطلب اللي اتأكد دلوقتي، أو السلة قبل التأكيد */
+window.bhInvoiceData = orderNo => {
+  if (!orderNo) return placedInvoice ?? window.bhInvoiceDraft();
+  const o = (ordersCache || []).find(x => String(x.order_no) === String(orderNo));
+  if (!o) return null;
+  const n = v => Number(v) || 0;
+  return {no: o.order_no, date: new Date(o.placed_at), name: o.name, phone: o.phone, address: o.address, zone: zones[o.governorate]?.[0] ?? (/[\u0600-\u06FF]/.test(o.governorate || "") ? o.governorate : ""),
+    items: (o.order_items || []).map(i => ({name: i.name, size: i.size_label, qty: i.qty, price: n(i.unit_price), offer: /^9\d\d$/.test(i.code || "")})),
+    gifts: [o.gift_name, ...String(o.note || "").split(" · ").filter(t => t.startsWith("🎮"))].filter(Boolean),
+    subtotal: n(o.subtotal), shipping: n(o.shipping), discount: n(o.discount), cashback: n(o.cashback_used), total: n(o.total)};
+};
 
 /* ---------- ربط الأحداث ---------- */
 /* شاشة "تم استلام طلبك" جوه السلة مش جوه نافذة الحساب */

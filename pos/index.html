@@ -32,7 +32,7 @@ h2{font-size:22px;margin:6px 0 12px}
 .row{display:flex;gap:10px;align-items:center}
 .sp{flex:1}
 .muted{color:var(--muted);font-size:14px}
-input[type=text],input[type=password],input[type=search],input[type=number],select,textarea{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;background:#fff;outline:none}
+input[type=url],input[type=text],input[type=password],input[type=search],input[type=number],select,textarea{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;background:#fff;outline:none}
 input:focus,select:focus,textarea:focus{border-color:var(--olive)}
 .btn{border:0;border-radius:12px;padding:13px 18px;background:var(--green);color:#fff;font-weight:700}
 .btn.cta{background:var(--cta)}
@@ -260,13 +260,13 @@ function renderLogin(msg){
 }
 /* ---------- shell ---------- */
 const ROLE_PAGES={
-  manager:["sell","ord","all","stock","issue","recv","ret","sup","exp","prod","staff","users","cust","fb","zones","set","review","rep","log"],
+  manager:["sell","ord","all","stock","issue","recv","ret","sup","exp","prod","staff","users","cust","revs","fb","zones","set","review","rep","log"],
   main:["sell","ord","stock","issue","recv","exp","rep","log"],
   branch:["sell","stock","wd","vissue","vrecv","ret","exp","rep","log"]
 };
-const PAGE_T={sell:"بيع",ord:"طلبات الموقع",all:"المخزون",stock:"المخزون",issue:"إذن صرف",recv:"استلام",ret:"مرتجع",vissue:"صرف",vrecv:"استلام",wd:"سحب",sup:"الموردين",exp:"المصروفات",prod:"الأصناف",staff:"أسماء البيع",users:"الحسابات والصلاحيات",cust:"العملاء",fb:"شكاوى ومقترحات",zones:"مناطق الشحن",set:"الإعدادات",review:"عكس الأذونات",rep:"التقرير",log:"الحركة"};
-const PAGE_ICON={sell:"sell",ord:"recv",all:"all",stock:"box",issue:"issue",recv:"recv",ret:"exp",vissue:"issue",vrecv:"recv",wd:"issue",sup:"sup",exp:"exp",prod:"prod",staff:"staff",users:"users",cust:"users",fb:"log",zones:"sup",set:"exp",review:"staff",rep:"rep",log:"log"};
-const PAGE_GROUP={sell:"sell",ord:"ord",all:"inv",stock:"inv",prod:"inv",issue:"move",recv:"move",ret:"move",vissue:"move",vrecv:"move",wd:"move",review:"move",sup:"move",cust:"cust",fb:"cust",zones:"admin",rep:"money",log:"money",exp:"money",staff:"admin",users:"admin",set:"admin"};
+const PAGE_T={sell:"بيع",ord:"طلبات الموقع",all:"المخزون",stock:"المخزون",issue:"إذن صرف",recv:"استلام",ret:"مرتجع",vissue:"صرف",vrecv:"استلام",wd:"سحب",sup:"الموردين",exp:"المصروفات",prod:"الأصناف",staff:"أسماء البيع",users:"الحسابات والصلاحيات",cust:"العملاء",revs:"آراء العملاء",fb:"شكاوى ومقترحات",zones:"مناطق الشحن",set:"الإعدادات",review:"عكس الأذونات",rep:"التقرير",log:"الحركة"};
+const PAGE_ICON={sell:"sell",ord:"recv",all:"all",stock:"box",issue:"issue",recv:"recv",ret:"exp",vissue:"issue",vrecv:"recv",wd:"issue",sup:"sup",exp:"exp",prod:"prod",staff:"staff",users:"users",cust:"users",revs:"staff",fb:"log",zones:"sup",set:"exp",review:"staff",rep:"rep",log:"log"};
+const PAGE_GROUP={sell:"sell",ord:"ord",all:"inv",stock:"inv",prod:"inv",issue:"move",recv:"move",ret:"move",vissue:"move",vrecv:"move",wd:"move",review:"move",sup:"move",cust:"cust",revs:"cust",fb:"cust",zones:"admin",rep:"money",log:"money",exp:"money",staff:"admin",users:"admin",set:"admin"};
 const GROUP_ORDER=[["sell","بيع"],["ord","الطلبات"],["inv","المخزون والأصناف"],["move","حركة البضائع"],["cust","العملاء"],["money","التقارير والمصروفات"],["admin","الإدارة"]];
 const GROUP_SHORT={inv:"المخزون",move:"البضائع",money:"التقارير"};
 const GROUP_ICON={inv:"box",move:"issue",money:"rep",admin:"staff"};
@@ -304,7 +304,7 @@ function render(){
   $("#out").onclick=async()=>{await sb.auth.signOut();S.me=null;S.view=null;ordSeen=null;ordNew=0;fbNew=0;S.lastSale=null;S.paid="";S.cart.clear();S.emp={};renderLogin()};
   $("#pw").onclick=()=>changePwSheet();
   if(ordSeen)paintOrdBadge();else{pollOrders();pollFb()}
-  ({sell:vSell,stock:vStock,all:vAll,issue:()=>vVoucher("issue"),recv:()=>vVoucher("receive"),exp:vExp,prod:vProd,staff:vStaff,rep:vRep,log:vLog,wd:vWithdraw,vissue:()=>vVoucher("issue"),vrecv:()=>vVoucher("receive"),ret:vReturn,review:vReview,ord:vOrders,sup:vSup,users:vUsers,cust:vCust,fb:vFb,zones:vZones,set:vSet})[S.view]();
+  ({sell:vSell,stock:vStock,all:vAll,issue:()=>vVoucher("issue"),recv:()=>vVoucher("receive"),exp:vExp,prod:vProd,staff:vStaff,rep:vRep,log:vLog,wd:vWithdraw,vissue:()=>vVoucher("issue"),vrecv:()=>vVoucher("receive"),ret:vReturn,review:vReview,ord:vOrders,sup:vSup,users:vUsers,cust:vCust,revs:vRevs,fb:vFb,zones:vZones,set:vSet})[S.view]();
 }
 function changePwSheet(){
   document.body.insertAdjacentHTML("beforeend",`<div class="sheet" id="sh"><div class="box"><h2>كلمة السر</h2><div class="muted">اكتب كلمة سر جديدة لحسابك.</div><input type="password" id="p1" placeholder="كلمة السر الجديدة" style="margin:12px 0"><input type="password" id="p2" placeholder="تأكيد كلمة السر"><div class="row" style="margin-top:12px"><button class="btn ghost" id="cc">إلغاء</button><button class="btn" id="ok">حفظ</button></div></div></div>`);
@@ -1233,6 +1233,92 @@ async function vFb(){
     data=d||[];paint()};
   fbar($("#ff"),fbState,[{k:"st",opts:[["","كل الرسائل"],["new","جديدة"],["done","اتراجعت"]]},{k:"per",opts:PERIOD}],paint);
   $("#fq").oninput=e=>{fbState.q=e.target.value;paint()};$("#fr").onclick=load;load();
+}
+/* ---------- آراء العملاء الحقيقية (بتظهر في الموقع) ---------- */
+const rvState={q:"",st:"",pr:""};
+/* الصورة بتتصغّر على الجهاز قبل الرفع */
+async function shrinkImage(file,max=1200){
+  const u=URL.createObjectURL(file);
+  try{
+    const im=new Image();im.src=u;await im.decode();
+    const k=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement("canvas");
+    c.width=Math.max(1,Math.round(im.width*k));c.height=Math.max(1,Math.round(im.height*k));
+    const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);
+    return await new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(new Error("الصورة مش مقروءة")),"image/jpeg",.85));
+  }catch{throw new Error("الصورة مش مقروءة، جرّب صورة تانية")}finally{URL.revokeObjectURL(u)}
+}
+async function vRevs(){
+  $("#main").innerHTML=`<div class="row"><h2 class="sp">آراء العملاء</h2><button class="btn" id="rva">إضافة رأي</button></div>
+  <div class="muted" style="margin-bottom:10px">ضيف صورة التعليق أو اكتبه، ومعاه لينك التعليق الأصلي لو موجود. اللي عليه "ظاهر" بيبان في الموقع على طول.</div>
+  <div class="search"><input type="search" id="rvq" placeholder="اسم العميل أو كلمة من التعليق" value="${esc(rvState.q)}"></div><div id="rvf"></div><div id="rvl" class="muted">جاري التحميل...</div>`;
+  let data=[];
+  const pname=id=>{const p=id&&S.byId.get(id);return p?p.name+(p.size_label?" "+p.size_label:""):"بيت الهنا عمومًا"};
+  const web=u=>/^https?:\/\//i.test(u||"")?esc(u):"";
+  const paint=()=>{
+    if(!$("#rvl"))return;
+    const n=norm(rvState.q);
+    const l=data.filter(r=>(!rvState.st||(rvState.st==="on")===!!r.active)&&(!rvState.pr||(rvState.pr==="gen"?!r.product_id:!!r.product_id))&&(!n||norm([r.name,r.body,pname(r.product_id)].join(" ")).includes(n)));
+    $("#rvl").className="";
+    $("#rvl").innerHTML=l.map(r=>`<div class="card" style="margin-bottom:10px"><div class="row"><b class="sp">${esc(r.name||"عميل")}</b><span class="tag ${r.active?"in":"out"}">${r.active?"ظاهر":"مخفي"}</span></div>
+      <div class="muted">${esc(pname(r.product_id))}${r.stars?" · "+"★".repeat(r.stars):""} · ${esc(qDate(r.created_at))}</div>
+      ${web(r.image)?`<img src="${web(r.image)}" alt="صورة التعليق" loading="lazy" style="display:block;max-width:100%;max-height:260px;border-radius:12px;margin-top:8px">`:""}
+      ${r.body?`<div style="margin:8px 0;white-space:pre-wrap;overflow-wrap:anywhere">${esc(r.body)}</div>`:""}
+      ${web(r.link)?`<div style="margin:8px 0"><a href="${web(r.link)}" target="_blank" rel="noopener">التعليق الأصلي</a></div>`:""}
+      <div class="row" style="margin-top:8px;flex-wrap:wrap"><button class="chip" data-re="${r.id}">تعديل</button><button class="chip" data-rt="${r.id}">${r.active?"إخفاء":"إظهار"}</button><button class="chip" data-rx="${r.id}">حذف</button></div></div>`).join("")||`<div class="muted">${data.length?"مفيش آراء مطابقة":"لسه مفيش آراء. ضيف أول رأي حقيقي."}</div>`;
+    const by=id=>data.find(r=>r.id===id);
+    $("#rvl").querySelectorAll("[data-re]").forEach(b=>b.onclick=()=>form(by(b.dataset.re)));
+    $("#rvl").querySelectorAll("[data-rt]").forEach(b=>b.onclick=async()=>{b.disabled=true;const r=by(b.dataset.rt);
+      if(await save({...r,active:!r.active}))load();else b.disabled=false});
+    $("#rvl").querySelectorAll("[data-rx]").forEach(b=>b.onclick=async()=>{
+      if(!b.dataset.sure){b.dataset.sure="1";b.textContent="متأكد؟ اضغط تاني";return}
+      b.disabled=true;const {error}=await sb.rpc("pos_review_delete",{p_id:b.dataset.rx});
+      if(error){toast(error.message,true);b.disabled=false;return}toast("اتحذف");load()});
+  };
+  const save=async r=>{
+    const {error}=await sb.rpc("pos_review_save",{p_id:r.id||null,p_product:r.product_id||null,p_name:r.name||null,p_body:r.body||null,p_image:r.image||null,p_link:r.link||null,p_stars:r.stars||null,p_active:!!r.active});
+    if(error){toast(error.message,true);return false}toast("اتحفظ");return true};
+  const form=r=>{
+    r=r||{active:true};let image=r.image||null,file=null;
+    const ps=S.prods.filter(p=>p.active&&!isBundle(p.id)).sort((a,b)=>a.name.localeCompare(b.name,"ar"));
+    if(r.product_id&&!ps.some(p=>p.id===r.product_id)&&S.byId.get(r.product_id))ps.unshift(S.byId.get(r.product_id));
+    document.body.insertAdjacentHTML("beforeend",`<div class="sheet" id="sh"><div class="box"><h2>${r.id?"تعديل رأي":"إضافة رأي عميل"}</h2>
+      <label>عن إيه؟<select id="rp"><option value="">بيت الهنا عمومًا</option>${ps.map(p=>`<option value="${p.id}"${p.id===r.product_id?" selected":""}>${esc(pname(p.id))}</option>`).join("")}</select></label>
+      <label style="display:block;margin-top:10px">صورة التعليق<input type="file" id="ri" accept="image/*"></label>
+      <div id="rprev"></div>
+      <label style="display:block;margin-top:10px">أو اكتب التعليق<textarea id="rb" rows="4" maxlength="1500">${esc(r.body||"")}</textarea></label>
+      <label style="display:block;margin-top:10px">اسم العميل (اختياري)<input type="text" id="rn" maxlength="80" value="${esc(r.name||"")}"></label>
+      <label style="display:block;margin-top:10px">لينك التعليق الأصلي (اختياري)<input type="url" id="rl" dir="ltr" placeholder="https://" value="${esc(r.link||"")}"></label>
+      <label style="display:block;margin-top:10px">التقييم<select id="rs"><option value="">من غير نجوم</option>${[5,4,3,2,1].map(n=>`<option value="${n}"${n===r.stars?" selected":""}>${"★".repeat(n)}</option>`).join("")}</select></label>
+      <label class="row" style="margin-top:12px;min-height:44px"><input type="checkbox" id="rk" style="width:22px;height:22px;flex:none"${r.active?" checked":""}><span>يظهر في الموقع</span></label>
+      <div class="row" style="margin-top:12px"><button class="btn sp" id="ok">حفظ</button><button class="btn ghost" id="cc">إلغاء</button></div></div></div>`);
+    const prev=()=>{const src=file?URL.createObjectURL(file):web(image);
+      $("#rprev").innerHTML=src?`<img src="${src}" alt="معاينة الصورة" style="display:block;max-width:100%;max-height:200px;border-radius:12px;margin-top:8px"><button class="chip" id="rd" style="margin-top:8px">شيل الصورة</button>`:"";
+      if(src)$("#rd").onclick=()=>{file=null;image=null;$("#ri").value="";prev()}};
+    prev();
+    $("#ri").onchange=e=>{file=e.target.files[0]||null;prev()};
+    $("#cc").onclick=closeSheet;
+    $("#ok").onclick=async()=>{
+      const v={id:r.id,product_id:$("#rp").value,name:$("#rn").value.trim(),body:$("#rb").value.trim(),link:$("#rl").value.trim(),stars:Number($("#rs").value)||null,active:$("#rk").checked};
+      if(!v.body&&!file&&!image){toast("اكتب التعليق أو ضيف صورته",true);return}
+      if(v.link&&!/^https?:\/\//i.test(v.link)){toast("اللينك لازم يبدأ بكلمة https",true);return}
+      const ok=$("#ok");ok.disabled=true;ok.textContent="جاري الحفظ...";
+      try{
+        if(file){
+          const path="reviews/"+uid()+".jpg",{error}=await sb.storage.from("site-media").upload(path,await shrinkImage(file),{contentType:"image/jpeg",cacheControl:"31536000"});
+          if(error)throw error;
+          image=sb.storage.from("site-media").getPublicUrl(path).data.publicUrl;file=null;
+        }
+        if(await save({...v,image})){closeSheet();load();return}
+      }catch(e){toast(e.message||"الصورة ما اترفعتش",true)}
+      ok.disabled=false;ok.textContent="حفظ"};
+  };
+  const load=async()=>{
+    const {data:d,error}=await sb.from("site_reviews").select("id,created_at,product_id,name,body,image,link,stars,active").order("created_at",{ascending:false}).limit(300);
+    if(!$("#rvl"))return;
+    if(error){$("#rvl").textContent=error.message;return}
+    data=d||[];paint()};
+  fbar($("#rvf"),rvState,[{k:"st",opts:[["","كل الآراء"],["on","ظاهر"],["off","مخفي"]]},{k:"pr",opts:[["","كل المنتجات"],["prod","عن منتج"],["gen","عن بيت الهنا"]]}],paint);
+  $("#rvq").oninput=e=>{rvState.q=e.target.value;paint()};$("#rva").onclick=()=>form();load();
 }
 /* ---------- مناطق وأسعار الشحن (بتظهر في الموقع) ---------- */
 function vZones(){

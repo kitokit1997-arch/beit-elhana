@@ -39,18 +39,23 @@ const giftOption = id => id === "ship" ? SHIP : giftProducts.find(item => item.i
 const giftReady = id => id === "ship" || (!!giftOption(id) && !variants.get(giftOption(id).sku).option.hidden);
 const packs = giftProducts.map(item => item.id);
 const gifts = [
-  {id: "t500",  min: 500,  art: "tea",   short: "هدية تختارها",         title: "هدية تختارها",            options: packs,             freeShip: false},
-  {id: "t1000", min: 1000, art: "ship",  short: "هدية أو توصيل مجاني",  title: "هدية أو توصيل مجاني",      options: [...packs, "ship"], freeShip: false},
-  {id: "t2000", min: 2000, art: "honey", short: "توصيل مجاني + هدية",   title: "توصيل مجاني + هدية تختارها", options: packs,             freeShip: true},
+  {id: "t500",  min: 500,  art: "t500",  short: "هدية تختارها",         title: "هدية تختارها",            options: packs,             freeShip: false},
+  {id: "t1000", min: 1000, art: "t1000", short: "توصيل مجاني",          title: "هدية أو توصيل مجاني",      options: [...packs, "ship"], freeShip: false},
+  {id: "t2000", min: 2000, art: "t2000", short: "هدية + توصيل مجاني",   title: "توصيل مجاني + هدية تختارها", options: packs,             freeShip: true},
 ];
 const FIRST_GIFT = Math.min(...gifts.map(gift => gift.min));
 const unlockedGifts = subtotal => gifts.filter(gift => subtotal >= gift.min);
 const nextGift = subtotal => gifts.find(gift => subtotal < gift.min) ?? null;
 const truckSVG = '<svg class="gift-truck" viewBox="0 0 48 48" aria-hidden="true"><path d="M4 14h24v18H4zM28 20h9l7 7v5H28z" fill="var(--c-olive-wash)" stroke="var(--c-olive)" stroke-width="2.4" stroke-linejoin="round"/><circle cx="13" cy="34" r="4.2" fill="#fff" stroke="var(--c-olive)" stroke-width="2.4"/><circle cx="36" cy="34" r="4.2" fill="#fff" stroke="var(--c-olive)" stroke-width="2.4"/><path d="M9 20h10M9 25h6" stroke="var(--c-honey)" stroke-width="2.4" stroke-linecap="round"/></svg>';
+/* الفيونكة: علامة الهدية */
+const bowSVG = '<svg class="gift-bow" viewBox="0 0 48 48" aria-hidden="true"><g stroke="var(--c-honey-text)" stroke-width="2.2" stroke-linejoin="round"><path d="M21 26 12 43l7-2 4 5 4-18z" fill="var(--c-honey)"/><path d="m27 26 9 17-7-2-4 5-4-18z" fill="var(--c-honey)"/><path d="M22 22C15 8 5 6 4 12s2 15 5 16 9-1 13-6z" fill="var(--c-gold)"/><path d="M26 22C33 8 43 6 44 12s-2 15-5 16-9-1-13-6z" fill="var(--c-gold)"/><rect x="18.5" y="16.500" width="11" height="12" rx="4.500" fill="var(--c-honey)"/></g></svg>';
+/* علامة كل مرحلة: 500 فيونكة · 1000 عربية · 2000 فيونكة + عربية */
+const tierIcons = {t500: bowSVG, t1000: truckSVG, t2000: bowSVG + truckSVG};
 /* صورة الخيار: منتج أو عربية توصيل */
 /* على الخلفية الزيتي (كارت العروض) بنستخدم صورة العبوة مقصوصة من غير خلفية (assets/cut/) */
 const cutImages = new Set(["white-catalog-sku-68", "marjoram-250-white", "pack-65"]);
 const giftArt = (id, cls = "gift-photo") => {
+  if (tierIcons[id]) return `<span class="${cls} tier-art${id === "t2000" ? " is-both" : ""}">${tierIcons[id]}</span>`;
   if (id === "ship") return `<span class="${cls} gift-ship">${truckSVG}</span>`;
   const name = imageOf(giftOption(id).sku);
   if (cls.includes("go-img") && cutImages.has(name)) return `<img class="${cls} go-cut" src="assets/cut/${name}.webp" alt="" loading="lazy">`;
@@ -132,7 +137,7 @@ function renderSwaps() {
     button.classList.add("done");
     button.querySelector("span").textContent = "اتضاف ✓";
     setTimeout(() => { button.classList.remove("done"); button.querySelector("span").textContent = "ضيفه للسلة"; }, 1600);
-    window.bhFlyToCart ? window.bhFlyToCart(card.querySelector(".pl-img")) : flyToCart(card.querySelector(".pl-img"));
+    window.bhFlyToCart?.(card.querySelector(".pl-img"));
     toast("اتضاف للسلة: " + nameOf(sku));
   });
 }
@@ -237,7 +242,8 @@ function setupNeeds() {
 
 let lastMood = null;
 let lastBasketTotal = 0;
-const cartSubtotal = () => currentLines().reduce((sum, line) => sum + line.price * line.quantity, 0);
+/* إجمالي المنتجات من غير العروض: هو اللي بيتحسب في الهدايا */
+const cartSubtotal = () => window.bhGiftBase();
 function syncGiftPicker() {
   const picker = get("gift-picker");
   const level = Math.max(lastBasketTotal, cartSubtotal());
@@ -266,14 +272,14 @@ function basketPicks(value) {
   const total = [...picks].reduce((sum, [sku, qty]) => sum + priceOf(sku) * qty, 0);
   return {picks, total};
 }
-// السطر اللي تحت الإجمالي: "باقي N ج.م. على هديتك الجاية" بالرقم كبير، أو احتفال لو كل الهدايا اتفتحت
+// السطر اللي تحت الإجمالي: "فاضل لك N ج.م. على …" بالرقم كبير، أو احتفال لو كل الهدايا اتفتحت
 function renderHint(total, bump) {
   const hint = get("basket-hint");
   const up = !total ? null : window.giftTiers?.next ? window.giftTiers.next(total) : nextGift(total);
   const remain = up ? Math.max(0, (up.min ?? 0) - total) : 0;
   hint.classList.toggle("qs-won", !!total && !up);
   hint.innerHTML = !total ? "" : up
-    ? `باقي <b class="qs-left price">${money(remain)}</b> على هديتك الجاية${up.title ? `: <b class="qs-next">${up.title}</b>` : ""}`
+    ? `فاضل لك <b class="qs-left price">${money(remain)}</b> على <b class="qs-next">${up.short}</b>`
     : `<span class="qs-done">🎉 برافو! باقتك فتحت كل الهدايا</span>`;
   if (bump && !reduceMotion()) {
     const pill = hint.querySelector(".qs-left, .qs-done");
@@ -519,22 +525,6 @@ function celebrate(host) {
   setTimeout(() => layer.remove(), 1600);
 }
 
-function flyToCart(source) {
-  const target = get("open-cart");
-  if (!source || !target || reduceMotion()) return bumpCart();
-  const from = source.getBoundingClientRect();
-  const to = target.getBoundingClientRect();
-  const ghost = source.cloneNode(true);
-  ghost.className = "fly-ghost";
-  Object.assign(ghost.style, {left: from.left + "px", top: from.top + "px", width: from.width + "px", height: from.height + "px"});
-  document.body.append(ghost);
-  const dx = to.left + to.width / 2 - (from.left + from.width / 2);
-  const dy = to.top + to.height / 2 - (from.top + from.height / 2);
-  ghost.animate([
-    {transform: "translate(0,0) scale(1)", opacity: 1},
-    {transform: `translate(${dx}px,${dy}px) scale(.12)`, opacity: .4},
-  ], {duration: 800, easing: "cubic-bezier(.5,0,.2,1)"}).finished.then(() => { ghost.remove(); bumpCart(); });
-}
 function bumpCart() {
   const target = get("open-cart");
   target.classList.remove("bump");
@@ -633,7 +623,7 @@ window.cartUpsell = (lines, subtotal) => {
   const got = giftLine(subtotal);
   const pct = Math.min(subtotal / GIFT_MIN, 1);
   const giftBlock = `<div class="cg">
-    <p class="cg-line">${upcoming ? `باقي <b class="cg-left">${money(remaining)}</b> على <b>${upcoming.title}</b>` : `كسبت كل الهدايا 🎉`}</p>
+    <p class="cg-line">${upcoming ? `فاضل لك <b class="cg-left">${money(remaining)}</b> على <b>${upcoming.short}</b>` : `كسبت كل الهدايا 🎉`}</p>
     <div class="cg-row" style="--p:${pct.toFixed(3)}"><i class="cg-track" aria-hidden="true"></i>${gifts.map(gift => `
       <span class="cg-gift${subtotal >= gift.min ? " on" : ""}${got && got.id === gift.id ? " chosen" : ""}">${giftArt(gift.art, "cg-photo")}<small>${number.format(gift.min)}</small></span>`).join("")}</div>
   </div>`;

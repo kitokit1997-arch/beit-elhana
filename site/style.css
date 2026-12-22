@@ -103,7 +103,6 @@ a.primary,a.secondary{display:inline-block;text-decoration:none;text-align:cente
 .help .secondary{margin-top:14px}
 .product-facts{font-size:.84rem}
 .product-facts dd{font-weight:500}
-#order-note{margin-top:8px;color:var(--muted);font-size:.82rem}
 @media(max-width:590px){.detail-actions{flex-wrap:wrap}.help{padding:16px}}
 
 .catalog-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:9px;color:var(--muted);font-size:.85rem}
@@ -326,11 +325,7 @@ header{backdrop-filter:none}
  .price-filter button{font-size:.78rem;padding-inline:9px}
 }
 
-#order-fallback{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
-#order-fallback details{margin-top:12px;font-size:.88rem}
-#order-fallback summary{cursor:pointer;font-weight:700}
 #order-summary{width:100%;font:inherit;resize:vertical;border:1px solid var(--line);border-radius:8px;padding:10px;background:#fff;color:var(--ink)}
-#copy-order-status{font-size:.84rem;margin-top:6px}
 
 /* Quiet sage, warm metal accents, and generous white space. */
 :root{--green:#546E6B;--olive:#788174;--ink:#303832;--muted:#6e756e;--line:#e5e7e1;--cream:#fff;--wash:#fff}
@@ -712,7 +707,6 @@ body:has(#main-nav.open) .wa-float{display:none!important}
 .pp-size.on{border-color:var(--green);background:#eef6ee;box-shadow:0 0 0 2px var(--green) inset}
 .pp-main .detail-actions{margin-top:16px;gap:12px;flex-wrap:wrap}
 .pp-main .detail-actions .primary{flex:1 1 180px;min-height:50px;font-size:1.05rem}
-.pp-wa{display:inline-flex;align-items:center;justify-content:center;min-height:50px;padding:0 18px;border:1.5px solid var(--green);border-radius:100px;color:var(--green);font-weight:800;text-decoration:none}
 .pp-trust{list-style:none;padding:0;margin:16px 0 0;display:grid;gap:8px}
 .pp-trust li{display:grid;grid-template-columns:70px 1fr;gap:10px;padding:10px 12px;background:var(--cream);border-radius:12px;font-size:.88rem;line-height:1.7}
 .pp-trust b{color:var(--green)}

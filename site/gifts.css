@@ -40,3 +40,9 @@ body:has(#main-nav.open) .gift-rail{display:none}
 @keyframes gb-card{0%{transform:scale(.4);opacity:0}18%{transform:scale(1);opacity:1}82%{transform:scale(1);opacity:1}100%{transform:scale(.9);opacity:0}}
 @keyframes gb-shake{0%,100%{transform:rotate(0)}25%{transform:rotate(-12deg)}75%{transform:rotate(12deg)}}
 @media (prefers-reduced-motion:reduce){.gift-burst{display:none}}
+
+/* علامة 2000: فيونكة فوق العربية */
+.gr-mark .gr-photo.tier-art{box-sizing:border-box;padding:3px;gap:0}
+.gr-mark[data-min="2000"]{height:48px;margin-bottom:-35px;border-radius:999px}
+.gr-mark .tier-art.is-both{flex-direction:column}
+.gr-mark .tier-art.is-both svg{height:50%}

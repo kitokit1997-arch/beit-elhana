@@ -16,8 +16,12 @@ main.view-enter{animation:mo-view var(--mo-mid) var(--mo-ease) both}
 :where(.bottom-nav a) svg{transition:transform var(--mo-fast) var(--mo-ease)}
 
 /* طيران للسلة */
-.bh-fly{position:fixed;z-index:200;width:16px;height:16px;border-radius:50%;background:var(--c-honey,#C9822F);box-shadow:0 4px 12px #07292A33;pointer-events:none;will-change:transform,opacity}
-.bh-fly-img{width:44px;height:44px;border-radius:14px;background:#fff center/cover no-repeat;box-shadow:0 0 0 2px #fff,0 6px 16px #07292A40}
+.bh-fly{position:fixed;inset:auto;margin:0;padding:0;border:0;overflow:hidden;z-index:200;width:16px;height:16px;border-radius:50%;background:var(--c-honey,#C9822F);pointer-events:none;will-change:transform,opacity}
+.bh-fly-img{border-radius:22%;background:transparent center/contain no-repeat}
+.bh-fly-cart{position:fixed;inset:auto;margin:0;padding:0;border:0;z-index:199;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--c-olive,#0F3D3E);box-shadow:0 0 0 3px #fff,0 8px 18px -8px #07292A;pointer-events:none;overflow:visible;animation:fly-cart 180ms ease-out both}
+.bh-fly-cart svg{width:23px;height:23px;fill:none;stroke:#fff;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.bh-fly-cart.bump{animation:h3-bump 460ms ease-out}
+@keyframes fly-cart{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
 
 @media (prefers-reduced-motion:reduce){
   main.view-enter{animation:none}

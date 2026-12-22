@@ -384,7 +384,8 @@ function addRecipeButton() {
 
 /* ---------- إضافة منتج / عرض (بيكتب في جداول الكاشير عن طريق دوال الإدارة) ---------- */
 const SITE_PLACES = categories.filter(([id]) => id !== "bundles").map(([id, label]) => [id, label]);
-const CASH_CATS = ["السمن والزيوت والخل","الإسبريدات والطحينة","العسل ومنتجات الخلية","التمور والمكسرات","البذور والألياف","الدقيق والشوفان","المنتجات الطبيعية والأعشاب","المحليات والكاكاو","التوابل والأملاح","الزيوت الطبيعية","عروض"];
+/* أقسام الكاشير = أقسام الموقع */
+const CASH_CATS = [...SITE_PLACES.map(([, label]) => label), "عروض"];
 
 async function rpc(name, body) {
   const t = await token();

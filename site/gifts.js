@@ -11,7 +11,7 @@ const marks = [...bar.querySelectorAll(".gr-mark")];
 const short = Object.fromEntries(gifts.map(g => [g.min, g.short]));
 let last = -1, tipTimer;
 
-/* صورة الهدية جوه كل علامة */
+/* الفيونكة أو العربية جوه كل علامة */
 marks.forEach(mark => {
   const gift = gifts.find(g => g.min === Number(mark.dataset.min));
   if (!gift) { mark.hidden = true; return; }
@@ -56,7 +56,7 @@ window.giftBarUpdate = subtotal => {
   marks.forEach(mark => mark.classList.toggle("on", subtotal >= Number(mark.dataset.min)));
   bar.dataset.state = !open.length ? "start" : upcoming ? "mid" : "won";
   text.innerHTML = upcoming
-    ? `باقي <b><bdi>${money(upcoming.min - subtotal)}</bdi></b> على <b>${short[upcoming.min] ?? upcoming.title}</b> 🎁`
+    ? `فاضل لك <b><bdi>${money(upcoming.min - subtotal)}</bdi></b> على <b>${short[upcoming.min] ?? upcoming.title}</b>`
     : `كسبت كل الهدايا! 🎉`;
   bar.setAttribute("aria-label", text.textContent + "، افتح السلة");
   if (last >= 0 && open.length > unlocked(last).length) {
@@ -72,7 +72,7 @@ window.giftBarUpdate = subtotal => {
 bar.addEventListener("click", () => openCart());
 bar.addEventListener("pointerenter", () => showTip(2600));
 bar.addEventListener("focus", () => showTip(4000));
-window.giftBarUpdate(currentLines().reduce((sum, line) => sum + line.price * line.quantity, 0));
+window.giftBarUpdate(window.bhGiftBase());
 /* تلميح أول مرة بعد التحميل، وبيخلص قبل ما هنّو يسلّم */
 setTimeout(() => showTip(1900), document.documentElement.classList.contains("intro-on") ? 3000 : 500);
 })();

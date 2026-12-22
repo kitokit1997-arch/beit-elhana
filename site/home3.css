@@ -17,8 +17,9 @@ header .top>.cart-trigger svg{width:23px;height:23px;stroke:#fff}
 header .top>.cart-trigger #cart-count{position:absolute;top:-5px;inset-inline-end:-5px;min-width:22px;height:22px;padding:0 5px;border-radius:999px;background:var(--c-honey);color:#2A1806;font-size:.74rem;font-weight:700;line-height:22px;text-align:center;box-shadow:0 0 0 2px #fff;font-variant-numeric:tabular-nums}
 header .top>.cart-trigger.bump{animation:h3-bump 460ms var(--ease-out)}
 header .top>.cart-trigger.bump #cart-count{animation:h3-badge 460ms var(--ease-out)}
-@keyframes h3-bump{0%{transform:scale(1)}35%{transform:scale(1.16) rotate(-6deg)}70%{transform:scale(.96)}100%{transform:none}}
-@keyframes h3-badge{0%{transform:scale(1)}40%{transform:scale(1.35)}100%{transform:scale(1)}}
+/* النبضة لجوه بس: لو كبرت عن حافة الشاشة الصفحة كلها بتتهز */
+@keyframes h3-bump{0%,100%{transform:none}40%{transform:scale(.88)}}
+@keyframes h3-badge{0%,100%{transform:none}40%{transform:scale(.8)}}
 
 /* ===== ٣) الرئيسية: ترتيب ومسافات ===== */
 .trust2 .tb-row{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -64,8 +65,6 @@ main>.complain-strip+.home-products{margin-top:calc(var(--sec-gap) * .8)}
 /* ===== ٦) الفوتر: شريط رفيع في كل الصفحات ===== */
 footer.foot3{margin-top:var(--sec-gap);background:var(--c-olive-deep);color:#E4F0EE;border:0}
 footer.foot3 .f3{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 16px;padding:10px 0;font-size:.78rem;min-height:0}
-.f3-brand{display:inline-flex;align-items:center;gap:6px;color:#fff!important;font-weight:700;font-size:.9rem;text-decoration:none;min-height:44px}
-.f3-brand img{width:32px;height:auto;background:#fff;border-radius:50%;padding:2px}
 .social{list-style:none;margin:0;padding:0;display:flex;gap:4px}
 .social a{width:44px;height:44px;display:grid;place-items:center;border-radius:50%;color:inherit;transition:background-color 200ms,transform 120ms var(--ease-out)}
 .social a:active{transform:scale(.92)}
@@ -115,7 +114,7 @@ footer.foot3 .social a:hover{background:#ffffff1a}
 
 /* ===== ٩) السلة: خطوتين (السلة ثم بيانات الطلب) ===== */
 #cart-dialog[data-step=cart] .cs-step-checkout,#cart-dialog[data-step=checkout] .cs-step-cart{display:none}
-#cart-dialog[data-step=cart] .cs-send,#cart-dialog[data-step=checkout] .cs-next{display:none}
+#cart-dialog[data-step=checkout] #to-checkout{display:none}
 .cs-head{display:flex;align-items:center;gap:6px}
 .cs-head h2{flex:1;min-width:0}
 .cs-back{width:44px;height:44px;flex:none;display:grid;place-items:center;padding:0;border:0;border-radius:50%;background:#EEF4F3;color:var(--c-olive-deep);cursor:pointer}
@@ -124,7 +123,7 @@ footer.foot3 .social a:hover{background:#ffffff1a}
 .cs-next{display:flex;align-items:center;gap:8px;width:100%;min-height:56px;padding:0 20px;border:0;border-radius:999px;background:var(--c-honey);color:#2A1806;font:inherit;font-weight:700;font-size:1rem;cursor:pointer;transition:transform 120ms var(--ease-out),filter 200ms}
 .cs-next:hover{filter:brightness(1.05)}
 .cs-next:active{transform:scale(.98)}
-.cs-next:focus-visible,.cs-send:focus-visible{outline:3px solid var(--c-olive);outline-offset:2px}
+.cs-next:focus-visible{outline:3px solid var(--c-olive);outline-offset:2px}
 .cs-next span{flex:1;text-align:start}
 .cs-next b{font-variant-numeric:tabular-nums;white-space:nowrap;background:#ffffff59;border-radius:999px;padding:2px 10px;font-size:.84rem}
 .ck-form{display:grid;gap:12px}
@@ -139,11 +138,9 @@ footer.foot3 .social a:hover{background:#ffffff1a}
 .ck-err{margin:0;color:#B3261E;font-size:.82rem;font-weight:600}
 .ck-err:empty{display:none}
 #cart-dialog .ck-form .cart-controls{margin-top:0}
-.ck-form.shake{animation:h3-shake 300ms ease-in-out}
-@keyframes h3-shake{25%{transform:translateX(-6px)}50%{transform:translateX(5px)}75%{transform:translateX(-3px)}}
 
 @media (prefers-reduced-motion:reduce){
-  header .top>.cart-trigger.bump,header .top>.cart-trigger.bump #cart-count,.ck-form.shake{animation:none}
+  header .top>.cart-trigger.bump,header .top>.cart-trigger.bump #cart-count{animation:none}
 }
 
 /* الفوتر بقى بعد main مباشرة وواخد مساحة الشريط السفلي، فمش محتاجين فراغ زيادة تحت main */
@@ -162,12 +159,13 @@ footer.foot3 .social a:hover{background:#ffffff1a}
 @media (max-width:480px){.cs3-actions{width:100%}.cs3-actions .cs3-btn{flex:1;justify-content:center;padding:0 8px}}
 
 /* ===== الفوتر: سوشيال ملوّن باسمه + الحقوق + زرار TACT ===== */
-footer.foot3 .f3{display:grid;grid-template-columns:auto auto;justify-content:space-between;align-items:center;gap:12px 10px;padding:14px 0;text-align:start}
-footer.foot3 .social{justify-self:end;gap:2px}
-footer.foot3 .social a[class^=so-]{min-width:44px;gap:2px}
-footer.foot3 .social a[class^=so-] i{width:32px;height:32px}
-footer.foot3 .social a[class^=so-] small{font-size:.68rem}
-footer.foot3 .social svg{width:16px;height:16px}
+footer.foot3 .f3{display:grid;grid-template-columns:auto auto;justify-content:space-between;align-items:center;gap:18px 10px;padding:20px 0;text-align:start}
+footer.foot3 .social{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;padding-bottom:18px;border-bottom:1px solid #ffffff24}
+footer.foot3 .social li{display:grid;justify-items:center}
+footer.foot3 .social a[class^=so-]{gap:6px}
+footer.foot3 .social a[class^=so-] i{width:48px;height:48px}
+footer.foot3 .social a[class^=so-] small{font-size:.82rem}
+footer.foot3 .social svg{width:23px;height:23px}
 .social a[class^=so-]{background:none;width:auto;height:auto;min-width:58px;min-height:44px;gap:4px;border-radius:14px;text-decoration:none}
 .social a[class^=so-] i{width:44px;height:44px;margin-inline:auto;display:grid;place-items:center;border-radius:50%;color:#fff;background:var(--so);transition:transform 160ms var(--ease-out)}
 .social a[class^=so-] small{font-size:.75rem;font-weight:700;text-align:center}

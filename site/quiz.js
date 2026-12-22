@@ -13,7 +13,8 @@ const toLatin = v => String(v).replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".i
 const esc = v => String(v).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const readWin = () => { try { return JSON.parse(localStorage.getItem(WIN_KEY) || "null"); } catch { return null; } };
 window.quizWin = readWin;
-window.quizWinLine = () => { const w = readWin(); return w ? `🎮 هدية اللعبة: ${w.giftTitle} (باسم ${w.name})` : null; };
+window.quizUsed = () => { const w = readWin(); if (w) try { localStorage.setItem(WIN_KEY, JSON.stringify({...w, used: true})); } catch {} };
+window.quizWinLine = () => { const w = readWin(); return w && !w.used ? `🎮 هدية اللعبة: ${w.giftTitle} (باسم ${w.name})` : null; };
 
 const dlg = document.createElement("dialog");
 dlg.id = "quiz-dialog"; dlg.className = "quiz-dialog"; dlg.setAttribute("aria-labelledby", "quiz-title");
@@ -25,7 +26,7 @@ function shell(inner) {
 }
 function intro() {
   const win = readWin();
-  if (win) return shell(`<h2 id="quiz-title">إنت كسبت قبل كده 🎉</h2><p>هديتك: <b>${esc(win.giftTitle)}</b>. هتيجي مع أوردرك الجاي لما تبعته على واتساب.</p><button class="primary" data-quiz-close>تمام</button>`);
+  if (win) return shell(`<h2 id="quiz-title">إنت كسبت قبل كده 🎉</h2><p>هديتك: <b>${esc(win.giftTitle)}</b>. ${win.used ? "اتكتبت في طلبك." : "هتتكتب لوحدها في طلبك الجاي من الموقع."}</p><button class="primary" data-quiz-close>تمام</button>`);
   shell(`<p class="eyebrow">العب واكسب</p><h2 id="quiz-title">5 أسئلة عن البدايل</h2><p>جاوب 5 إجابات صح واكسب هدية من بيت الهنا. ملهاش وقت، ولو غلطت بنساعدك وتجرّب تاني.</p><button class="cta-honey" data-quiz-start>يلا نبدأ</button>`);
 }
 function ask() {
@@ -94,7 +95,7 @@ async function submit(formEl) {
   try { localStorage.setItem(WIN_KEY, JSON.stringify({giftId: record.gift_id, giftTitle: gift?.title ?? "", name, at: record.created_at})); } catch {}
   document.dispatchEvent(new CustomEvent("bh:quiz", {detail: {state: "won"}}));
   if (typeof renderCart === "function") renderCart();
-  shell(`<h2 id="quiz-title">تمام يا ${esc(name)}! 🎁</h2><p>الأوردر هيجيلك ومعاه هديتك: <b>${esc(gift?.title ?? "")}</b>. اطلب من المتجر وابعت الأوردر على واتساب، وهديتك هتتكتب فيه لوحدها.</p><button class="cta-honey" data-quiz-close data-goto-offers>شوف العروض</button>`);
+  shell(`<h2 id="quiz-title">تمام يا ${esc(name)}! 🎁</h2><p>الأوردر هيجيلك ومعاه هديتك: <b>${esc(gift?.title ?? "")}</b>. اطلب من المتجر، وهديتك هتتكتب في الطلب لوحدها.</p><button class="cta-honey" data-quiz-close data-goto-offers>شوف العروض</button>`);
 }
 dlg.addEventListener("click", e => {
   if (e.target === dlg || e.target.closest("[data-quiz-close]")) { dlg.close(); if (e.target.closest("[data-goto-offers]")) location.hash = "#offers"; return; }
