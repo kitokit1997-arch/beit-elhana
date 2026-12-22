@@ -254,6 +254,60 @@ function ensureOrderUi() {
   syncOrderUi();
 }
 
+
+/* ---------- كود الخصم ---------- */
+const CODE_KEY = "bh-discount-code";
+let codeInfo = null;
+
+function codeMsg(text, bad) {
+  const box = document.getElementById("ck-code-msg");
+  if (!box) return;
+  box.textContent = text || "";
+  box.classList.toggle("is-bad", !!bad);
+}
+
+async function checkCode(raw) {
+  const code = String(raw || "").trim().toUpperCase();
+  codeInfo = null;
+  if (!code) { codeMsg(""); try { localStorage.removeItem(CODE_KEY); } catch {} return; }
+  codeMsg("بنتأكد من الكود…");
+  try {
+    const info = await db.rpc("app_code_public", {p_code: code}, {anon: true});
+    if (!info || !info.found) {
+      codeMsg("الكود مش صح. اتأكد منه وجرب تاني.", true);
+      try { localStorage.removeItem(CODE_KEY); } catch {}
+      return;
+    }
+    codeInfo = {code, ...info};
+    const pct = Math.round((Number(info.buyer_pct) || 0) * 1000) / 10;
+    codeMsg("كود " + (info.owner_name || "") + (info.owner_level ? " · " + info.owner_level : "") + " · خصم " + pct + "% على الطلب", false);
+    try { localStorage.setItem(CODE_KEY, code); } catch {}
+  } catch (e) {
+    codeMsg("مش قادرين نتأكد من الكود دلوقتي، جرّب تاني.", true);
+  }
+}
+
+function codeInput() { return document.getElementById("ck-code"); }
+
+document.addEventListener("input", event => {
+  if (event.target && event.target.id === "ck-code") {
+    clearTimeout(codeInput()._t);
+    codeInput()._t = setTimeout(() => checkCode(event.target.value), 500);
+  }
+});
+
+function prefillCode() {
+  const el = codeInput();
+  if (!el || el.value) return;
+  const fromUrl = new URLSearchParams(location.search).get("c");
+  let saved = null;
+  try { saved = localStorage.getItem(CODE_KEY); } catch {}
+  const code = (fromUrl || saved || "").trim();
+  if (!code) return;
+  el.value = code.toUpperCase();
+  checkCode(el.value);
+}
+
 function syncOrderUi() {
   const dialog = document.getElementById("cart-dialog");
   const place = document.getElementById("bh-place-order");
@@ -261,6 +315,7 @@ function syncOrderUi() {
   if (!dialog || !place) return;
   const step = dialog.dataset.step;
   place.hidden = step !== "checkout";
+  if (step === "checkout") prefillCode();
   if (box) box.hidden = step !== "checkout" || !db.signedIn();
   if (box && !box.hidden && profile) {
     const bal = document.getElementById("bh-cb-bal");
@@ -315,6 +370,21 @@ async function placeOrder() {
       p_cashback_used: Number.isFinite(cbInput) ? cbInput : 0,
       p_request: (crypto.randomUUID ? crypto.randomUUID() : null)
     }, {anon: !db.signedIn()});
+    const code = (document.getElementById("ck-code")?.value || "").trim().toUpperCase();
+    if (code && result && result.order_id) {
+      try {
+        const applied = await db.rpc("app_site_apply_code", {p_order: result.order_id, p_code: code}, {anon: !db.signedIn()});
+        if (applied && applied.applied) {
+          result.discount = Number(applied.buyer_discount) || 0;
+          result.total = Math.max(0, Number(result.total) - result.discount);
+          result.codeOwner = applied.owner_name || "";
+        } else if (applied && applied.reason === "not_found") {
+          result.codeNote = "الكود مش صح، الطلب اتسجل من غير خصم.";
+        }
+      } catch (e) {
+        result.codeNote = "الطلب اتسجل، بس الكود محتاج مراجعة من الفريق.";
+      }
+    }
     showPlaced(result);
   } catch (e) {
     orderError(e.message || "حصلت مشكلة، جرّب تاني.");
@@ -334,6 +404,8 @@ function showPlaced(result) {
       <div><dt>المنتجات</dt><dd>${money(result.subtotal)}</dd></div>
       <div><dt>الشحن</dt><dd>${money(result.shipping)}</dd></div>
       ${Number(result.cashback_used) > 0 ? `<div><dt>كاش باك مستخدم</dt><dd>− ${money(result.cashback_used)}</dd></div>` : ""}
+      ${Number(result.discount) > 0 ? `<div><dt>خصم كود ${esc(result.codeOwner || "")}</dt><dd>− ${money(result.discount)}</dd></div>` : ""}
+      ${result.codeNote ? `<div><dt>كود الخصم</dt><dd>${esc(result.codeNote)}</dd></div>` : ""}
       <div class="bh-done-total"><dt>الإجمالي</dt><dd>${money(result.total)}</dd></div>
     </dl>
     <p class="bh-hint">هنكلمك على ${esc(db.norm(document.getElementById("ck-phone")?.value || ""))} لتأكيد الميعاد. الدفع كاش عند الاستلام.</p>

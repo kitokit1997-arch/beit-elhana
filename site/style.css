@@ -817,3 +817,7 @@ body[data-view=home] .v-shop,body[data-view=shop] .v-home,body:not([data-view=re
 #bh-preview-bar { position:fixed; inset-inline:0; top:0; z-index:9999; display:flex; gap:12px; align-items:center; justify-content:center; padding:8px 14px; background:#24312b; color:#fff; font-size:13px; }
 #bh-preview-bar a { color:#ffd88a; text-decoration:underline; }
 body.bh-previewing { padding-top:38px; }
+
+/* كود الخصم في السلة */
+.ck-code-msg { font-size: 12.5px; color: #2b6b34; margin: 4px 0 0; min-height: 16px; }
+.ck-code-msg.is-bad { color: #a33a2f; }
