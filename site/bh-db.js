@@ -148,7 +148,7 @@ async function user() {
 async function account() {
   const t = await token();
   if (!t) return null;
-  const rows = await select("customers", "select=name,phone,email,governorate,address,gender,points_lifetime,cashback_balance&limit=1");
+  const rows = await select("customers", "select=name,phone,email,governorate,address,gender,points_lifetime,cashback_balance,commission_balance,commission_pending&limit=1");
   return rows && rows[0] ? rows[0] : null;
 }
 

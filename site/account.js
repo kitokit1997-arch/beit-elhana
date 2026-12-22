@@ -114,6 +114,9 @@ async function viewAccount() {
   }
   const points = Number(profile.points_lifetime) || 0;
   const balance = Number(profile.cashback_balance) || 0;
+  /* عمولة كود العميل: المتاح في commission_balance، واللي لسه بيتحصّل في commission_pending */
+  const commission = Number(profile.commission_balance) || 0;
+  const commissionPending = Number(profile.commission_pending) || 0;
   const next = nextTier(points);
   card(`
     <h2 id="login-title">أهلًا ${esc(profile.name || "")}</h2>
@@ -121,7 +124,9 @@ async function viewAccount() {
     <div class="bh-stats">
       <div><b>${money(balance)}</b><span>كاش باك متاح</span></div>
       <div><b>${new Intl.NumberFormat("en-US").format(points)}</b><span>نقطة (${esc(tierName(points))})</span></div>
+      ${commission > 0 || commissionPending > 0 ? `<div><b>${money(commission)}</b><span>عمولة كودك</span></div>` : ""}
     </div>
+    ${commissionPending > 0 ? `<p class="bh-hint">قيد التحصيل: ${money(commissionPending)} — بتتحول لمتاح بعد تسليم الطلب.</p>` : ""}
     ${next ? `<p class="bh-hint">باقي ${new Intl.NumberFormat("en-US").format(next.min - points)} نقطة وتوصل مستوى ${esc(next.name)}.</p>` : ""}
     <div class="bh-actions">
       <button type="button" class="cta-honey" data-bh="orders">طلباتي</button>
