@@ -78,14 +78,17 @@ const termAliases = {
 };
 function matchingOptions(product, terms) {
   const name = searchTokens([product.name, categoryLabel.get(product.category), termAliases[product.id], product.components ? "عروض العسل " + product.description : ""].filter(Boolean).join(" "));
-  return product.options.filter(([size, , , sku]) =>
-    matches(terms, [...name, ...searchTokens(size + (sku === null ? "" : " SKU " + sku))]));
+  return product.options.filter(option => {
+    const [size, , , sku] = option;
+    return !option.hidden && matches(terms, [...name, ...searchTokens(size + (sku === null ? "" : " SKU " + sku))]);
+  });
 }
 const optionHash = (product, option) => option[3] === null ? productHash(product.id) : "#sku=" + option[3];
 const offerOriginal = offer => offer.components.reduce((sum, sku) => sum + variants.get("sku-" + sku).option[1], 0);
 
 function renderFeatured() {
-  const featured = ["sku-33", "sku-21", "sku-65", "sku-23", "sku-3", "sku-51"];
+  const featured = ["sku-33", "sku-21", "sku-65", "sku-23", "sku-3", "sku-51"]
+    .filter(key => variants.get(key) && !variants.get(key).option.hidden && !variants.get(key).product.hidden);
   get("featured-products").innerHTML = featured.map(key => {
     const {product, option} = variants.get(key);
     const [size, price, , , variantPhoto] = option;
@@ -102,12 +105,12 @@ function renderFeatured() {
 /* صفحة العروض: كل مجموعة عروض من نفس النوع في صف واحد بيتسحب يمين وشمال (قاعدة الموقع كله).
    العسل في صف، والباكدجات في صف، وأي عرض جديد بيدخل في مجموعته لوحده. */
 const offerGroups = () => {
-  const list = products.filter(isOffer);
+  const list = products.filter(product => isOffer(product) && !product.hidden);
   const groups = [
-    {id: "honey", title: "عروض العسل", items: list.filter(p => p.components && p.components.every(sku => variants.get("sku-" + sku)?.product.category === "honey"))},
+    {id: "honey", title: "عروض العسل", items: list.filter(p => p.components && p.components.every(sku => variants.get("sku-" + sku)?.product.category === "honey" && !variants.get("sku-" + sku)?.option.hidden))},
   ];
   const used = new Set(groups[0].items);
-  groups.push({id: "bundles", title: "باكدجات بيت الهنا", items: list.filter(p => !used.has(p))});
+  groups.push({id: "bundles", title: "باكدجات بيت الهنا", items: list.filter(p => !used.has(p) && !(p.components || []).some(sku => variants.get("sku-" + sku)?.option.hidden))});
   return groups.filter(group => group.items.length);
 };
 function offerCard(offer, index) {
@@ -137,9 +140,17 @@ function renderHoneyOffers() {
     </div>`).join("");
 }
 
-const shopProducts = products.filter(product => !isOffer(product));
-const shopCategories = categories.filter(([id]) => shopProducts.some(product => product.category === id));
+let shopProducts = products.filter(product => !isOffer(product));
+let shopCategories = categories.filter(([id]) => shopProducts.some(product => product.category === id));
 const shopSize = shopProducts.reduce((count, product) => count + product.options.filter(option => option[3] !== null).length, 0);
+/* كروت المنتجات اللي بتتضاف من صفحة الإدارة: بنعيد بناء القوايم من جديد بعد ما تتضاف */
+window.bhRebuildShop = () => {
+  shopProducts = products.filter(product => !isOffer(product));
+  shopCategories = categories.filter(([id]) => shopProducts.some(product => product.category === id));
+  variants.clear();
+  for (const product of products) for (const option of product.options) variants.set(skuFor(product, option), {product, option});
+};
+window.bhRenderShop = () => { renderFeatured(); renderHoneyOffers(); renderCatalog(); renderCart(); };
 const attr = value => String(value).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 /* كارت المنتج: صورة + اسم + سعر + أحجام صغيرة + زرار + للسلة (الدوسة على الكارت بتفتح صفحة المنتج) */
 const productCard3 = ({product, options}) => {
@@ -163,6 +174,7 @@ function renderCatalog() {
   const idle = get("catalog-idle");
   if (idle) idle.hidden = !!hasFilter;
   const visible = !hasFilter ? [] : shopProducts
+    .filter(product => !product.hidden)
     .filter(product => activeCategory === "all" || activeCategory === product.category)
     .map(product => ({product, options: matchingOptions(product, terms)}))
     .filter(({options}) => options.length);
@@ -716,21 +728,43 @@ try { applyDbPrices(); } catch {}
 function applyDbPrices() {
   const P = window.bhPrices;
   if (!P || !P.loaded) return false;
+  const hidden = P.hidden || new Set();
   let changed = false;
   for (const product of products) {
     const byCode = product.code ? P.byCode.get(String(product.code)) : undefined;
+    let anyOff = false, allOff = true;
     for (const option of product.options) {
       const sku = option[3];
-      const price = sku != null ? P.bySku.get("sku-" + sku) : byCode;
+      /* الباكدجات ملهاش sku رقمي: مفتاحها id المنتج نفسه (زي "breakfast") */
+      const price = sku != null ? P.bySku.get("sku-" + sku) : (P.bySku.get(product.id) ?? byCode);
       if (typeof price === "number" && price > 0 && option[1] !== price) {
         option[1] = price;
         changed = true;
       }
+      /* منتج متوقف في الكاشير: الخيار بيتشال، ولو كل خيارات المنتج وقفت المنتج نفسه يختفي */
+      const off = sku != null ? hidden.has("sku-" + sku) : (hidden.has(product.id) || (product.code ? hidden.has("code:" + String(product.code)) : false));
+      if (option.hidden !== off) { option.hidden = off; changed = true; }
+      if (off) anyOff = true; else allOff = false;
     }
+    const productHidden = anyOff && allOff;
+    if (product.hidden !== productHidden) { product.hidden = productHidden; changed = true; }
   }
   return changed;
 }
 window.bhApplyDbPrices = applyDbPrices;
+/* لو الأسعار وصلت بعد تحميل الملف ده، نعيد الرسم أول ما توصل */
+addEventListener("bh-prices-ready", () => {
+  if (!applyDbPrices()) return;
+  renderFeatured();
+  renderHoneyOffers();
+  renderCatalog();
+  renderCart();
+  /* صفحة منتج مفتوحة من الرابط: نعيد رسمها بالسعر الجديد */
+  if (get("product-dialog").open && displayedProduct) {
+    displayedProduct = undefined;
+    syncProductFromUrl();
+  }
+});
 
 renderFeatured();
 renderHoneyOffers();
