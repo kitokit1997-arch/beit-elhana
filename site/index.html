@@ -27,6 +27,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap">
 <link rel="preload" as="image" href="assets/brand.webp">
 <link rel="stylesheet" href="style.css?v=22">
+<link rel="stylesheet" href="account.css?v=1">
 <link rel="stylesheet" href="swap.css?v=25">
 <link rel="stylesheet" href="hero.css?v=10">
 <link rel="stylesheet" href="gifts.css?v=4">
@@ -35,6 +36,7 @@
 <link rel="stylesheet" href="intro.css?v=1">
 <link rel="stylesheet" href="flow.css?v=5">
 <link rel="stylesheet" href="recipes.css?v=6">
+<link rel="stylesheet" href="edit.css?v=4">
 <link rel="stylesheet" href="challenge.css?v=1">
 <link rel="stylesheet" href="v2.css?v=1">
 <link rel="stylesheet" href="shop3.css?v=7">
@@ -45,8 +47,10 @@
 <script src="catalog.js?v=fresh-21" defer></script>
 <script src="product-images.js?v=photos-20261218" defer></script>
 <script src="product-content.js?v=2" defer></script>
-<script src="prices.js?v=1" defer></script>
-<script src="shop.js?v=fresh-31" defer></script>
+<script>try{if(localStorage.getItem("bh-cart-reset")){localStorage.removeItem("bayt-elhana-cart-v2");localStorage.removeItem("bh-cart-reset")}}catch(e){}</script>
+<script src="prices.js?v=3" defer></script>
+<script src="shop.js?v=fresh-33" defer></script>
+<script src="shop-cards.js?v=2" defer></script>
 <script src="budget.js" defer></script>
 <script src="hanno.js?v=1" defer></script>
 <script src="complement.js?v=2" defer></script>
@@ -57,9 +61,13 @@
 <script src="gifts.js?v=5" defer></script>
 <script src="quiz.js?v=4" defer></script>
 <script src="mascot.js?v=8" defer></script>
-<script src="recipes.js?v=1" defer></script>
-<script src="recipes-ui.js?v=8" defer></script>
+<script src="recipes.js?v=2" defer></script>
+<script src="recipes-ui.js?v=9" defer></script>
+<script src="content.js?v=2" defer></script>
+<script src="edit.js?v=6" defer></script>
 <script src="auth.js?v=3" defer></script>
+<script src="bh-db.js?v=1" defer></script>
+<script src="account.js?v=1" defer></script>
 <script src="views.js?v=3" defer></script>
 <script src="router.js?v=6" defer></script>
 <script src="intro.js?v=3" defer></script>
@@ -82,8 +90,8 @@
 </button>
 <main class="wrap">
   <section class="swap-hero v-home" id="swap-hero" aria-labelledby="hero-title">
-    <p class="eyebrow">من <b class="em">بيت الهنا</b>… لبيتك</p>
-    <h1 id="hero-title">بدّل أكلك… <span class="hl">مش عاداتك</span></h1>
+    <p class="eyebrow" data-edit="hero.eyebrow" data-edit-label="السطر الصغير فوق عنوان الرئيسية">من <b class="em">بيت الهنا</b>… لبيتك</p>
+    <h1 id="hero-title" data-edit="hero.title" data-edit-label="عنوان الرئيسية">بدّل أكلك… <span class="hl">مش عاداتك</span></h1>
     <div class="hero-stage-host" aria-live="off"></div>
     <div class="hero-bar"><div class="hero-dots" role="group" aria-label="اختار منتج، أو اسحب يمين وشمال"></div></div>
   </section>
@@ -91,14 +99,14 @@
     <article class="gift-offer" data-hanno-tip="كل ما طلبك يكبر هديتك بتكبر: شاي الأنوثة من 500، توصيل مجاني أو منتج هدية من 1,000، وتوصيل مجاني + هدية تختارها من 2,000 🎁">
       <div class="go-gifts" data-go-gifts></div>
       <div class="go-copy">
-        <h2 class="go-h" id="go-title-home"><span class="em">اكسب هدية</span> من أول <bdi class="go-num">500 ج.م.</bdi></h2>
-        <p class="go-tiers"><span><b><bdi>500</bdi></b> شاي الأنوثة <em>هدية</em></span><span><b><bdi>1,000</bdi></b> توصيل مجاني <em>أو</em> منتج هدية</span><span><b><bdi>2,000</bdi></b> توصيل مجاني <em>+</em> هدية تختارها</span></p>
+        <h2 class="go-h" id="go-title-home" data-edit="offers.title" data-edit-label="عنوان كارت الهدايا في الرئيسية"><span class="em">اكسب هدية</span> من أول <bdi class="go-num">500 ج.م.</bdi></h2>
+        <p class="go-tiers" data-edit="home.gift-tiers" data-edit-label="شرائح الهدايا في الرئيسية"><span><b><bdi>500</bdi></b> شاي الأنوثة <em>هدية</em></span><span><b><bdi>1,000</bdi></b> توصيل مجاني <em>أو</em> منتج هدية</span><span><b><bdi>2,000</bdi></b> توصيل مجاني <em>+</em> هدية تختارها</span></p>
         <a class="cta-honey go-cta" href="#shop">ابدأ التسوق</a>
       </div>
     </article>
   </section>
   <section class="home-products v-home" id="home-products" aria-labelledby="hp-title">
-    <div class="section-head"><h2 id="hp-title"><span class="em-a">منتجاتنا</span> الطبيعية</h2><a href="#shop" data-home-cat="all">كل المنتجات</a></div>
+    <div class="section-head"><h2 id="hp-title" data-edit="home.products-title" data-edit-label="عنوان قسم المنتجات في الرئيسية"><span class="em-a">منتجاتنا</span> الطبيعية</h2><a href="#shop" data-home-cat="all">كل المنتجات</a></div>
     <div class="hp-carousel">
       <button type="button" class="hpc-arrow hpc-prev" data-hpc="-1" aria-label="القسم اللي قبله" aria-controls="hp-scroll"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
       <div class="hp-scroll hp-cats cat-big" id="hp-scroll" tabindex="0" role="region" aria-roledescription="شريط متحرك" aria-label="أقسام المنتجات، اسحب يمين أو شمال"></div>
@@ -106,8 +114,8 @@
     </div>
   </section>
   <section class="rx-home v-home" aria-labelledby="rxh-title">
-    <div class="section-head"><h2 id="rxh-title"><span class="em-a">وصفات</span> بيت الهنا</h2><a href="#recipes">كل الوصفات</a></div>
-    <p class="rxh-lead">أكل <b class="em">بيتي سهل</b>، وكل وصفة معاها <b class="em-a">مكوّناتها</b> من عندنا.</p>
+    <div class="section-head"><h2 id="rxh-title" data-edit="home.recipes-title" data-edit-label="عنوان قسم الوصفات في الرئيسية"><span class="em-a">وصفات</span> بيت الهنا</h2><a href="#recipes">كل الوصفات</a></div>
+    <p class="rxh-lead" data-edit="home.recipes-lead" data-edit-label="مقدمة الوصفات في الرئيسية">أكل <b class="em">بيتي سهل</b>، وكل وصفة معاها <b class="em-a">مكوّناتها</b> من عندنا.</p>
     <div class="rx-big" id="rx-teaser" tabindex="0" role="region" aria-label="وصفات بيت الهنا، اسحب لليمين"></div>
   </section>
   <section class="locations v-home" id="locations" aria-labelledby="locations-title">
@@ -121,39 +129,39 @@
     </details>
   </section>
   <section class="complain-strip v-home" id="help" aria-labelledby="help-title">
-    <p class="cs3-text" id="help-title">عندك شكوى؟ كلّمنا</p>
+    <p class="cs3-text" id="help-title" data-edit="contact.help-title" data-edit-label="سطر الشكاوى">عندك شكوى؟ كلّمنا</p>
     <div class="cs3-actions">
       <a class="cs3-btn cs3-call" href="tel:01556099092" aria-label="اتصل بينا للشكاوى: 01556099092"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 3.5h2.6l1.4 4.2-2 1.4a12 12 0 0 0 6.3 6.3l1.4-2 4.2 1.4v2.6a2 2 0 0 1-2.2 2A16.6 16.6 0 0 1 4.6 5.7a2 2 0 0 1 2-2.2z"/></svg><span>اتصل</span></a>
       <a class="cs3-btn cs3-wa" href="https://wa.me/201556099092" target="_blank" rel="noopener" aria-label="ابعت شكوتك على واتساب"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3C9 3 3.4 8.6 3.4 15.5c0 2.3.6 4.4 1.7 6.3L3 29l7.4-1.9c1.8 1 3.8 1.5 5.6 1.5 7 0 12.6-5.6 12.6-12.5S23 3 16 3zm0 2.5c5.6 0 10.1 4.4 10.1 10s-4.5 10-10.1 10c-1.8 0-3.5-.5-5-1.4l-.4-.2-4.1 1 1.1-4-.3-.4a9.9 9.9 0 0 1-1.5-5.1C5.8 9.9 10.4 5.5 16 5.5z"/></svg><span>واتساب</span></a>
     </div>
   </section>
   <section class="offers-view v-offers" id="offers" aria-labelledby="offers-title">
-    <div class="ov-head"><h2 id="offers-title">عندنا <span class="em-a">عروض كتير</span></h2><p><b class="em">هدايا</b> مع طلبك، وباكدجات عسل <b class="em-a">بسعر أحسن</b>.</p></div>
+    <div class="ov-head"><h2 id="offers-title" data-edit="offers.heading" data-edit-label="عنوان صفحة العروض">عندنا <span class="em-a">عروض كتير</span></h2><p data-edit="offers.lead" data-edit-label="مقدمة صفحة العروض"><b class="em">هدايا</b> مع طلبك، وباكدجات عسل <b class="em-a">بسعر أحسن</b>.</p></div>
     <article class="gift-offer" aria-labelledby="go-title">
       <div class="go-gifts" id="go-gifts" data-go-gifts></div>
       <div class="go-copy">
-        <h3 id="go-title"><span class="em">اكسب هدية</span> من أول <bdi class="go-num">500 ج.م.</bdi></h3>
-        <p class="go-tiers"><span><b><bdi>500</bdi></b> شاي الأنوثة <em>هدية</em></span><span><b><bdi>1,000</bdi></b> توصيل مجاني <em>أو</em> منتج هدية</span><span><b><bdi>2,000</bdi></b> توصيل مجاني <em>+</em> هدية تختارها</span></p>
+        <h3 id="go-title" data-edit="offers.gift-title" data-edit-label="عنوان كارت الهدايا في العروض"><span class="em">اكسب هدية</span> من أول <bdi class="go-num">500 ج.م.</bdi></h3>
+        <p class="go-tiers" data-edit="offers.gift-tiers" data-edit-label="شرائح الهدايا في صفحة العروض"><span><b><bdi>500</bdi></b> شاي الأنوثة <em>هدية</em></span><span><b><bdi>1,000</bdi></b> توصيل مجاني <em>أو</em> منتج هدية</span><span><b><bdi>2,000</bdi></b> توصيل مجاني <em>+</em> هدية تختارها</span></p>
         <a class="cta-honey go-cta" href="#shop">ابدأ التسوق</a>
       </div>
     </article>
   </section>
   <section class="v-offers honey-offers2" id="honey-offers" aria-labelledby="honey-offers-title">
-    <div class="section-head"><h2 id="honey-offers-title"><span class="em-a">العروض</span> والباكدجات</h2></div>
+    <div class="section-head"><h2 id="honey-offers-title" data-edit="offers.packages-title" data-edit-label="عنوان العروض والباكدجات"><span class="em-a">العروض</span> والباكدجات</h2></div>
     <div class="offer-rows" id="offer-grid"></div>
   </section>
   <section class="v-shop" id="shop" aria-labelledby="shop-title">
   <section class="swap-meter qs" id="swap-meter" data-mood="start" aria-labelledby="meter-title" data-hanno-tip="المتسوّق السريع: اختار الأقسام اللي محتاجها وحرّك الميزانية، وأنا أكوّن لك باقة جاهزة تضيفها للسلة بدوسة.">
     <div class="qs-head">
       <span class="qs-emblem hanno-wrap" aria-hidden="true"></span>
-      <div class="qs-title"><h2 id="meter-title">المتسوّق <span class="em-a">السريع</span></h2><p class="qs-say" aria-live="polite"><b id="mood-title"></b> <span id="mood-text"></span></p></div>
+      <div class="qs-title"><h2 id="meter-title" data-edit="shop.quick-title" data-edit-label="عنوان المتسوق السريع">المتسوّق <span class="em-a">السريع</span></h2><p class="qs-say" aria-live="polite"><b id="mood-title"></b> <span id="mood-text"></span></p></div>
     </div>
     <div class="gift-picker" id="gift-picker">
-      <h3>اختار <span class="em-a">هديتك</span></h3>
+      <h3 data-edit="shop.gift-picker-title" data-edit-label="عنوان اختيار الهدية">اختار <span class="em-a">هديتك</span></h3>
       <div class="gift-options" id="gift-options" role="radiogroup" aria-label="الهدايا"></div>
     </div>
     <div class="qs-needs-wrap">
-      <p class="qs-label" id="qs-needs-label"><b class="em">محتاج إيه؟</b> دوس على القسم <b class="em-a">يتفتح أو يتقفل</b>، واسحب الشريط تشوف الباقي</p>
+      <p class="qs-label" id="qs-needs-label" data-edit="shop.quick-hint" data-edit-label="تعليمات اختيار الأقسام"><b class="em">محتاج إيه؟</b> دوس على القسم <b class="em-a">يتفتح أو يتقفل</b>، واسحب الشريط تشوف الباقي</p>
       <ul class="qs-needs" id="need-icons" aria-labelledby="qs-needs-label"></ul>
     </div>
     <div class="qs-range">
@@ -162,7 +170,7 @@
       <div class="jumps"><span>جرّب:</span><button type="button" data-jump="500">500</button><button type="button" data-jump="1000">1,000</button><button type="button" data-jump="2000">2,000</button><button type="button" data-jump="3000">3,000</button><button type="button" data-jump="5000">5,000</button></div>
     </div>
     <div class="basket qs-basket">
-      <h3>باقتك <span class="em-a">السريعة</span></h3>
+      <h3 data-edit="shop.basket-title" data-edit-label="عنوان الباقة السريعة">باقتك <span class="em-a">السريعة</span></h3>
       <ul id="basket-lines" class="qs-grid"></ul>
       <div class="basket-foot"><span>الإجمالي <b id="basket-total" class="price">0</b></span><p id="basket-hint"></p></div>
       <button type="button" class="cta-honey" id="basket-add">أضف الباقة للسلة</button>
@@ -192,37 +200,37 @@
     <div class="category-grid" id="category-grid"></div>
   </section>
   <section class="recipes-page v-recipes" id="recipes" aria-labelledby="rx-page-title">
-    <h2 id="rx-page-title"><span class="em-a">وصفات</span> بيت الهنا</h2>
-    <p class="rx-lead"><b class="em-a">32 وصفة سهلة</b> للفطار والغدا والحلو، وكل وصفة بتقولك تستخدم <b class="em">أنهي منتج</b> من عندنا.</p>
+    <h2 id="rx-page-title" data-edit="recipes.title" data-edit-label="عنوان صفحة الوصفات"><span class="em-a">وصفات</span> بيت الهنا</h2>
+    <p class="rx-lead" data-edit="recipes.lead" data-edit-label="مقدمة صفحة الوصفات"><b class="em-a">32 وصفة سهلة</b> للفطار والغدا والحلو، وكل وصفة بتقولك تستخدم <b class="em">أنهي منتج</b> من عندنا.</p>
     <div class="rx-cats" role="group" aria-label="نوع الوصفة"></div>
     <div class="rx-grid"></div>
   </section>
   <section class="about-view v-about" id="about" aria-labelledby="about-title">
     <div class="ab-hero">
-      <img src="assets/brand.webp" width="400" height="368" alt="" loading="lazy">
-      <h2 id="about-title">من نحن</h2>
-      <p><b class="em">اختيارات تطمئن لها</b>.. وطعم <b class="em-a">يحبه أهل البيت</b></p>
+      <img src="assets/brand.webp" width="400" height="368" alt="" loading="lazy" data-edit="about.image" data-edit-label="صورة صفحة من نحن">
+      <h2 id="about-title" data-edit="about.title" data-edit-label="عنوان صفحة من نحن">من نحن</h2>
+      <p data-edit="about.lead" data-edit-label="مقدمة من نحن"><b class="em">اختيارات تطمئن لها</b>.. وطعم <b class="em-a">يحبه أهل البيت</b></p>
     </div>
     <!-- data-todo="owner-review": نص المهمة والرسالة مسودة، محتاج مراجعة صاحب المتجر -->
     <div class="ab-pair">
-      <article class="ab-card ab-mission" data-todo="owner-review"><h3>المهمة</h3><p>نوصّل لكل بيت <b class="em">أكل طبيعي يطمّنك</b>: عسل وزيوت ومكسرات وحبوب من مصادر نعرفها، <b class="em-a">بسعر على قد البيت</b>.</p></article>
-      <article class="ab-card ab-message" data-todo="owner-review"><h3>الرسالة</h3><p>الأكل الصحي <b class="em-a">مش حرمان</b>. بنبدّل الحاجة <b class="em">بحاجة أهنى</b>، من غير ما نغيّر الطعم اللي بيتك متعود عليه.</p></article>
+      <article class="ab-card ab-mission" data-todo="owner-review"><h3 data-edit="about.mission-title" data-edit-label="عنوان المهمة">المهمة</h3><p data-edit="about.mission" data-edit-label="نص المهمة">نوصّل لكل بيت <b class="em">أكل طبيعي يطمّنك</b>: عسل وزيوت ومكسرات وحبوب من مصادر نعرفها، <b class="em-a">بسعر على قد البيت</b>.</p></article>
+      <article class="ab-card ab-message" data-todo="owner-review"><h3 data-edit="about.message-title" data-edit-label="عنوان الرسالة">الرسالة</h3><p data-edit="about.message" data-edit-label="نص الرسالة">الأكل الصحي <b class="em-a">مش حرمان</b>. بنبدّل الحاجة <b class="em">بحاجة أهنى</b>، من غير ما نغيّر الطعم اللي بيتك متعود عليه.</p></article>
     </div>
-    <h3 class="ab-h">المؤسسين</h3>
+    <h3 class="ab-h" data-edit="about.founders-title" data-edit-label="عنوان المؤسسين">المؤسسين</h3>
     <!-- data-todo="founders": صاحب المتجر هيبعت الأسماء والصور -->
     <ul class="ab-founders">
-      <li data-todo="founders"><span class="abf-ph" aria-hidden="true">؟</span><b>اسم المؤسس</b><small>الدور</small></li>
-      <li data-todo="founders"><span class="abf-ph" aria-hidden="true">؟</span><b>اسم المؤسس</b><small>الدور</small></li>
+      <li data-todo="founders"><span class="abf-ph" aria-hidden="true">؟</span><b data-edit="about.founder1-name" data-edit-label="اسم المؤسس رقم 1">اسم المؤسس</b><small data-edit="about.founder1-role" data-edit-label="دور المؤسس رقم 1">الدور</small></li>
+      <li data-todo="founders"><span class="abf-ph" aria-hidden="true">؟</span><b data-edit="about.founder2-name" data-edit-label="اسم المؤسس رقم 2">اسم المؤسس</b><small data-edit="about.founder2-role" data-edit-label="دور المؤسس رقم 2">الدور</small></li>
     </ul>
-    <h3 class="ab-h">أرقام التواصل</h3>
+    <h3 class="ab-h" data-edit="about.contact-title" data-edit-label="عنوان أرقام التواصل">أرقام التواصل</h3>
     <div class="ab-contact">
-      <bdi class="ab-num" dir="ltr">01556099092</bdi>
+      <bdi class="ab-num" dir="ltr" data-edit="contact.phone" data-edit-label="رقم التواصل المعروض">01556099092</bdi>
       <div class="cs3-actions">
         <a class="cs3-btn cs3-call" href="tel:01556099092"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 3.5h2.6l1.4 4.2-2 1.4a12 12 0 0 0 6.3 6.3l1.4-2 4.2 1.4v2.6a2 2 0 0 1-2.2 2A16.6 16.6 0 0 1 4.6 5.7a2 2 0 0 1 2-2.2z"/></svg><span>اتصل</span></a>
         <a class="cs3-btn cs3-wa" href="https://wa.me/201556099092" target="_blank" rel="noopener"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3C9 3 3.4 8.6 3.4 15.5c0 2.3.6 4.4 1.7 6.3L3 29l7.4-1.9c1.8 1 3.8 1.5 5.6 1.5 7 0 12.6-5.6 12.6-12.5S23 3 16 3zm0 2.5c5.6 0 10.1 4.4 10.1 10s-4.5 10-10.1 10c-1.8 0-3.5-.5-5-1.4l-.4-.2-4.1 1 1.1-4-.3-.4a9.9 9.9 0 0 1-1.5-5.1C5.8 9.9 10.4 5.5 16 5.5z"/></svg><span>واتساب</span></a>
       </div>
     </div>
-    <h3 class="ab-h">صفحات السوشيال ميديا</h3>
+    <h3 class="ab-h" data-edit="about.social-title" data-edit-label="عنوان السوشيال ميديا">صفحات السوشيال ميديا</h3>
     <ul class="social social-lg" aria-label="صفحاتنا على السوشيال ميديا">
       <!-- data-todo="social-url": صاحب المتجر هيبعت الروابط الحقيقية -->
       <li><a href="#" data-todo="social-url" aria-label="فيسبوك بيت الهنا"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 8.5V6.8c0-.8.5-1.3 1.3-1.3H17V2.6h-2.6C11.6 2.6 10.6 4.4 10.6 7v1.5H8v3h2.6V21.4H14V11.5h2.6l.4-3z"/></svg></a></li>
@@ -242,7 +250,7 @@
       <li><a href="#" data-todo="social-url" aria-label="تيك توك بيت الهنا"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.6 3c.4 2.2 1.8 3.6 4 3.9v3.2a7.6 7.6 0 0 1-4-1.2v6.3a5.8 5.8 0 1 1-5.8-5.8c.3 0 .6 0 .9.1v3.3a2.6 2.6 0 1 0 1.7 2.4V3z"/></svg></a></li>
       <li><a href="https://wa.me/201556099092" target="_blank" rel="noopener" aria-label="واتساب بيت الهنا"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3C9 3 3.4 8.6 3.4 15.5c0 2.3.6 4.4 1.7 6.3L3 29l7.4-1.9c1.8 1 3.8 1.5 5.6 1.5 7 0 12.6-5.6 12.6-12.5S23 3 16 3zm0 2.5c5.6 0 10.1 4.4 10.1 10s-4.5 10-10.1 10c-1.8 0-3.5-.5-5-1.4l-.4-.2-4.1 1 1.1-4-.3-.4a9.9 9.9 0 0 1-1.5-5.1C5.8 9.9 10.4 5.5 16 5.5z"/></svg></a></li>
     </ul>
-    <p class="f3-meta"><span>تاريخ إطلاق الموقع: ديسمبر 2026</span><span class="f3-credit">تنفيذ: <a href="https://tact-website-preview-eslamba7r1991-8820.vercel.app" target="_blank" rel="noopener"><bdi>TACT</bdi></a></span></p>
+    <p class="f3-meta" data-edit="footer.note" data-edit-label="سطر أسفل الموقع"><span>تاريخ إطلاق الموقع: ديسمبر 2026</span><span class="f3-credit">تنفيذ: <a href="https://tact-website-preview-eslamba7r1991-8820.vercel.app" target="_blank" rel="noopener"><bdi>TACT</bdi></a></span></p>
   </div>
 </footer>
 <dialog id="budget-dialog" aria-labelledby="budget-dialog-title"><div class="dialog-head"><p>كوّن طلبك</p><button type="button" data-close="budget-dialog" aria-label="إغلاق تكوين الطلب">×</button></div><div class="budget-workspace">    <div class="budget-settings">
@@ -313,6 +321,7 @@
     <div class="ck-field"><label for="ck-name">الاسم</label><input id="ck-name" name="name" autocomplete="name" maxlength="60" aria-describedby="ck-name-err" required><p class="ck-err" id="ck-name-err"></p></div>
     <div class="ck-field"><label for="ck-phone">رقم الموبايل</label><input id="ck-phone" name="phone" type="tel" inputmode="numeric" autocomplete="tel" placeholder="01XXXXXXXXX" dir="ltr" maxlength="14" aria-describedby="ck-phone-err" required><p class="ck-err" id="ck-phone-err"></p></div>
     <div class="ck-field"><label for="ck-address">العنوان</label><textarea id="ck-address" name="address" rows="2" autocomplete="street-address" maxlength="240" placeholder="الشارع، رقم العمارة، الدور، علامة مميزة" aria-describedby="ck-address-err" required></textarea><p class="ck-err" id="ck-address-err"></p></div>
+    <div class="ck-field"><label for="ck-code">كود الخصم <small>(اختياري)</small></label><input id="ck-code" name="code" dir="ltr" maxlength="12" autocomplete="off" placeholder="مثال: A1B2C3" aria-describedby="ck-code-msg"><p class="ck-code-msg" id="ck-code-msg" aria-live="polite"></p><p class="ck-err" id="ck-code-err"></p></div>
     <div class="cart-controls">
     <div class="ck-field"><label for="shipping-zone">المنطقة</label>
     <select id="shipping-zone" aria-describedby="ck-zone-err shipping-info" required><option value="">اختار منطقة التوصيل</option></select><p class="ck-err" id="ck-zone-err"></p></div>
