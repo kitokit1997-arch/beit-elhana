@@ -357,6 +357,7 @@ async function placeOrder() {
       const p = bySku.get(k) || byCode.get(String(k));
       if (!p) throw new Error("فيه منتج في سلتك مش موجود في المتجر، شيله وجرب تاني.");
       if (!p.in_stock) throw new Error(p.name + " خلص من المخزن دلوقتي، شيله من السلة.");
+      if (!(Number(p.price) > 0)) throw new Error(p.name + " من غير سعر معتمد، شيله من السلة أو كلّمنا.");
       items.push({product_id: p.id, qty: cart[k]});
     }
     const cbInput = Number(document.getElementById("bh-cb-use")?.value || 0);

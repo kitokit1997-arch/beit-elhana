@@ -20,6 +20,8 @@ Promise.all([
   for (const card of cards) {
     const row = card.site_sku ? bySku.get(String(card.site_sku)) : byCode.get(String(card.code));
     if (!row || row.active === false || row.in_stock === false) continue;
+    /* منتج من غير سعر معتمد مينفعش يظهر في المتجر */
+    if (!(Number(row.price) > 0)) continue;
     const id = String(card.code);
     if (products.some(product => String(product.id) === id)) continue;
     products.push({
