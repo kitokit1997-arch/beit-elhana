@@ -78,7 +78,7 @@ footer.foot3 .social a:hover{background:#ffffff1a}
 @media (max-width:760px){
   footer.foot3{padding-bottom:calc(66px + env(safe-area-inset-bottom))}
   footer.foot3 .f3{flex-direction:row;align-items:center;justify-content:center;padding:6px 0 8px;gap:0 10px;text-align:center}
-  footer.foot3   /* مساحة للشريط العمودي اللي على الحافة */
+  /* مساحة للشريط العمودي اللي على الحافة */
   footer.foot3 .wrap{width:auto;margin-inline:13px 35px}
 }
 
@@ -162,7 +162,12 @@ footer.foot3 .social a:hover{background:#ffffff1a}
 @media (max-width:480px){.cs3-actions{width:100%}.cs3-actions .cs3-btn{flex:1;justify-content:center;padding:0 8px}}
 
 /* ===== الفوتر: سوشيال ملوّن باسمه + الحقوق + زرار TACT ===== */
-footer.foot3 .f3{flex-direction:column;justify-content:center;gap:10px;padding:18px 0;text-align:center}
+footer.foot3 .f3{display:grid;grid-template-columns:auto auto;justify-content:space-between;align-items:center;gap:12px 10px;padding:14px 0;text-align:start}
+footer.foot3 .social{justify-self:end;gap:2px}
+footer.foot3 .social a[class^=so-]{min-width:44px;gap:2px}
+footer.foot3 .social a[class^=so-] i{width:32px;height:32px}
+footer.foot3 .social a[class^=so-] small{font-size:.68rem}
+footer.foot3 .social svg{width:16px;height:16px}
 .social a[class^=so-]{background:none;width:auto;height:auto;min-width:58px;min-height:44px;gap:4px;border-radius:14px;text-decoration:none}
 .social a[class^=so-] i{width:44px;height:44px;margin-inline:auto;display:grid;place-items:center;border-radius:50%;color:#fff;background:var(--so);transition:transform 160ms var(--ease-out)}
 .social a[class^=so-] small{font-size:.75rem;font-weight:700;text-align:center}
@@ -170,12 +175,13 @@ footer.foot3 .f3{flex-direction:column;justify-content:center;gap:10px;padding:1
 .social a[class^=so-]:hover i{transform:translateY(-2px)}
 .so-fb{--so:#1877F2}.so-gr{--so:#0A5BC4}.so-wa{--so:#1C9A4D}
 .so-ig{--so:linear-gradient(45deg,#F08A24 0%,#D62F6B 50%,#7A3BC0 100%)}
-.f3-meta{display:grid;gap:2px;color:#CFE2DF;font-size:.85rem;line-height:1.7}
+.f3-meta{display:grid;gap:2px;color:#CFE2DF;font-size:.8rem;line-height:1.7}
 .f3-meta p{margin:0}.f3-date{font-weight:700;color:#fff}
-.f3-credit{display:grid;justify-items:center;gap:6px;font-size:.85rem;color:#CFE2DF}
-.f3-tact{position:relative;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 26px;border-radius:999px;background:linear-gradient(180deg,#F3C77A,#E0A85C);color:var(--c-olive-deep)!important;font-size:1.05rem;font-weight:800;letter-spacing:.08em;text-decoration:none;box-shadow:0 0 0 3px #E0A85C33,0 6px 18px -8px #E0A85C}
+.f3-credit{justify-self:end;display:grid;justify-items:center;gap:4px;font-size:.8rem;color:#CFE2DF}
+.f3-tact{position:relative;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 22px;border-radius:999px;background:linear-gradient(180deg,#F3C77A,#E0A85C);color:var(--c-olive-deep)!important;font-size:1.05rem;font-weight:800;letter-spacing:.08em;text-decoration:none;box-shadow:0 0 0 3px #E0A85C33,0 6px 18px -8px #E0A85C}
 .f3-tact::after{content:"";position:absolute;inset-block:-20%;left:0;width:34%;background:linear-gradient(100deg,transparent,#ffffffb8,transparent);transform:translateX(-160%) skewX(-18deg);animation:tact-shine 3.6s ease-in-out infinite}
 @keyframes tact-shine{0%,55%{transform:translateX(-160%) skewX(-18deg)}100%{transform:translateX(420%) skewX(-18deg)}}
 .f3-tact:active{transform:scale(.97)}
 .f3-tact:focus-visible{outline:3px solid #fff;outline-offset:3px}
 @media (prefers-reduced-motion:reduce){.f3-tact::after{display:none}}
+.f3-rights{font-size:.74rem;white-space:nowrap}

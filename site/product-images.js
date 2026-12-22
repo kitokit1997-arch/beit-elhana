@@ -166,7 +166,7 @@ for (const [id,image] of Object.entries(whitePrimary)) catalogProduct(id).image 
 const marjoram = catalogProduct("sku-28");
 marjoram.options.find(option => option[3] === 29)[4] = "marjoram-250-white";
 const whiteCategoryImages = {
- pantry:"white-catalog-olive", spread:"pack-21", honey:"honey-citrus-offer",
+ "olive-oil":"white-catalog-olive", pantry:"drive-white-11", spread:"pack-21", honey:"honey-citrus-offer",
  nuts:"white-catalog-nuts", seeds:"white-catalog-pack-50", flour:"pack-65",
  herbs:"white-catalog-sku-68", sweeteners:"white-catalog-sku-76",
  spices:"white-catalog-sku-92", "natural-oils":"drive-white-7"

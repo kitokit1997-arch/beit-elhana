@@ -3,7 +3,7 @@ const budgetNeeds = [
     "breakfast", "clover", "citrus", "peanut", "sku-22", "sku-23", "sku-50",
     "sku-56", "sku-57", "sku-62", "sku-65", "sku-66", "dates", "sku-77"
   ]},
-  {id: "kitchen", label: "مطبخ وطبخ", categories: ["pantry", "flour", "spices", "sweeteners"], products: [
+  {id: "kitchen", label: "مطبخ وطبخ", categories: ["olive-oil", "pantry", "flour", "spices", "sweeteners"], products: [
     "sku-23", "sku-74", "sku-50", "sku-52", "sku-54", "sku-56", "sku-57"
   ]},
   {id: "snacks", label: "سناكس", categories: ["nuts"], products: [

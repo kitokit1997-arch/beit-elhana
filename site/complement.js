@@ -1,41 +1,57 @@
-/* ٣ منتجات مكمّلة تحت المنتج، وبتتغيّر مع العبوة المختارة. بدون عشوائية: نفس المنتج + نفس العبوة = نفس الاقتراح. */
+/* مكمّلات كل عبوة حسب قايمة بيت الهنا Cross-selling V26 (الأرقام = كود العبوة، والترتيب = قوة الارتباط).
+   - أقصى عدد ٣، ومن المتاح بس، ومن غير أي حاجة موجودة في السلة أو حجم تاني من نفس المنتج.
+   - عبوة مش موجودة هنا = مفيش ترشيح تلقائي ليها.
+   - المنتجات المشروطة (*) في القايمة متشالة لحد ما تتراجع تعليمات العبوة:
+     60→61,64,58 · 61/64/79/81→93 · 68→31 · 72→95 · 73→93 · 95→64,79,77,72 · 93→64,78,77,73 */
 (() => {
 if (typeof variants === "undefined") return;
-const goes = {
-  pantry: ["spread", "flour", "nuts"],
-  spread: ["flour", "honey", "nuts"],
-  honey:  ["flour", "nuts", "herbs"],
-  nuts:   ["honey", "flour", "seeds"],
-  seeds:  ["honey", "flour", "nuts"],
-  flour:  ["honey", "nuts", "spread"],
-  herbs:  ["honey", "nuts", "seeds"]
+const PAIRS = {
+  1:[66,88,85], 2:[8,9,23], 3:[16,8,24], 5:[85,12,82], 6:[11,85,92], 7:[2,13,85], 8:[2,23], 9:[2,31,85], 10:[3,31,90], 12:[5,85,82], 11:[6,85,92], 14:[5,82,86], 13:[6,85,82], 16:[2,33,85], 15:[3,90,41],
+  17:[66,43,39], 18:[65,45,39], 19:[66,43,39], 20:[66,39,43], 21:[31,65,51], 22:[65,39,51], 23:[31,82,2], 24:[31,2,82],
+  25:[41,39,49], 27:[63,41,39], 26:[38,48,62], 29:[63,65,80], 28:[62,65,80], 31:[23,65,21], 30:[24,65,21], 33:[65,21,80], 32:[65,50,21], 35:[62,41,80], 34:[62,40,39], 37:[23,63,65], 36:[24,62,65],
+  39:[23,21,41], 38:[24,21,40], 41:[39,65,31], 40:[39,65,31], 43:[39,65,17], 42:[39,65,33], 45:[47,55,39], 44:[47,54,39], 47:[45,39,53], 46:[44,39,53], 49:[39,55], 48:[39,54],
+  51:[65,31,21], 50:[65,31,21], 53:[65,55,43], 52:[65,54,43], 55:[53,65,80], 54:[53,65,31], 56:[65,77,31], 58:[65,66,80], 57:[61,64,65],
+  61:[79,77], 64:[79,77], 65:[21,31,51], 66:[77,80,21], 63:[31,80,77], 62:[31,80,77],
+  74:[2,90,9], 76:[78,66,80], 77:[66,79,80], 78:[77,66,21], 79:[77,61],
+  80:[65,77,63], 81:[83,85], 82:[86,85,23], 83:[85,87,86], 84:[82,86,14], 85:[82,92,14], 86:[82,85,84], 87:[80,31,88], 88:[80,87,1], 89:[85,5,14], 90:[85,82,86], 91:[85,5,12], 92:[85,82,83],
 };
-const hash = text => [...String(text)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
-const skus = [...variants.entries()].filter(([key, v]) => v.option[3] !== null && v.option[1] > 0);
-const byCategory = new Map();
-for (const [key, v] of skus) (byCategory.get(v.product.category) ?? byCategory.set(v.product.category, []).get(v.product.category)).push(key);
+/* سبب الترشيح: كلام مطبخ بس، من غير أي ادعاء صحي. "قسم>كود" بيغلب السبب العام للكود */
+const WHY = {
+  1: "ريحة وطعم للحلويات", 2: "للتغميس والسلطات", 3: "للتغميس والسلطات", 5: "أساس الطبخة", 6: "أساس الطبخة", 8: "للتغميس مع العيش",
+  9: "للسلطات والتتبيل", 11: "للتتبيل والسلطات", 12: "للتتبيل والسلطات", 13: "للتتبيلة", 14: "للتتبيلة", 16: "لصوص السلطة",
+  17: "للتغميس", 21: "قوام كريمي جنبه", 23: "للصوصات والتغميس", 24: "للصوصات والتغميس",
+  31: "للتحلية", 33: "للتحلية", 38: "حلاوة التمر معاه", 39: "حلاوة التمر معاه",
+  40: "قرمشة جنبه", 41: "قرمشة جنبه", 42: "قرمشة جنبه", 43: "قرمشة جنبه", 44: "تنويع في الطبق", 45: "تنويع في الطبق", 47: "تنويع في الطبق", 48: "قرمشة جنبه", 49: "قرمشة جنبه",
+  50: "قرمشة على الوش", 51: "قرمشة على الوش", 53: "تنويع في الطبق", 54: "تنويع في الطبق", 55: "تنويع في الطبق",
+  61: "للخبز البيتي", 64: "للخبز البيتي", 62: "طبق دافي معاه", 63: "طبق دافي معاه", 65: "أساس طبق الفطار", 66: "للبان كيك والمخبوزات",
+  77: "تحلية بطعم التمر", 78: "طعم كاكاو في الخبيز", 79: "طعم كاكاو في الخبيز",
+  80: "رشة طعم وريحة", 82: "للتتبيلة", 83: "لون وطعم للأكل", 84: "لمسة حارة", 85: "لمسة طعم للأكل", 86: "للتتبيلة والطواجن", 87: "نكهة دافية", 88: "نكهة مميزة",
+  90: "لضبط الطعم", 92: "لضبط الطعم",
+  "pantry>31": "لصوص سلطة بالعسل", "pantry>33": "لصوص سلطة بالعسل", "pantry>41": "قرمشة في السلطة", "spread>82": "لتتبيل صوص الطحينة", "honey>23": "طحينة بالعسل", "honey>24": "طحينة بالعسل", "spices>31": "لمشروب دافي", "spices>23": "لصوص الطحينة"
+};
+const sku = n => "sku-" + n;
+const available = key => { const v = variants.get(key); return !!v && !v.option.hidden && !v.product.hidden && v.option[1] > 0; };
 
-window.complementsFor = (productId, option, preferred = []) => {
-  const self = variants.get(option && option[3] !== null ? "sku-" + option[3] : "")?.product ?? [...variants.values()].find(v => v.product.id === productId)?.product;
-  const category = self?.category;
-  const optionIndex = self ? Math.max(self.options.indexOf(option), 0) : 0;
-  const seed = hash(productId) + optionIndex * 7919;
-  const out = [];
-  const hasPhoto = key => { try { return !!imageOf(key); } catch { return true; } };
-  const ok = key => variants.has(key) && variants.get(key).product.id !== productId && !out.includes(key) && hasPhoto(key);
-  /* ١) البدايل المقترحة للمنتج (لو هو منتج بديل) */
-  for (const key of preferred) if (out.length < 2 && ok(key)) out.push(key);
-  /* ٢) واحد من كل قسم مكمّل، والاختيار جوه القسم بيدور مع العبوة */
-  (goes[category] ?? ["honey", "nuts", "flour"]).forEach((cat, i) => {
-    if (out.length >= 3) return;
-    const pool = (byCategory.get(cat) ?? []).filter(ok);
-    if (pool.length) out.push(pool[(seed + i * 13) % pool.length]);
+/* مصدر واحد: عبوة منتج أو أكتر (السلة). بيرجّع [{key, why}] بالترتيب */
+window.complementPicks = (sources, max = 3) => {
+  const own = new Set([...sources, ...Object.keys(cart)].map(key => variants.get(key)?.product.id).filter(Boolean));
+  const lists = sources.map(key => {
+    const v = variants.get(key);
+    return v && v.option[3] !== null ? (PAIRS[v.option[3]] ?? []).map(n => ({key: sku(n), why: WHY[v.product.category + ">" + n] ?? WHY[n] ?? ""})) : [];
   });
-  /* ٣) لو لسه ناقص، كمّل من أي قسم */
-  for (let n = 0; out.length < 3 && n < skus.length; n++) {
-    const key = skus[(seed + n * 17) % skus.length][0];
-    if (ok(key)) out.push(key);
+  const out = [];
+  /* الأول من كل منتج، وبعده التاني... عشان الأقوى ارتباطًا ييجي قبل */
+  for (let rank = 0; rank < 3; rank++) for (const list of lists) {
+    const pick = list[rank];
+    if (!pick || out.length >= max || !available(pick.key)) continue;
+    const id = variants.get(pick.key).product.id;
+    if (own.has(id)) continue;
+    own.add(id);
+    out.push(pick);
   }
-  return out.slice(0, 3);
+  return out;
 };
+window.complementsFor = (productId, option) =>
+  window.complementPicks([option && option[3] !== null ? sku(option[3]) : productId]).map(pick => pick.key);
+window.complementPairs = PAIRS;
 })();

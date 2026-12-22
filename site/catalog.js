@@ -1,59 +1,17 @@
+/* أقسام المنتجات بترتيب قايمة بيت الهنا V26 */
 const categories = [
-  [
-    "pantry",
-    "السمن والزيوت والخل",
-    "olive"
-  ],
-  [
-    "spread",
-    "الإسبريدات والطحينة",
-    "peanut"
-  ],
-  [
-    "honey",
-    "العسل ومنتجات الخلية",
-    "honey-citrus-offer"
-  ],
-  [
-    "nuts",
-    "التمور والمكسرات",
-    "category-nuts-assortment"
-  ],
-  [
-    "seeds",
-    "البذور والألياف",
-    "sku-50"
-  ],
-  [
-    "flour",
-    "الدقيق والشوفان",
-    "sku-65"
-  ],
-  [
-    "herbs",
-    "المنتجات الطبيعية والأعشاب",
-    "sku-68"
-  ],
-  [
-    "sweeteners",
-    "المحليات والكاكاو",
-    "sku-76"
-  ],
-  [
-    "spices",
-    "التوابل والأملاح",
-    "sku-92"
-  ],
-  [
-    "natural-oils",
-    "الزيوت الطبيعية",
-    "sku-94"
-  ],
-  [
-    "bundles",
-    "الباكدجات",
-    "breakfast"
-  ]
+  ["olive-oil", "زيت الزيتون", "olive"],
+  ["pantry", "أساسيات المطبخ والخل", "sku-1"],
+  ["spread", "الإسبريدات والطحينة", "peanut"],
+  ["honey", "عسل الهنا ومنتجات الخلية", "honey-citrus-offer"],
+  ["nuts", "سناكس الهنا: التمور والمكسرات", "category-nuts-assortment"],
+  ["seeds", "البذور والألياف", "sku-50"],
+  ["flour", "الدقيق والشوفان والتلبينة", "sku-65"],
+  ["herbs", "أعشاب الهنا", "sku-68"],
+  ["sweeteners", "حلا الهنا: المحليات والكاكاو", "sku-76"],
+  ["spices", "توابل الهنا والأملاح", "sku-92"],
+  ["natural-oils", "عناية الهنا والزيوت الطبيعية", "sku-94"],
+  ["bundles", "الباكدجات", "breakfast"]
 ];
 
 const products = [
@@ -76,7 +34,7 @@ const products = [
   {
     "id": "olive",
     "name": "زيت زيتون عرايشي زجاج",
-    "category": "pantry",
+    "category": "olive-oil",
     "image": "olive",
     "options": [
       [
@@ -98,7 +56,7 @@ const products = [
   {
     "id": "sku-5",
     "name": "زيت زيتون عرايشي بلاستيك",
-    "category": "pantry",
+    "category": "olive-oil",
     "image": null,
     "options": [
       [
@@ -906,7 +864,7 @@ const products = [
   {
     "id": "sku-72",
     "name": "سدر مطحون",
-    "category": "herbs",
+    "category": "natural-oils",
     "image": "sku-72",
     "options": [
       [

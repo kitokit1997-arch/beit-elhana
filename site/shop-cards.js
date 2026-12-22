@@ -3,7 +3,7 @@
 (() => {
 const URL = "https://opbhdcrnmbrkdlioamen.supabase.co";
 const KEY = "sb_publishable_Rv-hklO-afWz43uoWcFyRw_QMo1dIuZ";
-const CATS = new Set(["pantry","spread","honey","nuts","seeds","flour","herbs","sweeteners","spices","natural-oils","bundles"]);
+const CATS = new Set(["olive-oil","pantry","spread","honey","nuts","seeds","flour","herbs","sweeteners","spices","natural-oils","bundles"]);
 
 const get = (path) => fetch(URL + path, {headers: {apikey: KEY, Accept: "application/json"}})
   .then(r => r.ok ? r.json() : [])

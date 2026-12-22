@@ -633,3 +633,5 @@
 #swap-meter .qs-less.is-trash::before{background:#FBE9E7}
 #swap-meter .qs-less svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 @media (max-width:599px){#swap-meter #basket-lines.qs-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+#product-dialog .pp4 .pp-recs .pp-chip-why{font-size:.75rem;line-height:1.4;color:var(--c-muted)}

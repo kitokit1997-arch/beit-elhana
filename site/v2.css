@@ -366,3 +366,5 @@ footer{margin-top:var(--sec-gap)}
 }
 /* الشريط العمودي للهدايا على الحافة: نسيب له مساحة عشان مايغطيش المحتوى */
 @media (max-width:760px){main.wrap{width:auto;margin-inline:13px 35px}}
+
+.cu-card .cu-why{font-size:.75rem;line-height:1.4;color:var(--c-muted)}

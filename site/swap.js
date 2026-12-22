@@ -584,7 +584,7 @@ window.swapNoteFor = (productId, option) => {
   const list = swapsByProduct.get(productId);
   const optionSku = option && option[3] !== null ? "sku-" + option[3] : null;
   const swap = list ? (list.find(item => item.sku === optionSku) ?? list[0]) : null;
-  const picks = window.complementsFor ? window.complementsFor(productId, option, swap ? swap.pair : []) : [];
+  const picks = window.complementsFor ? window.complementsFor(productId, option) : [];
   const cards = picks.map(sku => {
     const qty = cart[sku] ?? 0, {product, option: o} = variants.get(sku);
     const href = o[3] === null ? "#product=" + encodeURIComponent(product.id) : "#sku=" + o[3];
@@ -596,7 +596,7 @@ window.swapNoteFor = (productId, option) => {
     </div>`;
   }).join("");
   return `${swap ? `<div class="swap-note"><span class="swap-icon" aria-hidden="true">${swap.icon}</span><p><b>بدّل بدل ما:</b> استخدمه بدل ${swap.from}. ${swap.why}</p></div>` : ""}
-    ${cards ? `<div class="cx-block"><h3 class="cx-title">منتجات مكملة</h3><div class="cx-row">${cards}</div>
+    ${cards ? `<div class="cx-block"><h3 class="cx-title">كمّل اختياراتك</h3><div class="cx-row">${cards}</div>
       <button type="button" class="cx-all" data-cx-all="${picks.join(",")}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2.5l2.2 11h10.6L20.5 7H7"/><circle cx="9.5" cy="19.5" r="1.4"/><circle cx="17" cy="19.5" r="1.4"/></svg>أضف الـ${number.format(picks.length)} للسلة · <span class="price">${money(picks.reduce((sum, sku) => sum + priceOf(sku), 0))}</span></button></div>` : ""}`;
 };
 function refreshCx(root = document) {
@@ -623,17 +623,11 @@ document.addEventListener("click", event => {
   if (card && !reduceMotion()) { card.classList.remove("tick"); void card.offsetWidth; card.classList.add("tick"); }
 });
 
-// السلة: الهدايا بالصور (بتنوّر لما تتفتح) + "منتجات ممكن تعجبك" من غير تكرار ومن غير حاجة موجودة في السلة
-const upsellPool = () => {
-  const extra = typeof products === "undefined" ? [] : products.filter(p => !p.components && p.options.some(o => o[3] !== null))
-    .map(p => skuFor(p, p.options.find(o => o[3] !== null)));
-  return uniqueBy([...swaps.map(swap => swap.sku), ...extra].filter(sku => variants.has(sku)), productOf);
-};
+// السلة: الهدايا بالصور (بتنوّر لما تتفتح) + "كمّل اختياراتك" حسب اللي في السلة
 window.cartUpsell = (lines, subtotal) => {
   queueMicrotask(syncGiftPicker);
   window.giftBarUpdate?.(subtotal);
   if (!lines.length) return "";
-  const inCartProducts = new Set(lines.map(line => productOf(line.key)));
   const upcoming = nextGift(subtotal);
   const remaining = upcoming ? upcoming.min - subtotal : 0;
   const got = giftLine(subtotal);
@@ -643,11 +637,9 @@ window.cartUpsell = (lines, subtotal) => {
     <div class="cg-row" style="--p:${pct.toFixed(3)}"><i class="cg-track" aria-hidden="true"></i>${gifts.map(gift => `
       <span class="cg-gift${subtotal >= gift.min ? " on" : ""}${got && got.id === gift.id ? " chosen" : ""}">${giftArt(gift.art, "cg-photo")}<small>${number.format(gift.min)}</small></span>`).join("")}</div>
   </div>`;
-  const ideas = upsellPool().filter(sku => !inCartProducts.has(productOf(sku)))
-    .sort((a, b) => Math.abs(priceOf(a) - Math.max(remaining, 250)) - Math.abs(priceOf(b) - Math.max(remaining, 250)))
-    .slice(0, 6);
-  const list = ideas.length ? `<div class="cu"><h3>منتجات ممكن تعجبك</h3><div class="cu-row">${ideas.map(sku => `
-    <button type="button" class="cu-card" data-pair-add="${sku}" aria-label="أضف ${nameOf(sku)} للسلة">${photo(imageOf(sku), "cu-photo")}<b>${nameOf(sku)}</b><small class="price">${money(priceOf(sku))}</small><i aria-hidden="true">+</i></button>`).join("")}</div></div>` : "";
+  const ideas = window.complementPicks ? window.complementPicks(lines.map(line => line.key)) : [];
+  const list = ideas.length ? `<div class="cu"><h3>كمّل اختياراتك</h3><div class="cu-row">${ideas.map(({key: sku, why}) => `
+    <button type="button" class="cu-card" data-pair-add="${sku}" aria-label="أضف ${nameOf(sku)} للسلة، ${why}">${photo(imageOf(sku), "cu-photo")}<b>${nameOf(sku)}</b><span class="cu-why">${why}</span><small class="price">${money(priceOf(sku))}</small><i aria-hidden="true">+</i></button>`).join("")}</div></div>` : "";
   return giftBlock + list;
 };
 

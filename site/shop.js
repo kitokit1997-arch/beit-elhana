@@ -258,13 +258,14 @@ const reviewBank = {
   "natural-oils": ["جربت {n}، نضيف والريحة طبيعية.", "الزجاجة وصلت سليمة ومتقفلة كويس.", "بستخدمه بقالي شهر وعاجبني جدًا.", "الجودة حلوة جدًا بالنسبة للسعر."],
   bundles: ["الباكدج فيها كل اللي محتاجه، ووفّرت عليا مشاوير.", "اديتها هدية لأهلي وعجبتهم جدًا.", "كل المنتجات وصلت سليمة ومتغلفة كويس.", "سعرها أوفر من إني أشتري كل حاجة لوحدها."]
 };
+reviewBank["olive-oil"] = reviewBank.pantry;
 const reviewClosers = ["هطلب تاني أكيد.", "والتوصيل كان في معاده.", "شكرًا لفريق بيت الهنا.", "أنصح بالتجربة."];
 const reviewNames = ["منى", "أحمد", "سارة", "كريم", "هبة", "محمود", "ياسمين", "عمر", "نهى", "مصطفى", "دينا", "يوسف", "ريم", "طارق", "مريم", "إسلام"];
 const reviewCities = ["القاهرة", "الجيزة", "الإسكندرية", "المنصورة", "طنطا", "الزقازيق", "أسيوط", "بورسعيد", "مدينة نصر", "المعادي", "الشيخ زايد", "التجمع الخامس", "دمياط", "الإسماعيلية"];
 const textHash = text => [...String(text)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
 const shortName = name => name.replace(/\(.*?\)/g, "").replace(/\s+\d[\d.,]*\s*(مل|جم|كجم|لتر)?$/, "").split(/\s+/).filter(w => !["زجاج", "بلاستيك"].includes(w)).join(" ").trim();
 function sampleReviews(product) {
-  const bank = reviewBank[/(^|\s)ملح(\s|$)/.test(product.name) ? "salt" : product.category] ?? reviewBank.pantry;
+  const bank = reviewBank[/(^|\s)ملح(\s|$)/.test(product.name) ? "salt" : product.id === "sku-72" ? "herbs" : product.category] ?? reviewBank.pantry;
   const h = textHash(product.id + product.name);
   const a = h % bank.length;
   const b = (a + 1 + (h >>> 3) % (bank.length - 1)) % bank.length;
@@ -297,7 +298,7 @@ function productRecipes(product) {
   const direct = recipes.filter(r => (r.products ?? []).some(key => idOf(key) === product.id));
   const words = rxNorm(product.name).replace(/\(.*?\)/g, "").split(/\s+/).filter(w => w && !/\d/.test(w) && !rxDrop.has(w));
   const core = words.join(" ");
-  const byText = core && (words.length > 1 || ["spices", "pantry"].includes(product.category)) && !isOffer(product)
+  const byText = core && (words.length > 1 || ["spices", "pantry", "olive-oil"].includes(product.category)) && !isOffer(product)
     ? recipes.filter(r => !direct.includes(r) && (r.ings ?? []).some(i => i.sku == null && rxNorm(i.t).includes(core))) : [];
   return [...direct, ...byText];
 }
@@ -324,13 +325,13 @@ function recipesRow(product) {
     <div class="pp-rx2-row">${list.slice(0, 10).map(r => `<button type="button" class="pp-rx2-card" data-recipe="${attr(r.id)}"><img src="${attr(r.photo)}" alt="" loading="lazy" width="160" height="120"><b>${attr(latinDigits(r.title))}</b>${r.time ? `<small>${attr(latinDigits(String(r.time).replace(/\.$/, "")))}</small>` : ""}</button>`).join("")}</div></section>`;
 }
 /* شرايح المنتجات المكمّلة فوق شريط الطلب: صورة + سعر، الضغط يفتح المنتج، و+ تضيف واحدة */
-function complementChip(key) {
+function complementChip({key, why}) {
   const variant = variants.get(key);
   if (!variant) return "";
   const {product: item, option} = variant;
   const image = option[4] ?? item.image ?? null;
   return `<div class="pp-chip${cart[key] ? " in" : ""}" data-chip="${key}">
-    <a class="pp-chip-open" data-product="${item.id}" href="${optionHash(item, option)}" title="${attr(item.name)}" aria-label="${attr(item.name + "، " + option[0] + "، " + money(option[1]))}">${image ? `<img src="assets/${image}.webp" alt="" loading="lazy" width="96" height="96">` : `<span class="pp-chip-ph" aria-hidden="true"></span>`}<span class="pp-chip-name">${item.name}</span><b class="price">${money(option[1])}</b></a>
+    <a class="pp-chip-open" data-product="${item.id}" href="${optionHash(item, option)}" title="${attr(item.name)}" aria-label="${attr(item.name + "، " + option[0] + "، " + money(option[1]))}">${image ? `<img src="assets/${image}.webp" alt="" loading="lazy" width="96" height="96">` : `<span class="pp-chip-ph" aria-hidden="true"></span>`}<span class="pp-chip-name">${item.name}</span>${why ? `<small class="pp-chip-why">${why}</small>` : ""}<b class="price">${money(option[1])}</b></a>
     <button type="button" class="pp-chip-add" data-chip-add="${key}" aria-label="أضف ${attr(item.name)} للسلة">+</button></div>`;
 }
 let displayedProduct;
@@ -392,7 +393,7 @@ function showProduct(product, selectedOption) {
         ${content?.note ? section("تفاصيل <b>الاستخدام</b>", `<p>${emph(content.note, 3, "em-a")}</p>`) : ""}
       </div>
       <div id="swap-slot" class="swap-slot"></div>
-      <section class="pp-recs" id="pp-recs" aria-labelledby="pp-recs-title" hidden><h3 id="pp-recs-title">ترشيحات <b>تكمّل طلبك</b></h3><div class="pp-chips" id="pp-chips" role="group" aria-label="منتجات بتكمّل طلبك"></div></section>
+      <section class="pp-recs" id="pp-recs" aria-labelledby="pp-recs-title" hidden><h3 id="pp-recs-title">كمّل <b>اختياراتك</b></h3><div class="pp-chips" id="pp-chips" role="group" aria-label="كمّل اختياراتك"></div></section>
       ${reviewsBlock(product)}
     </div>
     <div class="pp-dock">
@@ -430,7 +431,7 @@ function showProduct(product, selectedOption) {
       slot.classList.remove("swap-in"); void slot.offsetWidth; slot.classList.add("swap-in");
     }
     const chips = get("pp-chips");
-    const picks = window.complementsFor ? window.complementsFor(product.id, option) : [];
+    const picks = window.complementPicks ? window.complementPicks([selectedSku]) : [];
     chips.innerHTML = picks.map(complementChip).join("");
     get("pp-recs").hidden = !chips.children.length;
     sizeButtons.forEach(button => {
