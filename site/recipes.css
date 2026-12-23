@@ -98,7 +98,7 @@
 .rx-ico:focus-visible{outline:3px solid var(--c-honey,#C9822F);outline-offset:2px}
 .rx-meta b{color:var(--c-olive);font-weight:800}
 /* الشريط الثابت تحت: منتجات الوصفة + زرار ضيف الكل */
-.rx-bar{flex:none;display:grid;gap:8px;padding:10px 16px calc(12px + env(safe-area-inset-bottom));background:transparent}
+.rx-bar{flex:none;display:grid;gap:6px;padding:8px 16px calc(12px + env(safe-area-inset-bottom));background:#fff}
 .rx-addall{width:100%;flex-wrap:wrap;column-gap:6px;line-height:1.5}
 @keyframes rx-up{from{transform:translateY(60%);opacity:.4}to{transform:none;opacity:1}}
 @keyframes rx-fade{from{opacity:0}}

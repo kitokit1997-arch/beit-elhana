@@ -318,13 +318,4 @@ button.gift-option[aria-pressed=true] .gift-card{border-color:var(--c-olive);box
 #cart-dialog[data-step=cart] .cs-step-cart{display:flex;flex-direction:column;padding-bottom:0}
 #cart-dialog .cs-step-cart>*{flex:none}
 #cart-dialog .cs-step-cart>#cart-upsell{margin-top:auto}
-/* ترشيحات السلة: قبة بلون زرار الطلب لكل منتج، والصورة في دايرة بيضا */
-.cu-row{padding-bottom:0}
-.cu-row>.cu-card{flex:0 0 92px;align-self:stretch;padding:12px 4px 8px;border-radius:60px 60px 12px 12px;background:var(--c-honey);color:#2A1806}
-.cu-row .cu-ring{width:58px;height:58px;box-shadow:none}
-.cu-row .cu-ring .cu-photo,.cu-row .cu-ring .photo-pending{width:44px;height:44px}
-.cu-row .cu-card small{color:inherit;font-weight:700}
-.cu-row .cu-card i{background:#fff;box-shadow:0 0 0 2px var(--c-honey)}
-.cu-row .cu-more .cu-ring{background:#fff}
-.cu-row .cu-card.added i{background:var(--c-olive)}
-.cu-row .cu-card:focus-visible{outline-color:var(--c-olive-deep);outline-offset:-2px}
+.cu-row{padding-bottom:4px}

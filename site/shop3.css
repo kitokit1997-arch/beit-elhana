@@ -614,25 +614,26 @@
 #product-dialog .pp4 .pp-sec-h{font-size:1.24rem}
 #product-dialog .pp4 .pp-list li,#product-dialog .pp4 .pp-sec-body p,#product-dialog .pp4 .product-intro{font-size:1.12rem;line-height:1.75}
 
-/* منتجات فوق زرار الطلب (صفحة المنتج والوصفة): كل منتج في قبة بلون زرار الطلب، والصورة في دايرة بيضا، و− و+ تحته. من غير شريط ولا هالة */
-#product-dialog .pp4 .pp-dock{padding-top:0;background:none;-webkit-backdrop-filter:none;backdrop-filter:none;border-top:0;box-shadow:none;pointer-events:none}
-#product-dialog .pp4 .pp-dock>*{pointer-events:auto}
-#product-dialog .pp4 .pp-dock .pp-cta{margin-inline:-14px;padding-inline:14px;background:#fff}
-@media (min-width:768px){#product-dialog .pp4 .pp-dock .pp-cta{margin-inline:-26px;padding-inline:26px}}
-.st-row{display:flex;gap:8px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;scrollbar-width:none;padding:2px 2px 0}
+/* منتجات فوق زرار الطلب (صفحة المنتج والوصفة): نفس دواير السلة: إطار بلون زرار الطلب، و− و+ على الصورة من تحت */
+#product-dialog .pp4 .pp-dock{padding-top:8px;background:#fff;-webkit-backdrop-filter:none;backdrop-filter:none;border-top:0;box-shadow:none}
+#product-dialog .pp4 .pp-dock .pp-cta{padding-top:6px}
+.st-row{display:flex;gap:10px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;scrollbar-width:none;padding:3px 2px 0}
 .st-row::-webkit-scrollbar{display:none}
-.st{flex:1 0 96px;max-width:124px;box-sizing:border-box;display:grid;align-content:space-between;padding:14px 4px 3px;border-radius:62px 62px 12px 12px;background:var(--c-honey);text-align:center;scroll-snap-align:start;color:#2A1806}
+.st{position:relative;flex:0 0 84px;scroll-snap-align:start;text-align:center;color:var(--c-olive-deep)}
 .st-open{display:grid;justify-items:center;min-width:0;color:inherit;text-decoration:none}
-#product-dialog .pp4 .st-ph,.st .st-ph{box-sizing:border-box;width:58px;height:58px;aspect-ratio:auto;margin:0;padding:7px;border-radius:50%;object-fit:contain;background:#fff;box-shadow:none;overflow:hidden;font-size:.45rem}
-.st-name{max-width:84px;margin-top:2px;font-size:.74rem;font-weight:700;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.st-price{font-size:.74rem;font-weight:700;line-height:1.4;color:inherit}
-.st-q{display:flex;align-items:center;justify-content:space-between}
-.st-n{min-width:16px;font-size:.82rem;font-weight:800;text-align:center}
-.st-b{position:relative;z-index:0;width:34px;height:34px;padding:0;border:0;background:none;color:#2A1806;font:inherit;font-size:1rem;font-weight:800;line-height:1;cursor:pointer}
-.st-b::before{content:"";position:absolute;inset:5px;border-radius:50%;background:#fff;z-index:-1;transition:transform 120ms}
-.st-b::after{content:"";position:absolute;inset:-5px 0}
+#product-dialog .pp4 .st-ph,.st .st-ph{box-sizing:border-box;width:64px;height:64px;aspect-ratio:auto;margin:0;padding:8px;border-radius:50%;object-fit:contain;background:#fff;box-shadow:0 0 0 2.5px var(--c-honey);overflow:hidden;font-size:.45rem}
+.st-name{max-width:84px;margin-top:5px;font-size:.72rem;font-weight:700;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.st-price{font-size:.72rem;font-weight:700;line-height:1.35;color:var(--c-honey-text)}
+/* − يمين و+ شمال على حرف الدايرة من تحت، والعدد فوقها */
+.st-q{position:absolute;top:0;inset-inline:0;height:68px;display:flex;align-items:flex-end;justify-content:space-between;pointer-events:none}
+.st-n{position:absolute;top:-3px;inset-inline-start:6px;min-width:20px;height:20px;box-sizing:border-box;padding:0 5px;border-radius:999px;background:var(--c-olive);color:#fff;font-size:.72rem;font-weight:800;line-height:20px;text-align:center}
+.st-b:disabled+.st-n{display:none}
+.st-b{position:relative;z-index:0;width:34px;height:34px;margin-bottom:-5px;padding:0;border:0;background:none;color:#2A1806;font:inherit;font-size:1rem;font-weight:800;line-height:1;cursor:pointer;pointer-events:auto}
+.st-b::before{content:"";position:absolute;inset:5px;border-radius:50%;background:var(--c-honey);box-shadow:0 0 0 2px #fff;z-index:-1;transition:transform 120ms}
+.st-b::after{content:"";position:absolute;inset:-6px 0 -4px}
 .st-b:active::before{transform:scale(.86)}
-.st-b:disabled{opacity:.5;cursor:default}
+.st-b:disabled{color:#5B6B6B;cursor:default}
+.st-b:disabled::before{background:#E3E9E8}
 .st-b:focus-visible,.st-open:focus-visible,.pp-i:focus-visible{outline:3px solid var(--c-olive-deep);outline-offset:-2px;border-radius:14px}
 .st.off .st-open{opacity:.55}
 /* علامة i: شرح سعر الباكدج */
