@@ -1,6 +1,8 @@
 /* ---------- فاتورة العميل: عرض، طباعة، صورة للمشاركة، ورسالة واتساب. اسم الموظف مش بيظهر في أي واحدة فيهم ---------- */
 const PAY={cash:"نقدي",instapay:"إنستاباي",vodafone:"فودافون كاش"};
 const siteUrl=()=>S.settings.get("site_qr_url")||"https://beit-elhana-live.vercel.app/";
+/* العنوان المكتوب جنب الكيو آر: من غير https، وبيتكسر بعد النقطة والشرطة لو طويل */
+const siteParts=()=>siteUrl().replace(/^https?:\/\//i,"").replace(/\/$/,"").match(/[^.\/?&-]*[.\/?&-]?/g).filter(Boolean);
 /* كيو آر: كل صف في الرمز خطوط أفقية، فالرسمة صغيرة وسريعة */
 function qrRuns(text,fn){
   const q=qrcode(0,"M");q.addData(String(text));q.make();const n=q.getModuleCount();
@@ -42,7 +44,8 @@ function receiptHtml(x){
   ${x.id?`<div>فاتورة رقم <span dir="ltr">${esc(saleNo(x))}</span></div>`:""}${x.cust&&x.cust.name?`<div>العميل: ${esc(x.cust.name)}</div>`:""}
   <table><tbody>${x.items.map(i=>`<tr><td>${esc([i.name,i.size].filter(Boolean).join(" "))}<br>${num(i.qty)} × ${money2(i.price)}</td><td>${money2(i.qty*i.price)}</td></tr>`).join("")}${x.gift?`<tr><td>هدية: ${esc(x.gift)}</td><td>مجانًا</td></tr>`:""}</tbody></table>
   ${rr(receiptRows(x))}<div class="rr rt"><span>الإجمالي</span><span>${money2(x.total)}</span></div>${rr([["الدفع",PAY[x.pay]||"—"],...paidRows(x)])}
-  <div class="rqr">${qrSvg(siteUrl())}<b>امسح الكود وادخل على موقعنا</b></div><div>شكرًا لزيارتك</div></div>`;
+  <div class="rthx">شكرًا لزيارتك</div>
+  <div class="rqr"><div><b>بيت الهنا</b><span dir="ltr">${siteParts().map(esc).join("<wbr>")}</span></div>${qrSvg(siteUrl())}</div></div>`;
 }
 
 /* ---------- الفاتورة صورة ---------- */
@@ -68,9 +71,16 @@ async function receiptPng(x){
     if(x.gift)pair("هدية: "+x.gift,"مجانًا",27,700);
     rule();receiptRows(x).forEach(([a,b])=>pair(a,b,26));
     pair("الإجمالي",money2(x.total),36,800);pair("الدفع",PAY[x.pay]||"—",26);paidRows(x).forEach(([a,b])=>pair(a,b,26));
-    y+=18;const q=250;if(live)qrDraw(c,siteUrl(),(W-q)/2,y,q);y+=q;
-    mid("امسح الكود وادخل على موقعنا",26,700);mid("شكرًا لزيارتك",25);
-    return y+26;
+    mid("شكرًا لزيارتك",25);
+    /* كيو آر الموقع صغير في الزاوية تحت، وجنبه الاسم والعنوان */
+    y+=24;const q=198,tx=M+q+22,max=W-M-tx;if(live)qrDraw(c,siteUrl(),M,y,q);
+    font(26,700);const lines=[""];
+    for(const p of siteParts()){const i=lines.length-1;
+      if(lines[i]&&c.measureText(lines[i]+p).width>max)lines.push(p);else lines[i]+=p}
+    if(live){c.textAlign="left";let ty=y+(q-48-lines.length*36)/2+34;font(34,800);c.fillText("بيت الهنا",tx,ty);
+      font(26,700);c.direction="ltr";lines.forEach((l,i)=>c.fillText(l,tx,ty+44+i*36,max));c.direction="rtl"}
+    y+=Math.max(q,48+lines.length*36);
+    return y+M/2;
   };
   const H=Math.ceil(paint(false));cv.width=W;cv.height=H;c.fillStyle="#fff";c.fillRect(0,0,W,H);paint(true);
   const blob=await new Promise(ok=>cv.toBlob(ok,"image/png"));

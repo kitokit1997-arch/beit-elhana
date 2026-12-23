@@ -141,20 +141,24 @@ async function draw(inv) {
     text("الدفع عند الاستلام", W / 2, y, {size: 26, weight: 600, color: C.olive, align: "center"});
     return y + 40;
   };
-  const qrSize = 250, qrBlock = qr ? qrSize + 70 : 0;
-  const end = paint(false) + 90 + qrBlock, height = Math.max(H, Math.ceil(end));
+  /* رمز الموقع صغير في الزاوية تحت، وجنبه الاسم والعنوان */
+  const qrSize = 150, foot = qr ? 92 + qrSize : 92;
+  const end = paint(false) + foot, height = Math.max(H, Math.ceil(end));
   cv.width = W; cv.height = height;
   c.fillStyle = "#fff"; c.fillRect(0, 0, W, height);
   paint(true);
-  if (qr) {
-    const top = height - 92 - qrBlock;
-    qr(c, url, (W - qrSize) / 2, top, qrSize);
-    font(28, 700); c.fillStyle = C.olive; c.textAlign = "center"; c.direction = "rtl";
-    c.fillText("امسح الرمز للدخول إلى موقعنا", W / 2, top + qrSize + 38);
-  }
-  c.fillStyle = C.line; c.fillRect(M, height - 92, W - M * 2, 2);
+  c.fillStyle = C.line; c.fillRect(M, height - foot, W - M * 2, 2);
   font(24, 600); c.fillStyle = C.muted; c.textAlign = "center"; c.direction = "rtl";
-  c.fillText("شكرًا لاختيارك بيت الهنا · للتواصل \u200E01556099092", W / 2, height - 44);
+  c.fillText("شكرًا لاختيارك بيت الهنا · للتواصل \u200E01556099092", W / 2, height - foot + 48);
+  if (qr) {
+    const x = M - 16, top = height - qrSize - 20, tx = x + qrSize + 12;
+    qr(c, url, x, top, qrSize);
+    c.textAlign = "left";
+    font(34, 700); c.fillStyle = C.olive; c.fillText("بيت الهنا", tx, top + 60);
+    font(28, 600); c.fillStyle = C.ink; c.direction = "ltr";
+    c.fillText(url.replace(/^https:\/\//, "").replace(/\/$/, ""), tx, top + 102, W - M - tx);
+    c.direction = "rtl"; font(22, 400); c.fillStyle = C.muted; c.fillText("امسح الرمز للدخول إلى موقعنا", tx, top + 136);
+  }
   return cv;
 }
 

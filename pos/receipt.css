@@ -4,8 +4,13 @@
 .receipt .rh{font-weight:800;font-size:20px}.receipt table{margin:8px 0;border-top:1px dashed #000;border-bottom:1px dashed #000}
 .receipt td{white-space:normal;border:0;padding:5px 0;text-align:start;vertical-align:top;overflow-wrap:anywhere}.receipt td:last-child{text-align:end;white-space:nowrap;padding-inline-start:10px}
 .receipt .rr{display:flex;justify-content:space-between;gap:10px;text-align:start}.receipt .rr span:last-child{white-space:nowrap}.receipt .rt{font-weight:800;font-size:17px}
-.receipt .rqr{display:flex;flex-direction:column;align-items:center;margin:10px 0 4px}.receipt .rqr svg{width:132px;height:132px}
+.receipt .rthx{margin-top:6px}
+/* كيو آر الموقع صغير في الزاوية تحت، وجنبه الاسم والعنوان */
+.receipt .rqr{display:flex;justify-content:flex-end;align-items:center;gap:10px;margin:10px 0 4px;break-inside:avoid}
+.receipt .rqr div{min-width:0;text-align:end;line-height:1.5}.receipt .rqr b{display:block;font-size:16px}
+.receipt .rqr span{display:block;text-align:left;font-weight:700;font-size:13px;overflow-wrap:anywhere}
+.receipt .rqr svg{flex:none;width:84px;height:84px}
 .rcemp{text-align:center;margin-top:10px}
 .rcacts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.rcbox .rcacts{margin-top:14px}.rcacts .btn{padding-inline:10px}
 .bigtotal.bad{color:var(--bad)}
-@media print{.receipt{max-width:72mm;color:#000}}
+@media print{.receipt{max-width:72mm;color:#000}.receipt .rqr{gap:2.5mm;margin-bottom:2mm}.receipt .rqr svg{width:22mm;height:22mm}.receipt .rqr span{font-size:11px}}

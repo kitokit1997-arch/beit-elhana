@@ -207,6 +207,7 @@ async function viewAccount() {
 
 /* ---------- بطاقتي: المستوى وكود الخصم ورمز QR ---------- */
 const CARD_URL = "https://beit-elhana-live.vercel.app/?m=";
+const QR_ICON = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2.5v2.5H14zM17.5 17.5H20V20h-2.5zM20 14h-2.5M14 20h.01"/></svg>`;
 const pct = v => Math.round((Number(v) || 0) * 1000) / 10 + "%";
 const sameCode = (a, b) => !!a && String(a).trim().toUpperCase() === String(b || "").trim().toUpperCase();
 /* null لو مش داخل، أو القاعدة لسه من غير الدالة: الصفحة تفضل زي ما هي */
@@ -232,10 +233,10 @@ async function showMyCard(host) {
     <p class="bh-hint">مشترياتك في ${period}: <b>${money(c.spent)}</b></p>
     ${c.next ? `<p class="bh-hint">باقي <b>${money(c.next.left)}</b> للوصول إلى مستوى ${esc(c.next.name)}.</p>` : c.next === null ? `<p class="bh-hint">أنت في أعلى مستوى.</p>` : ""}
     ${rates.length ? `<dl class="bh-mc-rates">${rates.map(([k, v]) => `<div><dt>${k}</dt><dd>${pct(v)}</dd></div>`).join("")}</dl>` : ""}
-    <canvas class="bh-mc-qr" width="360" height="360" role="img" aria-label="رمز QR لحسابك" hidden></canvas>
-    ${token ? `<p class="bh-hint">هذا الرمز <b>يُقدَّم للكاشير</b> في الفرع لتُضاف الفاتورة إلى حسابك.</p>` : ""}
+    ${token ? `<button type="button" class="bh-mc-show" data-mc="qr" aria-expanded="false" aria-controls="bh-mc-panel">${QR_ICON}<span>إظهار الرمز</span></button>
+    <div class="bh-mc-panel" id="bh-mc-panel" hidden><p class="bh-hint">هذا الرمز <b>يُقدَّم للكاشير</b> في الفرع لتُضاف الفاتورة إلى حسابك.</p></div>` : ""}
     <p class="bh-mc-code"><bdi dir="ltr">${esc(c.code)}</bdi><button type="button" data-mc="copy">نسخ الكود</button></p>
-    <button type="button" class="bh-ghost" data-mc="share" hidden>حفظ البطاقة كصورة أو مشاركتها</button>
+    ${token ? `<button type="button" class="bh-ghost" data-mc="share">حفظ البطاقة كصورة أو مشاركتها</button>` : ""}
   </section>`;
   /* النافذة فوق الرسالة السريعة، فالتأكيد بيظهر على الزرار نفسه */
   host.querySelector("[data-mc=copy]").addEventListener("click", async event => {
@@ -244,27 +245,52 @@ async function showMyCard(host) {
     catch { button.textContent = "تعذر النسخ، انقل الكود يدويًا"; }
   });
   if (!token) return;
-  try {
-    const qr = await window.bhQr(), url = CARD_URL + token;
-    const canvas = host.querySelector(".bh-mc-qr");
-    qr(canvas.getContext("2d"), url, 0, 0, canvas.width);
-    canvas.hidden = false;
-    /* الصورة بتتجهّز من قبل الضغط: المشاركة لازم تبدأ من الضغطة على طول */
-    const file = new File([await cardImage(c, qr, url)], "beit-elhana-card-" + c.code + ".png", {type: "image/png"});
-    const share = host.querySelector("[data-mc=share]");
-    share.hidden = false;
-    share.addEventListener("click", async () => {
-      if (navigator.canShare?.({files: [file]})) {
-        try { await navigator.share({files: [file], title: "بطاقتي في بيت الهنا"}); return; }
-        catch (e) { if (e.name === "AbortError") return; }
+  /* الرمز ما يتحمّلش ولا يترسم إلا بعد ضغطة من العميل */
+  const url = CARD_URL + token, show = host.querySelector("[data-mc=qr]"), panel = host.querySelector(".bh-mc-panel");
+  const share = host.querySelector("[data-mc=share]");
+  let file = null, making = null;
+  const make = () => making ??= window.bhQr()
+    .then(async qr => file = new File([await cardImage(c, qr, url)], "beit-elhana-card-" + c.code + ".png", {type: "image/png"}))
+    .catch(e => { making = null; throw e; });
+  show.addEventListener("click", async () => {
+    const open = panel.hidden, text = show.querySelector("span");
+    panel.hidden = !open;
+    show.setAttribute("aria-expanded", open);
+    text.textContent = open ? "إخفاء الرمز" : "إظهار الرمز";
+    if (!open || panel.querySelector("canvas")) return;
+    try {
+      const qr = await window.bhQr();
+      if (panel.querySelector("canvas")) return;
+      const canvas = document.createElement("canvas");
+      canvas.className = "bh-mc-qr"; canvas.width = canvas.height = 360;
+      canvas.setAttribute("role", "img"); canvas.setAttribute("aria-label", "رمز QR لحسابك");
+      qr(canvas.getContext("2d"), url, 0, 0, canvas.width);
+      panel.prepend(canvas);
+      panel.scrollIntoView({block: "nearest"});
+      make().catch(() => {}); /* تجهيز صورة المشاركة من بدري */
+    } catch { text.textContent = "تعذر إظهار الرمز، حاول مرة أخرى"; panel.hidden = true; show.setAttribute("aria-expanded", "false"); }
+  });
+  share.addEventListener("click", async () => {
+    if (share.disabled) return;
+    share.disabled = true;
+    try {
+      const f = file || await make();
+      if (navigator.canShare?.({files: [f]})) {
+        try { await navigator.share({files: [f], title: "بطاقتي في بيت الهنا"}); return; }
+        catch (e) {
+          if (e.name === "AbortError") return;
+          /* بعض المتصفحات بترفض المشاركة لو التجهيز أخّرها، والضغطة التانية بتشتغل */
+          if (e.name === "NotAllowedError" && !share.dataset.again) { share.dataset.again = "1"; share.textContent = "البطاقة جاهزة، اضغط مرة أخرى"; return; }
+        }
       }
       const a = document.createElement("a");
-      a.href = URL.createObjectURL(file); a.download = file.name;
+      a.href = URL.createObjectURL(f); a.download = f.name;
       document.body.append(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(a.href), 30000);
       share.textContent = "تم حفظ البطاقة ✓";
-    });
-  } catch {}
+    } catch { share.textContent = "تعذر تجهيز البطاقة، حاول مرة أخرى"; }
+    finally { share.disabled = false; }
+  });
 }
 
 /* صورة البطاقة للمشاركة: الاسم الأول والمستوى والرمز والكود بس، من غير مشتريات ولا عمولة */
