@@ -139,3 +139,5 @@
 .bh-form .bh-radio{justify-content:flex-start;gap:28px}
 .bh-card .bh-radio input{flex:none;accent-color:var(--c-olive)}
 .bh-forgot{justify-self:start;min-height:44px;padding:0;border:0;background:none;color:var(--c-olive);font:inherit;font-size:.92rem;font-weight:700;text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+
+.bh-join{margin:0 0 14px;padding:12px 16px;border-radius:20px 20px 20px 8px;background:var(--c-sand,#F9F1DF);color:var(--c-olive-deep,#07292A);font-size:.92rem;line-height:1.8}

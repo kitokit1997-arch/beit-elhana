@@ -99,7 +99,7 @@ async function signUp(identifier, password, profile) {
   const email = authEmail(identifier);
   const data = await call("/auth/v1/signup" + backTo(), {
     method: "POST",
-    body: {email, password, data: {kind: "customer", first: profile?.first || "", second: profile?.second || "", last: profile?.last || "", birth: profile?.birth || "", name: profile?.name || "", phone: phone || profile?.phone || "", gender: profile?.gender || "", address: profile?.address || "", governorate: profile?.governorate || ""}}
+    body: {email, password, data: {kind: "customer", first: profile?.first || "", second: profile?.second || "", last: profile?.last || "", birth: profile?.birth || "", name: profile?.name || "", phone: phone || profile?.phone || "", gender: profile?.gender || "", address: profile?.address || "", governorate: profile?.governorate || "", join: profile?.join || ""}}
   });
   if (data?.access_token) {
     setSession({

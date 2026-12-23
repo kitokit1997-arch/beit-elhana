@@ -102,12 +102,39 @@ function viewLogin(message) {
     <div class="bh-links"><button type="button" data-bh="to-signup">إنشاء حساب جديد</button></div>`);
 }
 
+/* لينك فاتورة الكاشير (?join=): العميل يكمّل تسجيله ونقاط مشترياته تتنقل لحسابه */
+const JOIN_KEY = "bh-join";
+let join = null;
+const joinToken = () => { try { return localStorage.getItem(JOIN_KEY) || ""; } catch { return ""; } };
+const joinDone = () => { join = null; try { localStorage.removeItem(JOIN_KEY); } catch {} };
+{
+  const q = new URLSearchParams(location.search), t = q.get("join");
+  if (t) {
+    if (/^[0-9a-f]{32}$/.test(t)) try { localStorage.setItem(JOIN_KEY, t); } catch {}
+    q.delete("join");
+    history.replaceState(history.state, "", location.pathname + (q.size ? "?" + q : "") + location.hash);
+  }
+}
+async function claimJoin(token = joinToken()) {
+  if (!token || !db.signedIn()) return;
+  try {
+    const got = await db.rpc("site_link_claim", {p_token: token});
+    joinDone();
+    if (Number(got?.points) > 0) toast(`أُضيفت ${new Intl.NumberFormat("en-US").format(Math.round(got.points))} نقطة إلى حسابك 🎁`);
+  } catch (e) {
+    /* رابط منتهي أو مستخدم: لا نعيد المحاولة. أما انقطاع الاتصال فنحتفظ بالرابط */
+    if (e.status) { joinDone(); if (/[\u0600-\u06FF]/.test(e.message)) toast(e.message); }
+  }
+}
+const joinNote = () => join ? `<p class="bh-join">🎁 لديك <b>${new Intl.NumberFormat("en-US").format(Math.round(Number(join.points) || 0))} نقطة</b>${Number(join.cashback) > 0 ? ` و<b>${money(join.cashback)}</b> كاش باك` : ""} من مشترياتك في الفرع. أكمل تسجيلك لتُضاف إلى حسابك.</p>` : "";
+
 function viewSignup(message) {
+  const [first = "", second = "", ...rest] = String(join?.name || "").trim().split(/\s+/);
   card(`${LOGO}
-    <h2 id="login-title">إنشاء حساب جديد</h2>
-    <form class="bh-form" data-bh="signup" novalidate>${personFields()}
+    <h2 id="login-title">${join ? "أكمل تسجيل حسابك" : "إنشاء حساب جديد"}</h2>${joinNote()}
+    <form class="bh-form" data-bh="signup" novalidate>${personFields(join ? {first, second, last: rest.join(" ")} : {})}
       <label>البريد الإلكتروني<input name="email" type="email" autocomplete="email" dir="ltr" required></label>
-      <label>رقم الهاتف<input name="phone" type="tel" inputmode="numeric" autocomplete="tel" placeholder="01XXXXXXXXX" dir="ltr" maxlength="14" required></label>
+      <label>رقم الهاتف<input name="phone" type="tel" inputmode="numeric" autocomplete="tel" placeholder="01XXXXXXXXX" dir="ltr" maxlength="14" value="${esc(join?.phone)}" required></label>
       <label>العنوان<input name="address" autocomplete="street-address" required></label>
       <label><span>كلمة السر <small>(${PASS_HINT})</small></span><input name="pass" type="password" autocomplete="new-password" dir="ltr" required></label>
       <label>تأكيد كلمة السر<input name="pass2" type="password" autocomplete="new-password" dir="ltr" required></label>
@@ -146,6 +173,8 @@ async function firstSync() {
   if (await db.account()) return;
   const u = await db.user(), m = u?.user_metadata || {};
   await db.syncProfile({name: m.name, first: m.first, second: m.second, last: m.last, birth: m.birth, phone: m.phone, gender: m.gender, address: m.address, governorate: m.governorate, email: u?.email});
+  /* رسالة التأكيد ممكن تتفتح في متصفح تاني، فالرابط محفوظ مع بيانات التسجيل كمان */
+  if (m.join) await claimJoin(m.join);
 }
 
 /* ---------- الحساب ---------- */
@@ -632,7 +661,7 @@ dlg?.addEventListener("submit", async event => {
       if (!/^01[0125]\d{8}$/.test(phone)) throw new Error("رقم الهاتف 11 رقمًا، ويبدأ بـ 010 أو 011 أو 012 أو 015.");
       if (address.length < 8) throw new Error("اكتب العنوان بالتفصيل.");
       checkNewPass(pass, form.querySelector("[name=pass2]").value);
-      const res = await db.signUp(email, pass, {...person, phone, email, address});
+      const res = await db.signUp(email, pass, {...person, phone, email, address, join: joinToken()});
       if (res.confirmed) await afterLogin();
       else sent("تأكيد البريد الإلكتروني", `أرسلنا رسالة تأكيد إلى <bdi>${esc(res.email)}</bdi>. افتحها واضغط على الرابط لتفعيل حسابك.`);
     } else if (kind === "reset") {
@@ -689,6 +718,7 @@ if (cartDialog) {
 /* اللي دخل من خطوة تأكيد الطلب بيرجع لها على طول */
 async function afterLogin() {
   const back = backToCheckout, send = sendAfterLogin;
+  await claimJoin();
   await viewAccount();
   if (back && profile) { dlg.close(); syncOrderUi(); }
   if (send && profile) { dlg.close(); sendFeedback(); }
@@ -766,7 +796,20 @@ window.bhConfig?.().then(cfg => {
     dlg.showModal();
     if (link.type === "recovery") viewNewPass();
     else if (link.type === "error") viewReset("انتهت صلاحية الرابط. اطلب رابطًا جديدًا.");
-    else { try { await firstSync(); } catch {} await viewAccount(); }
+    else { try { await firstSync(); } catch {} await claimJoin(); await viewAccount(); }
+  } else if (joinToken()) {
+    try {
+      if (db.signedIn() && await db.token()) { await claimJoin(); profile = await db.account(); }
+      else {
+        const info = await db.rpc("site_link_info", {p_token: joinToken()}, {anon: true});
+        if (info?.ok) {
+          join = info;
+          if (document.readyState !== "complete") await new Promise(done => window.addEventListener("load", done, {once: true}));
+          if (!dlg.open) dlg.showModal();
+          viewSignup();
+        } else joinDone();
+      }
+    } catch {}
   }
   try {
     if (db.signedIn()) profile = await db.account();
