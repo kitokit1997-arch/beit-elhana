@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""نسخ مصغّرة من صور المنتجات والوصفات: assets/t بعرض 360 و assets/m بعرض 720. الأصول لا تتغيّر.
+"""نسخ مصغّرة من صور المنتجات والوصفات: assets/s بعرض 224 و t بعرض 360 و m بعرض 720. الأصول لا تتغيّر.
 بعد إضافة صورة جديدة في assets/ شغّل:  python3 site/tools/thumbs.py   (محتاج Pillow)"""
 import io
 import re
@@ -12,7 +12,7 @@ ASSETS = SITE / "assets"
 USED = "".join(f.read_text(encoding="utf-8") for f in [*SITE.glob("*.js"), SITE / "index.html"])
 USED = set(re.findall(r"[A-Za-z0-9_-]+", USED))
 
-for folder, width, quality in (("t", 360, 80), ("m", 720, 76)):
+for folder, width, quality in (("s", 224, 70), ("t", 360, 70), ("m", 720, 64)):
     for src in sorted([*ASSETS.glob("*.webp"), *ASSETS.glob("recipes/*.webp")]):
         if folder == "m" and src.parent == ASSETS and src.stem not in USED:
             continue

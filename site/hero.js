@@ -70,7 +70,7 @@ const looks = {
   "السكر الأبيض": {body: "#E3E9F0", body2: "#FFFFFF", lid: "#2B5DAA", label: "#2B5DAA", content: "#fff"}
 };
 const art = item => item.img
-  ? `<img class="hero-real" src="${item.img}" alt="" loading="lazy">`
+  ? `<img class="hero-real" data-src="${item.img}" alt="">`
   : glyph(item.glyph, looks[item.name] ?? looks["مشروب غازي"]);
 
 /* ===== أيقونات الاستيكرات (40×40) ===== */
@@ -143,8 +143,8 @@ const kids = {
 
 /* صور الولد الجديدة (زعلان قبل / مبسوط بعد) بدل الرسمة */
 const kidImg = {
-  sad: `<img class="kid kid-photo kid-tired" src="assets/hero/boy-sad.webp" alt="" width="89" height="296" loading="lazy">`,
-  happy: `<img class="kid kid-photo kid-fit" src="assets/hero/boy-happy.webp" alt="" width="91" height="296" loading="lazy">`
+  sad: `<img class="kid kid-photo kid-tired" data-src="assets/hero/boy-sad.webp" alt="" width="89" height="296">`,
+  happy: `<img class="kid kid-photo kid-fit" data-later="assets/hero/boy-happy.webp" alt="" width="91" height="296">`
 };
 /* ===== البدايل والكلام: قصير ودافي، من غير أرقام ومن غير تخويف ===== */
 const items = [
@@ -198,13 +198,17 @@ const sticker = ([k, t], n, offset) => `<li class="stk" style="--k:${n + offset}
 const side = (list, cls, kid) => `<ul class="stk-col stk-a ${cls}">${list.slice(0, 2).map((s, n) => sticker(s, n, 0)).join("")}</ul>
   <div class="stk-col stk-b ${cls}">${list[2] ? `<ul>${sticker(list[2], 2, 0)}</ul>` : ""}<div class="kid-wrap">${kid}</div></div>`;
 
+/* ضهر العملة (والولد المبسوط) مش باين أول ما الصفحة تفتح: بيتحمّل بعد الأساسيات وقبل أول لفّة */
+const backImg = src => src.includes("/bh-")
+  ? `<img class="hero-photo hero-cut" sizes="(min-width: 900px) 185px, 94px" data-later="${src}" data-srcset="${src.replace("hero/", "hero/s/")} 196w, ${src} 288w" alt="">`
+  : `<img class="hero-photo hero-cut" data-later="${src}" alt="">`;
 function slide(item, index) {
   const {product, option} = variants.get(item.sku);
   return `<div class="hero-slide" data-i="${index}" ${index ? "hidden" : ""}>
     <div class="stage">
       <div class="coin">
         <div class="coin-face coin-front">${art(item)}</div>
-        <div class="coin-face coin-back">${item.back ? `<img class="hero-photo hero-cut" src="${item.back}" alt="" loading="lazy">` : photo(imageOf(item.sku), "hero-photo", "(min-width: 900px) 270px, 137px")}</div>
+        <div class="coin-face coin-back">${item.back ? backImg(item.back) : photo(imageOf(item.sku), "hero-photo", "(min-width: 900px) 270px, 137px")}</div>
       </div>
       ${side(item.before, "bad", kidImg.sad)}
       ${side(item.after, "good", kidImg.happy)}
@@ -222,7 +226,18 @@ const dots = root.querySelector(".hero-dots");
 dots.innerHTML = items.map((item, i) => `<button type="button" aria-label="${item.name}" data-dot="${i}"></button>`).join("");
 const slides = [...root.querySelectorAll(".hero-slide")];
 
+let ready = false;
+const wake = i => slides[i].querySelectorAll("img[data-later], img[data-src]").forEach(img => {
+  if (img.dataset.later) img.dataset.src = img.dataset.later;
+  window.bhLoadImg?.(img);
+});
+const afterLoad = () => setTimeout(() => { ready = true; wake(state.i); }, 300);
+if (document.readyState === "complete") afterLoad(); else addEventListener("load", afterLoad, {once: true});
+
 function paint() {
+  if (ready || state.flipped) wake(state.i);
+  /* وهي مقلوبة بنجهّز المنتج اللي بعده */
+  if (state.flipped) wake((state.i + 1) % slides.length);
   slides.forEach((el, i) => {
     el.hidden = i !== state.i;
     el.classList.toggle("is-flipped", i === state.i && state.flipped);
@@ -289,7 +304,7 @@ const card = ([id, label, image], index, clone) => {
   const pics = catImages(id, image);
   const count = products.filter(p => p.category === id).length;
   return `<a class="cat-card" href="#shop" data-home-cat="${id}" style="--tone:${index % 3}"${clone ? ' data-clone aria-hidden="true" tabindex="-1"' : ""}>
-    <span class="cc-collage" data-n="${pics.length}">${pics.map((pic, i) => `<span class="cc-pic" style="--k:${i}">${photo(pic, "cc-img")}</span>`).join("")}</span>
+    <span class="cc-collage" data-n="${pics.length}">${pics.map((pic, i) => `<span class="cc-pic" style="--k:${i}">${photo(pic, "cc-img", "(min-width: 900px) 155px, 111px")}</span>`).join("")}</span>
     <span class="cc-txt"><b>${label}</b><small>${countLabel(count)}</small></span>
   </a>`;
 };

@@ -31,21 +31,22 @@ for (const product of products) {
 }
 const categoryLabel = new Map(categories.map(([id, title]) => [id, title]));
 const catalogSize = [...variants.values()].filter(({option}) => option[3] !== null).length;
-/* صور مصغّرة (tools/thumbs.py): assets/t بعرض 360 و assets/m بعرض 720، والأصل لصفحة المنتج والوصفة بس.
-   sizes للأماكن الأعرض من 180 بكسل. صورة ملهاش مصغّرة (مرفوعة جديد) بنرجع لأصلها. */
-const imgSrc = (src, sizes) => {
+/* صور مصغّرة (tools/thumbs.py): assets/s بعرض 224 و t بعرض 360 و m بعرض 720، والأصل لصفحة المنتج والوصفة بس.
+   sizes هو عرض المكان على الشاشة، والمتصفح بيختار المقاس. التحميل نفسه في lazy.js.
+   صورة ملهاش مصغّرة (مرفوعة جديد) بنرجع لأصلها. */
+const imgSrc = (src, sizes = "100px") => {
   const t = String(src).replace(/^assets\/(?=(recipes\/)?[^/]+\.webp$)/, "assets/t/");
-  return t !== src && sizes ? `sizes="${sizes}" srcset="${t} 360w, ${t.replace("/t/", "/m/")} 720w" src="${t}"` : `src="${t}"`;
+  return t !== src ? `sizes="${sizes}" data-srcset="${t.replace("/t/", "/s/")} 224w, ${t} 360w, ${t.replace("/t/", "/m/")} 720w" data-src="${t}"` : `data-src="${t}"`;
 };
 document.addEventListener("error", event => {
-  const img = event.target, small = img.tagName === "IMG" && (img.currentSrc || img.src).match(/\/assets\/[tm]\/(.+)$/);
+  const img = event.target, small = img.tagName === "IMG" && (img.currentSrc || img.src).match(/\/assets\/[stm]\/(.+)$/);
   if (!small) return;
   img.removeAttribute("srcset");
   img.src = "assets/" + small[1];
 }, true);
 const CARD_SIZES = "(min-width: 900px) 290px, 45vw";
-const photo = (name, className = "", sizes = "") => name
-  ? `<img class="${className}" loading="lazy" ${imgSrc(`assets/${name}.webp`, sizes)} alt="">`
+const photo = (name, className = "", sizes) => name
+  ? `<img class="${className}" ${imgSrc(`assets/${name}.webp`, sizes)} alt="">`
   : `<div class="photo-pending ${className}"><span>الصورة قريبًا</span></div>`;
 const whatsapp = "https://wa.me/201556099092";
 const whatsappLink = message => whatsapp + "?text=" + encodeURIComponent(message);
@@ -260,7 +261,7 @@ const reviewsOf = product => realReviews.get(product.id) ?? [];
 const safeUrl = url => /^https?:\/\//i.test(url ?? "") ? attr(url) : "";
 function reviewCard(r) {
   const img = safeUrl(r.image), link = safeUrl(r.link), name = r.name || "عميل بيت الهنا";
-  return `<li class="pp-rv">${img ? `<a class="rv-shot" href="${img}" target="_blank" rel="noopener"><img src="${img}" alt="صورة تعليق ${attr(name)}" loading="lazy"></a>` : ""}
+  return `<li class="pp-rv">${img ? `<a class="rv-shot" href="${img}" target="_blank" rel="noopener"><img data-src="${img}" alt="صورة تعليق ${attr(name)}"></a>` : ""}
     ${r.name || r.body || r.stars ? `<div class="pp-rv-top"><span class="pp-rv-av" aria-hidden="true">${attr(name.charAt(0))}</span><span class="pp-rv-who"><b>${attr(name)}</b></span>${r.stars ? `${starRow(r.stars)}<span class="sr-only">${r.stars} من 5</span>` : ""}</div>` : ""}
     ${r.body ? `<p>${attr(r.body)}</p>` : ""}${link ? `<a class="pp-link rv-link" href="${link}" target="_blank" rel="noopener">عرض التعليق الأصلي</a>` : ""}</li>`;
 }
@@ -310,7 +311,7 @@ function recipesRow(product) {
   const list = direct.length ? direct : relatedRecipes(product);
   if (!list.length) return "";
   return `<section class="pp-rx2" aria-labelledby="pp-rx2-title"><h3 id="pp-rx2-title">${direct.length ? "وصفات <b>تستخدم هذا المنتج</b>" : "وصفات <b>تناسبه</b>"} <span class="pp-rx2-n">${number.format(Math.min(list.length, 10))}</span></h3>
-    <div class="pp-rx2-row">${list.slice(0, 10).map(r => `<button type="button" class="pp-rx2-card" data-recipe="${attr(r.id)}"><img loading="lazy" ${imgSrc(attr(r.photo), "230px")} alt="" width="160" height="120"><b>${attr(latinDigits(r.title))}</b>${r.time ? `<small>${attr(latinDigits(String(r.time).replace(/\.$/, "")))}</small>` : ""}</button>`).join("")}</div></section>`;
+    <div class="pp-rx2-row">${list.slice(0, 10).map(r => `<button type="button" class="pp-rx2-card" data-recipe="${attr(r.id)}"><img ${imgSrc(attr(r.photo), "230px")} alt="" width="160" height="120"><b>${attr(latinDigits(r.title))}</b>${r.time ? `<small>${attr(latinDigits(String(r.time).replace(/\.$/, "")))}</small>` : ""}</button>`).join("")}</div></section>`;
 }
 /* دايرة منتج في الشريط البرتقاني (صفحة المنتج، مكونات الباكدج، الوصفة): + والصورة و− والاسم والسعر */
 function stepChip(key, attrs, {why = "", plus, minus, qty}) {
