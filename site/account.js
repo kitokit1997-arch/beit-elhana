@@ -24,19 +24,9 @@ function track(status) {
   return `<ol class="bh-track" aria-label="حالة الطلب">${STEPS.map(([, t], i) =>
     `<li class="${i <= at ? "done" : ""}"${i === at ? ' aria-current="step"' : ""}>${t}</li>`).join("")}</ol>`;
 }
-const TIERS = [
-  {min: 0, name: "أساسي"},
-  {min: 10000, name: "فضي"},
-  {min: 20000, name: "ذهبي"},
-  {min: 50000, name: "بلاتيني"}
-];
-
 let profile = null;
 let ordersCache = null;
 let productsCache = null;
-
-const tierName = points => TIERS.reduce((acc, t) => (Number(points) || 0) >= t.min ? t.name : acc, TIERS[0].name);
-const nextTier = points => TIERS.find(t => (Number(points) || 0) < t.min) || null;
 
 window.bhUser = () => profile && (profile.name || profile.phone) ? {name: profile.name || "", phone: profile.phone || ""} : null;
 
@@ -57,7 +47,7 @@ function card(html) {
 }
 
 /* ---------- تسجيل الدخول ---------- */
-const LOGO = `<img class="bh-logo" src="assets/brand.webp" alt="بيت الهنا" width="84" height="84">`;
+const LOGO = `<img class="bh-logo" src="assets/brand-m.webp" alt="بيت الهنا" width="84" height="84">`;
 const OPT = `<small>(اختياري)</small>`;
 const PASS_HINT = "6 أحرف على الأقل، وتشمل حروفًا وأرقامًا";
 /* الاسم: الأول والثاني مطلوبين، واللقب وتاريخ الميلاد اختياريين */
@@ -107,11 +97,13 @@ const JOIN_KEY = "bh-join";
 let join = null;
 const joinToken = () => { try { return localStorage.getItem(JOIN_KEY) || ""; } catch { return ""; } };
 const joinDone = () => { join = null; try { localStorage.removeItem(JOIN_KEY); } catch {} };
+/* رمز العميل (?m=) والكود القديم (?c=): من بره الرمز بيفتح الموقع بس، فبنمسحهم من العنوان من غير أي بيانات.
+   الرمز بيتقري من جوه الكاشير بس */
 {
   const q = new URLSearchParams(location.search), t = q.get("join");
-  if (t) {
+  if (t || q.has("c") || q.has("m")) {
     if (/^[0-9a-f]{32}$/.test(t)) try { localStorage.setItem(JOIN_KEY, t); } catch {}
-    q.delete("join");
+    ["join", "c", "m"].forEach(k => q.delete(k));
     history.replaceState(history.state, "", location.pathname + (q.size ? "?" + q : "") + location.hash);
   }
 }
@@ -194,18 +186,16 @@ async function viewAccount() {
   /* عمولة كود العميل: المتاح في commission_balance، واللي لسه بيتحصّل في commission_pending */
   const commission = Number(profile.commission_balance) || 0;
   const commissionPending = Number(profile.commission_pending) || 0;
-  const next = nextTier(points);
   card(`
     <h2 id="login-title">مرحبًا ${esc(profile.name || "")}</h2>
     <p class="lg-sub" dir="ltr">${esc(profile.phone || profile.email || "")}</p>
     <div class="bh-stats">
       <div><b>${money(balance)}</b><span>كاش باك متاح</span></div>
-      <div><b>${new Intl.NumberFormat("en-US").format(points)}</b><span>نقطة (${esc(tierName(points))})</span></div>
+      <div><b>${new Intl.NumberFormat("en-US").format(points)}</b><span>نقطة</span></div>
       ${commission > 0 || commissionPending > 0 ? `<div><b>${money(commission)}</b><span>عمولة كودك</span></div>` : ""}
     </div>
     <div id="bh-mycard"></div>
     ${commissionPending > 0 ? `<p class="bh-hint">قيد التحصيل: ${money(commissionPending)} — تصبح متاحة بعد تسليم الطلب.</p>` : ""}
-    ${next ? `<p class="bh-hint">باقي ${new Intl.NumberFormat("en-US").format(next.min - points)} نقطة للوصول إلى مستوى ${esc(next.name)}.</p>` : ""}
     <div class="bh-actions">
       <button type="button" class="cta-honey" data-bh="orders">طلباتي</button>
       <button type="button" class="bh-ghost" data-bh="edit">تعديل بياناتي</button>
@@ -216,7 +206,7 @@ async function viewAccount() {
 }
 
 /* ---------- بطاقتي: المستوى وكود الخصم ورمز QR ---------- */
-const CARD_URL = "https://beit-elhana-live.vercel.app/?c=";
+const CARD_URL = "https://beit-elhana-live.vercel.app/?m=";
 const pct = v => Math.round((Number(v) || 0) * 1000) / 10 + "%";
 const sameCode = (a, b) => !!a && String(a).trim().toUpperCase() === String(b || "").trim().toUpperCase();
 /* null لو مش داخل، أو القاعدة لسه من غير الدالة: الصفحة تفضل زي ما هي */
@@ -231,20 +221,20 @@ async function loadMyCard() {
 async function showMyCard(host) {
   const c = await loadMyCard();
   if (!c || !host.isConnected) return;
+  /* النسبة الصفر مابتتعرضش */
+  const rates = [["خصمك بكودك", c.own_pct], ["خصم من يستخدم كودك", c.buyer_pct], ["عمولتك من شرائه", c.commission_pct]].filter(([, v]) => Number(v) > 0);
+  /* من غير رمز (القاعدة لسه القديمة) البطاقة بتظهر بالكود بس */
+  const token = /^[0-9a-f]{32}$/.test(c.qr_token || "") ? c.qr_token : "";
   const period = Number(c.window_days) === 180 || !c.window_days ? "آخر 6 أشهر" : "آخر " + Number(c.window_days) + " يومًا";
   host.innerHTML = `<section class="bh-mc" aria-labelledby="bh-mc-title">
     <h3 id="bh-mc-title">بطاقتي</h3>
     <p class="bh-mc-who"><b>${esc(c.name || profile?.name || "")}</b>${c.level ? `<span>${esc(c.level)}</span>` : ""}</p>
     <p class="bh-hint">مشترياتك في ${period}: <b>${money(c.spent)}</b></p>
     ${c.next ? `<p class="bh-hint">باقي <b>${money(c.next.left)}</b> للوصول إلى مستوى ${esc(c.next.name)}.</p>` : c.next === null ? `<p class="bh-hint">أنت في أعلى مستوى.</p>` : ""}
-    <dl class="bh-mc-rates">
-      <div><dt>خصمك بكودك</dt><dd>${pct(c.own_pct)}</dd></div>
-      <div><dt>خصم من يستخدم كودك</dt><dd>${pct(c.buyer_pct)}</dd></div>
-      <div><dt>عمولتك من شرائه</dt><dd>${pct(c.commission_pct)}</dd></div>
-    </dl>
-    <canvas class="bh-mc-qr" width="360" height="360" role="img" aria-label="رمز QR لكودك" hidden></canvas>
+    ${rates.length ? `<dl class="bh-mc-rates">${rates.map(([k, v]) => `<div><dt>${k}</dt><dd>${pct(v)}</dd></div>`).join("")}</dl>` : ""}
+    <canvas class="bh-mc-qr" width="360" height="360" role="img" aria-label="رمز QR لحسابك" hidden></canvas>
+    ${token ? `<p class="bh-hint">هذا الرمز <b>يُقدَّم للكاشير</b> في الفرع لتُضاف الفاتورة إلى حسابك.</p>` : ""}
     <p class="bh-mc-code"><bdi dir="ltr">${esc(c.code)}</bdi><button type="button" data-mc="copy">نسخ الكود</button></p>
-    <p class="bh-hint">اعرض هذا الرمز على موظف الفرع لتُضاف الفاتورة إلى حسابك.</p>
     <button type="button" class="bh-ghost" data-mc="share" hidden>حفظ البطاقة كصورة أو مشاركتها</button>
   </section>`;
   /* النافذة فوق الرسالة السريعة، فالتأكيد بيظهر على الزرار نفسه */
@@ -253,8 +243,9 @@ async function showMyCard(host) {
     try { await navigator.clipboard.writeText(c.code); button.textContent = "تم النسخ ✓"; }
     catch { button.textContent = "تعذر النسخ، انقل الكود يدويًا"; }
   });
+  if (!token) return;
   try {
-    const qr = await window.bhQr(), url = CARD_URL + encodeURIComponent(c.code);
+    const qr = await window.bhQr(), url = CARD_URL + token;
     const canvas = host.querySelector(".bh-mc-qr");
     qr(canvas.getContext("2d"), url, 0, 0, canvas.width);
     canvas.hidden = false;
@@ -295,37 +286,9 @@ async function cardImage(c, qr, url) {
   qr(x, url, 240, 390, 600);
   x.direction = "ltr"; x.font = `700 88px ${family}`; x.fillStyle = "#0F3D3E"; x.textAlign = "center";
   x.fillText(c.code, 540, 1100);
-  text("خصم " + pct(c.buyer_pct) + " عند استخدام الكود", 1200, 44, "#7E4A12");
-  text("امسح الرمز أو اكتب الكود عند الشراء", 1280, 34, "#546E6B");
+  if (Number(c.buyer_pct) > 0) text("خصم " + pct(c.buyer_pct) + " عند استخدام الكود", 1200, 44, "#7E4A12");
+  text("الرمز يُقدَّم للكاشير، والكود يُكتب في خانة كود الخصم", 1280, 34, "#546E6B");
   return new Promise((ok, fail) => cv.toBlob(b => b ? ok(b) : fail(new Error("image")), "image/png"));
-}
-
-/* اللي فتح رابط كود (?c=): صاحبه يشوف بطاقته، وغيره يشوف الاسم الأول والمستوى والخصم بس */
-async function openCodeLink() {
-  const code = (new URLSearchParams(location.search).get("c") || "").trim().toUpperCase();
-  if (!code || code.length > 20) return;
-  const seen = "bh-card-seen:" + code;
-  try { if (sessionStorage.getItem(seen)) return; } catch {}
-  const mine = await loadMyCard();
-  const own = sameCode(mine?.code, code);
-  let pub = null;
-  if (!own) {
-    try { pub = await db.rpc("site_card_public", {p_code: code}, {anon: true}); } catch { return; }
-    if (!pub?.found) return;
-  }
-  if (document.readyState !== "complete") await new Promise(done => window.addEventListener("load", done, {once: true}));
-  if (document.querySelector("dialog[open]:not(#quiz-dialog)")) return;
-  try { sessionStorage.setItem(seen, "1"); } catch {}
-  dlg.showModal();
-  if (own) { await viewAccount(); return; }
-  const first = String(pub.first_name || "").trim().split(/\s+/)[0];
-  card(`${LOGO}
-    <h2 id="login-title">كود ${esc(first)}</h2>
-    ${pub.level ? `<p class="lg-sub">المستوى: ${esc(pub.level)}</p>` : ""}
-    <p class="bh-mc-offer">خصمك <b>${pct(pub.buyer_pct)}</b> عند استخدام الكود</p>
-    <p class="bh-mc-code"><bdi dir="ltr">${esc(code)}</bdi></p>
-    <p class="bh-hint">يُضاف الكود تلقائيًا عند تأكيد طلبك.</p>
-    <button type="button" class="cta-honey lg-go" data-bh="shop">ابدأ التسوق</button>`);
 }
 
 function viewEdit(message) {
@@ -494,7 +457,7 @@ async function checkCode(raw) {
     const own = sameCode(mine?.code, code);
     codeInfo = own ? {code, ...info, buyer_pct: mine.own_pct, commission_pct: 0} : {code, ...info};
     renderCart();
-    const off = " · خصم " + pct(codeInfo.buyer_pct) + " على الطلب";
+    const off = Number(codeInfo.buyer_pct) > 0 ? " · خصم " + pct(codeInfo.buyer_pct) + " على الطلب" : "";
     codeMsg(own ? "كودك الخاص" + (mine.level ? " · " + mine.level : "") + off : "كود " + (info.owner_name || "") + (info.owner_level ? " · " + info.owner_level : "") + off, false);
     try { localStorage.setItem(CODE_KEY, code); } catch {}
   } catch (e) {
@@ -532,10 +495,9 @@ document.addEventListener("input", event => {
 function prefillCode() {
   const el = codeInput();
   if (!el || el.value) return;
-  const fromUrl = new URLSearchParams(location.search).get("c");
   let saved = null;
   try { saved = localStorage.getItem(CODE_KEY); } catch {}
-  const code = (fromUrl || saved || "").trim();
+  const code = (saved || "").trim();
   if (!code) return;
   el.value = code.toUpperCase();
   checkCode(el.value);
@@ -756,7 +718,6 @@ dlg?.addEventListener("click", async event => {
   else if (action === "edit") viewEdit();
   else if (action === "reorder") await reorder(event.target.closest("[data-bh=reorder]").dataset.order);
   else if (action === "reload") { dlg.close(); location.href = "#shop"; location.reload(); }
-  else if (action === "shop") { dlg.close(); window.bhGo?.("#shop"); }
   else if (action === "finish") { dlg.close(); location.href = "#shop"; location.reload(); }
   else if (action === "out") { await db.signOut(); profile = null; paintButton(); dlg.close(); }
 });
@@ -945,6 +906,5 @@ window.bhConfig?.().then(cfg => {
   let open = false;
   try { open = sessionStorage.getItem("bh-open-orders") === "1"; sessionStorage.removeItem("bh-open-orders"); } catch {}
   if (open && db.signedIn()) { dlg.showModal(); viewOrders(); }
-  else if (!link) openCodeLink();
 })();
 })();

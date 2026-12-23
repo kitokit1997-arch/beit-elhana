@@ -58,7 +58,7 @@ const giftArt = (id, cls = "gift-photo") => {
   if (tierIcons[id]) return `<span class="${cls} tier-art${id === "t2000" ? " is-both" : ""}">${tierIcons[id]}</span>`;
   if (id === "ship") return `<span class="${cls} gift-ship">${truckSVG}</span>`;
   const name = imageOf(giftOption(id).sku);
-  if (cls.includes("go-img") && cutImages.has(name)) return `<img class="${cls} go-cut" src="assets/cut/${name}.webp" alt="" loading="lazy">`;
+  if (cls.includes("go-img") && cutImages.has(name)) return `<img class="${cls} go-cut" data-src="assets/cut/${name}.webp" alt="">`;
   return photo(name, cls);
 };
 window.giftTiers = {gifts, unlocked: unlockedGifts, next: nextGift, products: giftProducts, option: giftOption, art: giftArt};
@@ -117,7 +117,7 @@ const listSkus = uniqueBy(swaps.map(swap => swap.sku), productOf);
 function productCard(sku, index) {
   const {product, option} = variants.get(sku);
   return `<article class="pl-card" style="--i:${index}">
-    <a class="pl-photo" data-product="${product.id}" href="#sku=${option[3] ?? ""}" aria-label="تفاصيل ${product.name}">${photo(imageOf(sku), "pl-img")}</a>
+    <a class="pl-photo" data-product="${product.id}" href="#sku=${option[3] ?? ""}" aria-label="تفاصيل ${product.name}">${photo(imageOf(sku), "pl-img", "(min-width: 900px) 240px, 40vw")}</a>
     <div class="pl-copy"><h3>${product.name}</h3><small>${sizeOf(sku)}</small><strong class="price">${money(priceOf(sku))}</strong></div>
     <button type="button" class="pl-add" data-swap-add="${sku}"><span>أضفه إلى السلة</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
   </article>`;
@@ -201,7 +201,7 @@ function suggestBasket(target) {
 function setupNeeds() {
   const list = get("need-icons");
   if (!list) return;
-  list.innerHTML = needs.map(need => `<li><button type="button" class="qs-need" data-need="${need.id}" aria-pressed="${!offNeeds.has(need.id)}"><span class="qs-need-ic"><img src="assets/cats/${need.id}.webp" alt="" width="120" height="120" loading="lazy" decoding="async"><i class="qs-x" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></i></span><small>${need.label}</small></button></li>`).join("");
+  list.innerHTML = needs.map(need => `<li><button type="button" class="qs-need" data-need="${need.id}" aria-pressed="${!offNeeds.has(need.id)}"><span class="qs-need-ic"><img data-src="assets/cats/${need.id}.webp" alt="" width="120" height="120" decoding="async"><i class="qs-x" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></i></span><small>${need.label}</small></button></li>`).join("");
   /* الشريط بيتسحب: باللمس (سكرول عادي) وبالماوس (سحب). السحب ما يعتبرش دوسة. */
   let drag = null, moved = false;
   list.addEventListener("pointerdown", event => {
