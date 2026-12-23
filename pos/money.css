@@ -1,0 +1,8 @@
+/* المصروفات */
+#exloc:not(:empty){margin-bottom:10px}
+.examt input[type=number]{font-size:38px;font-weight:800;text-align:center;padding:14px;min-height:80px;color:var(--green)}
+.extags{display:flex;gap:8px}
+.extags .chip{flex:1;justify-content:center;min-height:48px;font-size:16px}
+.mvform textarea{resize:vertical}
+.exh{margin-top:20px}
+.exme{font-weight:700;padding:10px 0}

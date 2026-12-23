@@ -1,0 +1,41 @@
+/* الشيت */
+.nt-box{display:flex;flex-direction:column;gap:10px;overflow-wrap:anywhere}
+.nt-box>*{flex-shrink:0}
+.nt-box p{margin:0}
+.nt-box .chip,.nt-btn,.nt-x{min-height:44px}
+.nt-head{gap:8px}
+.nt-head h2{margin:0;font-size:18px}
+.nt-btn{display:inline-flex;align-items:center;gap:6px;border:1.5px solid var(--line);background:#fff;color:var(--green);border-radius:999px;padding:0 14px;font-weight:700;font-size:14px}
+.nt-btn svg,.nt-x svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.nt-x{flex:0 0 44px;width:44px;border:0;border-radius:12px;background:var(--wash);color:var(--green);display:grid;place-items:center}
+.nt-tools{justify-content:flex-start}
+.nt-tools .chip:disabled{opacity:.45}
+.nt-day{margin:14px 0 2px;font-size:13px;font-weight:800;color:var(--muted)}
+.nt-item{display:flex;gap:12px;padding:12px 10px;border-bottom:1px solid var(--line);border-radius:12px}
+.nt-item.unread{background:var(--sand);border-inline-start:4px solid var(--cta)}
+.nt-ic{flex:0 0 40px;width:40px;height:40px;border-radius:12px;background:var(--wash);color:var(--green);display:grid;place-items:center}
+.nt-ic svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.nt-b{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.nt-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.nt-title{font-size:15px;line-height:1.4}
+.nt-new{background:var(--cta);color:#fff;border-radius:999px;padding:1px 8px;font-size:11px;font-weight:800}
+.nt-body{font-size:14px;line-height:1.6;white-space:pre-line;overflow-wrap:anywhere}
+.nt-meta{font-size:12px}
+.nt-empty{display:flex;flex-direction:column;align-items:center;gap:10px;padding:28px 12px;color:var(--muted);text-align:center}
+.nt-empty svg{width:40px;height:40px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.nt-err{color:var(--bad);font-weight:700;padding:12px 0}
+
+/* إعدادات الأنواع */
+.nt-pref{display:flex;gap:12px;align-items:center;min-height:56px;padding:6px 0;border-bottom:1px solid var(--line)}
+.nt-pt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.nt-pt b{font-size:15px}
+.nt-sw{flex:0 0 auto;width:56px;height:44px;border:0;background:none;padding:0;display:grid;place-items:center;border-radius:999px}
+.nt-sw span{position:relative;display:block;width:48px;height:28px;border-radius:999px;background:#B9CFCD;transition:background-color .2s}
+.nt-sw span::after{content:"";position:absolute;top:3px;inset-inline-start:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #07292A55;transition:inset-inline-start .2s}
+.nt-sw.on span{background:var(--green)}
+.nt-sw.on span::after{inset-inline-start:23px}
+.nt-sw:focus-visible{outline:3px solid var(--cta);outline-offset:2px}
+.nt-browser{display:flex;flex-direction:column;gap:8px;margin-top:14px;padding:14px}
+.nt-browser .btn{align-self:flex-start;min-height:44px}
+.nt-browser .tag{align-self:flex-start}
+@media (prefers-reduced-motion: reduce){.nt-sw span,.nt-sw span::after{transition:none}}

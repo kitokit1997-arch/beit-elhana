@@ -1,0 +1,22 @@
+/* المخزون: الأذونات والمرتجع */
+#mvloc:not(:empty){margin-bottom:10px}
+.mvform{display:flex;flex-direction:column;gap:10px;margin-bottom:12px}
+.mvform>.chip{align-self:flex-start;min-height:44px}
+.mvform .btn{min-height:48px}
+.mvhist{margin-bottom:12px}
+.mvhist summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:8px;font-weight:700;color:var(--green)}
+.mvhist summary::after{content:"+";margin-inline-start:auto;font-size:22px}
+.mvhist[open] summary::after{content:"−"}
+.mvrec{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:8px;display:flex;flex-direction:column;gap:6px;overflow-wrap:anywhere}
+.mvrec .chip{min-height:44px}
+.mvhint{margin-bottom:8px}
+.mvfind{margin-bottom:10px}
+.mvfind input{flex:1;min-width:0}
+.mvfind .btn{min-width:52px;min-height:48px;display:grid;place-items:center}
+.mvfind svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.mvadd{display:grid;place-items:center;min-width:44px;height:44px;padding:0 8px;border:0;border-radius:12px;background:var(--wash);color:var(--green);font-weight:800;font-size:18px}
+.mvadd.on{background:var(--sand);color:var(--cta-d)}
+.mvbar{position:sticky;bottom:calc(var(--nav) + 8px);z-index:15}
+.mvbar .btn{width:100%;min-height:52px;box-shadow:0 6px 20px rgba(7,41,42,.25)}
+#sh .prow .step button{width:44px;height:44px}
+#sh .prow button.pqr:disabled{color:inherit;opacity:1}
