@@ -288,16 +288,18 @@ header .top>nav.top-links{display:none}
 /* منتجات ممكن تعجبك */
 .cu{margin-top:16px}
 .cu h3{margin:0 0 8px;font-size:1rem;color:var(--c-olive-deep)}
-.cu-row{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x proximity;padding:2px 2px 8px;scrollbar-width:none;margin-inline:-16px;padding-inline:16px}
-.cu-card{position:relative;flex:0 0 128px;scroll-snap-align:start;display:grid;justify-items:center;gap:2px;padding:10px 8px 12px;border:0;border-radius:22px 22px 22px 8px;background:#fff;box-shadow:0 8px 20px -16px #07292A88;font:inherit;color:var(--c-olive-deep);cursor:pointer;text-align:center;transition:transform 120ms var(--ease-out)}
-.cu-card:active{transform:scale(.96)}
-.cu-photo,.cu-card .photo-pending{width:72px;height:72px;object-fit:contain}
-.cu-card b{font-size:.8rem;line-height:1.4;font-weight:700;min-height:2.8em;display:grid;place-items:center}
-.cu-card small{font-size:.8rem;color:var(--c-olive)}
-.cu-card i{position:absolute;top:8px;inset-inline-end:8px;width:30px;height:30px;border-radius:50%;background:var(--c-honey);color:#2A1806;font-style:normal;font-weight:700;display:grid;place-items:center}
+.cu-row{display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:10px 6px;align-items:start}
+.cu-card{display:grid;justify-items:center;align-content:start;gap:1px;min-width:0;padding:2px 0;border:0;background:none;font:inherit;color:var(--c-olive-deep);text-align:center;cursor:pointer}
+.cu-card:active{transform:scale(.95)}
+.cu-ring{position:relative;display:grid;place-items:center;width:64px;height:64px;border-radius:50%;background:#fff;box-shadow:0 0 0 2.5px var(--c-honey)}
+.cu-ring .cu-photo,.cu-ring .photo-pending{width:48px;height:48px;object-fit:contain;border-radius:50%;overflow:hidden;font-size:.55rem}
+.cu-card b{font-size:.7rem;line-height:1.35;font-weight:700;margin-top:5px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.cu-card small{font-size:.7rem;color:var(--c-olive)}
+.cu-card i{position:absolute;bottom:-3px;inset-inline-end:-3px;width:22px;height:22px;border-radius:50%;background:var(--c-honey);color:#2A1806;font-style:normal;font-weight:800;line-height:1;display:grid;place-items:center}
+.cu-more .cu-ring{background:var(--c-honey);color:#2A1806;font-weight:800;font-size:.95rem;direction:ltr}
 .cu-card.added i{background:var(--c-olive);color:#fff;font-size:0}
-.cu-card.added i::before{content:"✓";font-size:.9rem}
-.cu-card:focus-visible{outline:3px solid var(--c-honey);outline-offset:2px}
+.cu-card.added i::before{content:"✓";font-size:.75rem}
+.cu-card:focus-visible{outline:3px solid var(--c-honey);outline-offset:2px;border-radius:14px}
 /* المنطقة والإجمالي */
 #cart-dialog .cart-controls{margin-top:16px;padding:14px;border-radius:26px 26px 26px 10px;background:#fff;box-shadow:0 8px 20px -16px #07292A88}
 #cart-dialog .cart-controls>label{font-size:.92rem;margin-bottom:6px}
@@ -357,7 +359,6 @@ footer{margin-top:var(--sec-gap)}
 /* الشريط العمودي للهدايا على الحافة: نسيب له مساحة عشان مايغطيش المحتوى */
 @media (max-width:760px){main.wrap{width:auto;margin-inline:13px 35px}}
 
-.cu-card .cu-why{font-size:.75rem;line-height:1.4;color:var(--c-muted)}
 
 /* علامات مراحل الهدايا: فيونكة، عربية، والاتنين */
 .tier-art{display:flex;align-items:center;justify-content:center;gap:2px}

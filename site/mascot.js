@@ -138,6 +138,10 @@ function show(html, {menu = false, ms = 4000} = {}) {
   open = menu;
   bubble.innerHTML = html;
   bubble.classList.toggle("is-menu", menu);
+  /* أي كلام (غير قايمة التواصل) بيطلع صغير تحت خالص عشان مايغطيش الصفحة */
+  const note = !html.includes("m-socials");
+  bubble.classList.toggle("is-note", note);
+  bubble.style.bottom = note ? navH() + 22 + "px" : "";
   bubble.hidden = false; bubble.classList.remove("in"); void bubble.offsetWidth; bubble.classList.add("in");
   btn.setAttribute("aria-expanded", String(menu));
   fitBubble();

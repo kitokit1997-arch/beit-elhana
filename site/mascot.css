@@ -75,3 +75,11 @@
 .hanno-help{display:inline-grid;place-items:center;width:28px;height:28px;padding:0;border:0;border-radius:50%;background:var(--c-olive-wash,#E6F0EF);color:var(--c-olive-deep,#07292A);font:700 .85rem/1 Cairo,system-ui,sans-serif;cursor:pointer;vertical-align:middle;position:relative}
 .hanno-help::before{content:"";position:absolute;inset:-8px}
 .hanno-help:focus-visible{outline:3px solid var(--c-honey,#C9822F);outline-offset:2px}
+
+/* رسايل هنّو: شريط صغير تحت في نص الشاشة */
+.mascot #mascot-bubble.is-note{z-index:2;position:fixed;left:50%;right:auto;top:auto;translate:-50% 0;width:max-content;max-width:min(340px,calc(100vw - 24px));padding:4px 14px;border-radius:999px;font-size:.78rem;line-height:1.45}
+.mascot #mascot-bubble.is-note .m-hint{max-width:none;min-height:36px;padding:2px;font-weight:600;text-align:center}
+.mascot #mascot-bubble.is-note .m-title{display:inline;margin:0 8px 0 0}
+.mascot #mascot-bubble.is-note .m-actions{display:inline-flex}
+.mascot #mascot-bubble.is-note .m-actions a{min-height:36px;padding:2px 12px;font-size:.78rem}
+body:has(#mascot-bubble.is-note:not([hidden])) .toast{bottom:calc(150px + env(safe-area-inset-bottom))}

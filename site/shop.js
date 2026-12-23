@@ -2,7 +2,7 @@
    والجدول ده احتياطي لو القاعدة مش متاحة. zones: اسم المكان ← [المكان، السعر، المدة، كود المجموعة، اسم المجموعة] */
 const zoneGroups = {
   cairo:   {label:"القاهرة والجيزة", fee:74, eta:"1–2 يوم عمل", areas:["القاهرة","الجيزة"]},
-  suburbs: {label:"ضواحي القاهرة والجيزة", fee:81, eta:"1–2 يوم عمل", areas:["مدينتي","الشروق","العبور","بدر","المستقبل","الحوامدية","البدرشين","الصف","العياط","أطفيح"]},
+  suburbs: {label:"ضواحي القاهرة والجيزة", fee:81, eta:"1–2 يوم عمل", areas:["مدينتي","الرحاب","الشروق","العبور","بدر","المستقبل","الحوامدية","البدرشين","الصف","العياط","أطفيح"]},
   alex:    {label:"الإسكندرية", fee:92, eta:"2–3 أيام عمل", areas:["الإسكندرية"]},
   canal:   {label:"محافظات القناة", fee:99, eta:"2–3 أيام عمل", areas:["الإسماعيلية","بورسعيد","السويس"]},
   delta:   {label:"محافظات الدلتا", fee:106, eta:"2–3 أيام عمل", areas:["القليوبية","المنوفية","الغربية","الشرقية","الدقهلية","كفر الشيخ","دمياط","البحيرة"]},
@@ -658,10 +658,11 @@ get("filters").innerHTML = [["all","كل المنتجات",null], ...shopCategor
 function setZones(groups) {
   const select = get("shipping-zone"), before = select.value;
   for (const key of Object.keys(zones)) delete zones[key];
-  select.querySelectorAll("optgroup").forEach(el => el.remove());
+  select.querySelectorAll("optgroup, option:not([value=''])").forEach(el => el.remove());
   for (const [key, g] of Object.entries(groups).sort((a, b) => (a[1].sort ?? 0) - (b[1].sort ?? 0))) {
-    const box = document.createElement("optgroup");
-    box.label = g.label;
+    /* مدن الضواحي بتتكتب كل واحدة لوحدها من غير كلمة "ضواحي" (طلب المالك) */
+    const box = key === "suburbs" ? document.createDocumentFragment() : document.createElement("optgroup");
+    if (key !== "suburbs") box.label = g.label;
     for (const area of g.areas?.length ? g.areas : [g.label]) {
       zones[area] = [area, Number(g.fee) || 0, g.eta ?? "", key, g.label];
       box.append(new Option(area, area));

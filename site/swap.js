@@ -47,9 +47,9 @@ const FIRST_GIFT = Math.min(...gifts.map(gift => gift.min));
 const unlockedGifts = subtotal => gifts.filter(gift => subtotal >= gift.min);
 const nextGift = subtotal => gifts.find(gift => subtotal < gift.min) ?? null;
 const truckSVG = '<svg class="gift-truck" viewBox="0 0 48 48" aria-hidden="true"><path d="M4 14h24v18H4zM28 20h9l7 7v5H28z" fill="var(--c-olive-wash)" stroke="var(--c-olive)" stroke-width="2.4" stroke-linejoin="round"/><circle cx="13" cy="34" r="4.2" fill="#fff" stroke="var(--c-olive)" stroke-width="2.4"/><circle cx="36" cy="34" r="4.2" fill="#fff" stroke="var(--c-olive)" stroke-width="2.4"/><path d="M9 20h10M9 25h6" stroke="var(--c-honey)" stroke-width="2.4" stroke-linecap="round"/></svg>';
-/* الفيونكة: علامة الهدية */
-const bowSVG = '<svg class="gift-bow" viewBox="0 0 48 48" aria-hidden="true"><g stroke="var(--c-honey-text)" stroke-width="2.2" stroke-linejoin="round"><path d="M21 26 12 43l7-2 4 5 4-18z" fill="var(--c-honey)"/><path d="m27 26 9 17-7-2-4 5-4-18z" fill="var(--c-honey)"/><path d="M22 22C15 8 5 6 4 12s2 15 5 16 9-1 13-6z" fill="var(--c-gold)"/><path d="M26 22C33 8 43 6 44 12s-2 15-5 16-9-1-13-6z" fill="var(--c-gold)"/><rect x="18.5" y="16.500" width="11" height="12" rx="4.500" fill="var(--c-honey)"/></g></svg>';
-/* علامة كل مرحلة: 500 فيونكة · 1000 عربية · 2000 فيونكة + عربية */
+/* علبة هدية عليها فيونكة */
+const bowSVG = '<svg class="gift-bow" viewBox="0 0 48 48" aria-hidden="true"><g stroke="var(--c-honey-text)" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><rect x="8" y="23" width="32" height="21" rx="3" fill="var(--c-gold)"/><rect x="5" y="16" width="38" height="9" rx="2.5" fill="var(--c-gold)"/><path d="M20.5 16h7v28h-7z" fill="var(--c-honey)"/><path d="M24 16C20 6 11 4 11 10s8 6 13 6z" fill="var(--c-honey)"/><path d="M24 16c4-10 13-12 13-6s-8 6-13 6z" fill="var(--c-honey)"/></g></svg>';
+/* علامة كل مرحلة: 500 علبة هدية · 1000 عربية · 2000 علبة + عربية */
 const tierIcons = {t500: bowSVG, t1000: truckSVG, t2000: bowSVG + truckSVG};
 /* صورة الخيار: منتج أو عربية توصيل */
 /* على الخلفية الزيتي (كارت العروض) بنستخدم صورة العبوة مقصوصة من غير خلفية (assets/cut/) */
@@ -484,7 +484,11 @@ function setupMeter() {
     if (!keys.length || !addCartSelection(keys)) return;
     toast("الباقة اتضافت للسلة " + (giftLine(sumPicks(picks)) ? "ومعاها هديتك 🎁" : ""));
     updateSwapCounter();
-    openCart();
+    /* من غير ما السلة تفتح: العميل يكمل تصفح والصور بتطير للسلة */
+    const shots = [...get("swap-meter").querySelectorAll("img")].filter(img => img.getBoundingClientRect().width).slice(-3);
+    if (!window.bhFlyToCart) bumpCart();
+    else if (shots.length) shots.forEach((img, i) => setTimeout(() => window.bhFlyToCart(img), i * 130));
+    else window.bhFlyToCart(get("basket-add"));
   });
   renderGiftPicker();
   onInput();
@@ -613,11 +617,45 @@ document.addEventListener("click", event => {
   if (card && !reduceMotion()) { card.classList.remove("tick"); void card.offsetWidth; card.classList.add("tick"); }
 });
 
+/* ترشيحات السلة: المكمّلات الأول، وبعدها منتج من كل قسم رئيسي بأسعار مختلفة، وبعدين لفّة تانية وتالتة للمزيد */
+const IDEAS_STEP = 8;
+let ideasShown = IDEAS_STEP - 1;
+function cartIdeas(lines) {
+  const taken = new Set(lines.map(line => variants.get(line.key)?.product.id));
+  const out = [];
+  const push = (key, why = "") => {
+    const id = variants.get(key)?.product.id;
+    if (!id || taken.has(id)) return false;
+    taken.add(id);
+    out.push({key, why});
+    return true;
+  };
+  (window.complementPicks?.(lines.map(line => line.key)) ?? []).forEach(pick => push(pick.key, pick.why));
+  const groups = shopCategories.map(([category]) => shopProducts
+    .filter(product => product.category === category && !product.hidden)
+    .flatMap(product => {
+      const option = product.options.find(item => !item.hidden && item[1] > 0);
+      /* من غير صورة مايظهرش في الدواير */
+      return option && imageOf(skuFor(product, option)) ? [skuFor(product, option)] : [];
+    }).sort((a, b) => priceOf(a) - priceOf(b)));
+  /* كل قسم بيبدأ من سعر مختلف (رخيص، متوسط، أعلى) عشان الأسعار تبقى متنوعة */
+  groups.forEach((group, i) => { const start = Math.floor(group.length * (i % 3) / 3); groups[i] = group.slice(start).concat(group.slice(0, start)); });
+  for (let round = 0; groups.some(group => group.length > round); round++) groups.forEach(group => group[round] && push(group[round]));
+  return out;
+}
+document.addEventListener("click", event => {
+  if (!event.target.closest("[data-cu-more]")) return;
+  const first = ideasShown;
+  ideasShown += IDEAS_STEP;
+  renderCart();
+  document.querySelectorAll("#cart-upsell [data-pair-add]")[first]?.focus({preventScroll: true});
+});
+
 // السلة: الهدايا بالصور (بتنوّر لما تتفتح) + "كمّل اختياراتك" حسب اللي في السلة
 window.cartUpsell = (lines, subtotal) => {
   queueMicrotask(syncGiftPicker);
   window.giftBarUpdate?.(subtotal);
-  if (!lines.length) return "";
+  if (!lines.length) { ideasShown = IDEAS_STEP - 1; return ""; }
   const upcoming = nextGift(subtotal);
   const remaining = upcoming ? upcoming.min - subtotal : 0;
   const got = giftLine(subtotal);
@@ -627,9 +665,11 @@ window.cartUpsell = (lines, subtotal) => {
     <div class="cg-row" style="--p:${pct.toFixed(3)}"><i class="cg-track" aria-hidden="true"></i>${gifts.map(gift => `
       <span class="cg-gift${subtotal >= gift.min ? " on" : ""}${got && got.id === gift.id ? " chosen" : ""}">${giftArt(gift.art, "cg-photo")}<small>${number.format(gift.min)}</small></span>`).join("")}</div>
   </div>`;
-  const ideas = window.complementPicks ? window.complementPicks(lines.map(line => line.key)) : [];
-  const list = ideas.length ? `<div class="cu"><h3>كمّل اختياراتك</h3><div class="cu-row">${ideas.map(({key: sku, why}) => `
-    <button type="button" class="cu-card" data-pair-add="${sku}" aria-label="أضف ${nameOf(sku)} للسلة، ${why}">${photo(imageOf(sku), "cu-photo")}<b>${nameOf(sku)}</b><span class="cu-why">${why}</span><small class="price">${money(priceOf(sku))}</small><i aria-hidden="true">+</i></button>`).join("")}</div></div>` : "";
+  const ideas = cartIdeas(lines);
+  const shown = ideas.slice(0, ideasShown);
+  const list = shown.length ? `<div class="cu"><h3>كمّل اختياراتك</h3><div class="cu-row">${shown.map(({key: sku, why}) => `
+    <button type="button" class="cu-card" data-pair-add="${sku}" aria-label="أضف ${nameOf(sku)} للسلة${why ? "، " + why : ""}، ${money(priceOf(sku))}"><span class="cu-ring">${photo(imageOf(sku), "cu-photo")}<i aria-hidden="true">+</i></span><b>${nameOf(sku)}</b><small class="price">${money(priceOf(sku))}</small></button>`).join("")}${ideas.length > shown.length ? `
+    <button type="button" class="cu-card cu-more" data-cu-more><span class="cu-ring" aria-hidden="true">+${number.format(ideas.length - shown.length)}</span><b>المزيد</b></button>` : ""}</div></div>` : "";
   return giftBlock + list;
 };
 
