@@ -77,6 +77,10 @@ function mvVoucher(host,kind){
     const v=e.target.value;st.req=null;
     if(v!=="__od"){st.other=v;return}
     e.target.disabled=true;st.other="";
+    /* لو القاعدة اتحدثت: الأوبن داي ليه صفحة لوحده */
+    const od=await sb.rpc("app_od_list");
+    if(!od.error)return goPage("od");
+    if(!noFn(od.error)){toast(od.error.message,true);return render()}
     const {data,error}=await sb.rpc("app_open_day_new");
     if(error){toast(error.message,true);return render()}
     const l=await sb.from("locations").select("*").order("sort");
