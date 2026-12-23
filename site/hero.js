@@ -204,7 +204,7 @@ const backImg = src => src.includes("/bh-")
   : `<img class="hero-photo hero-cut" data-later="${src}" alt="">`;
 function slide(item, index) {
   const {product, option} = variants.get(item.sku);
-  return `<div class="hero-slide" data-i="${index}" ${index ? "hidden" : ""}>
+  return `<div class="hero-slide" data-hero="${item.sku}" data-i="${index}" ${index ? "hidden" : ""}>
     <div class="stage">
       <div class="coin">
         <div class="coin-face coin-front">${art(item)}</div>
@@ -313,9 +313,11 @@ const card = ([id, label, image], index, clone) => {
 if (strip && typeof categories !== "undefined") {
   const n = categories.length;
   const loop = n > 1;
-  strip.innerHTML = loop
+  const markup = () => loop
     ? [0, 1, 2].map(set => categories.map((c, i) => card(c, i, set !== 1)).join("")).join("")
     : categories.map((c, i) => card(c, i, false)).join("");
+  strip.innerHTML = markup();
+  window.bhHomeCats = () => { const at = strip.scrollLeft; strip.innerHTML = markup(); strip.scrollLeft = at; };
   const cards = () => strip.querySelectorAll(".cat-card");
   const sign = () => getComputedStyle(strip).direction === "rtl" ? -1 : 1;
   const setWidth = () => { const list = cards(); return loop ? Math.abs(list[n].offsetLeft - list[0].offsetLeft) : 0; };

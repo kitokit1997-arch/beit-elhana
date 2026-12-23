@@ -22,7 +22,6 @@ const cleanTime = t => latin(String(t || "").replace(/\.$/, ""));
 const recipeCount = n => n === 1 ? "وصفة واحدة" : n === 2 ? "وصفتان" : n + (n <= 10 ? " وصفات" : " وصفة");
 const prodCount = n => n === 1 ? "منتج واحد" : n === 2 ? "منتجان" : n + " منتجات";
 const byId = new Map(recipes.map(r => [r.id, r]));
-const catLabel = new Map(recipeCategories);
 
 /* المنتج + الوصفات اللي بيدخل فيها */
 window.recipesFor = productId => recipes.filter(r => r.products.some(k => resolve(k)?.product.id === productId));
@@ -111,14 +110,18 @@ if (page) {
   render();
   rerenderPage = render;
   /* إعادة الرسم لما توصل وصفات جديدة من الداتابيز (صفحة الإدارة) */
-  window.bhRecipesRerender = () => { try { render(); } catch {} };
+  window.bhRecipesRerender = () => { try { render(); renderTeaser(); } catch {} };
   /* وصفات كبيرة في الرئيسية: كارت صورة بعرض الشاشة تقريبًا */
   const teaser = document.getElementById("rx-teaser");
-  const pick = [...recipeCategories.filter(([id]) => id !== "all").map(([id]) => recipes.find(r => r.cat === id)).filter(Boolean), ...recipes].filter((r, i, a) => a.indexOf(r) === i).slice(0, 6);
-  if (teaser) teaser.innerHTML = pick.map(r => `<button type="button" class="rxb-card" data-recipe="${r.id}">
+  const renderTeaser = () => {
+    if (!teaser) return;
+    const pick = [...recipeCategories.filter(([id]) => id !== "all").map(([id]) => recipes.find(r => r.cat === id)).filter(Boolean), ...recipes].filter((r, i, a) => a.indexOf(r) === i).slice(0, 6);
+    teaser.innerHTML = pick.map(r => `<button type="button" class="rxb-card" data-recipe="${r.id}">
     <img ${imgSrc(r.photo, "(min-width: 900px) 610px, 480px")} alt="" width="640" height="480">
     <span class="rxb-txt"><b>${esc(r.title)}</b><small>⏱ ${esc(cleanTime(r.time))} · ${prodCount(r.products.length)} من متجرنا</small></span>
     <span class="rxb-go" aria-hidden="true">عرض الوصفة</span></button>`).join("");
+  };
+  renderTeaser();
 }
 function headerH() { return document.querySelector("body>header")?.offsetHeight || 0; }
 /* الفلتر يفضل ثابت تحت الهيدر: نقيس الهيدر + شريط الروابط اللي بيتدلّى منه على الكمبيوتر */
@@ -146,7 +149,7 @@ const boldIng = text => {
   words[i] = `<b class="em-a">${words[i]}</b>`;
   return words.join(" ");
 };
-const steps = text => String(text).split(/(?<=[.؛])\s+/).filter(Boolean);
+const steps = text => String(text).split(/(?<=[.؛])\s+|\n+/).filter(Boolean);
 function openRecipe(id, {push = true} = {}) {
   const r = byId.get(id); if (!r) return;
   const items = r.products.map(resolve).filter(Boolean);
@@ -160,7 +163,7 @@ function openRecipe(id, {push = true} = {}) {
         <button type="button" class="rx-ico rx-share" data-rx-share="${r.id}" aria-label="شارك الوصفة"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5.5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="18.5" r="2.5"/><path d="M8.2 10.8l7.6-4.1M8.2 13.2l7.6 4.1"/></svg></button>
       </div></div>
     <div class="rx-in">
-      <p class="rx-kicker">${esc(catLabel.get(r.cat) || "")}</p>
+      <p class="rx-kicker">${esc(recipeCategories.find(([id]) => id === r.cat)?.[1] || "")}</p>
       <h2 id="rx-title">${esc(r.title)}</h2>
       <p class="rx-meta">⏱ ${esc(cleanTime(r.time))} · <b>${prodCount(items.length)}</b> من بيت الهنا</p>
       <h3>مكونات <b>الوصفة</b></h3>
@@ -405,6 +408,12 @@ const recipeFromHash = () => {
 };
 window.addEventListener("hashchange", recipeFromHash);
 recipeFromHash();
+/* وصفات من قاعدة البيانات (content.js): تتفتح من الكارت ومن الرابط بتاعها */
+window.bhRecipesIndex = () => {
+  byId.clear();
+  for (const r of recipes) byId.set(r.id, r);
+  if (!dlg.open) recipeFromHash();
+};
 window.openRecipe = id => openRecipe(id);
 /* لو صفحة المنتج اتفتحت من الرابط قبل ما الملف ده يتحمّل، نضيف الوصفات تحت الصورة */
 try {
@@ -413,6 +422,3 @@ try {
 } catch {}
 })();
 
-
-/* فهرس الوصفات: يخلي الوصفات الجديدة من الداتابيز تتفتح من الكارت بتاعها */
-window.bhRecipesIndex = () => { try { for (const r of recipes) if (!byId.has(r.id)) byId.set(r.id, r); } catch {} };

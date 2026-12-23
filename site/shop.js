@@ -45,10 +45,12 @@ document.addEventListener("error", event => {
   img.src = "assets/" + small[1];
 }, true);
 const CARD_SIZES = "(min-width: 900px) 290px, 45vw";
+/* اسم صورة من assets، أو صورة مرفوعة من وضع التعديل (لينك كامل) */
+const assetUrl = name => /^https:\/\/[\w./%-]+$/.test(name) ? name : `assets/${String(name).replace(/[^\w./-]/g, "")}.webp`;
 const photo = (name, className = "", sizes) => name
-  ? `<img class="${className}" ${imgSrc(`assets/${name}.webp`, sizes)} alt="">`
+  ? `<img class="${className}" ${imgSrc(assetUrl(name), sizes)} alt="">`
   : `<div class="photo-pending ${className}"><span>الصورة قريبًا</span></div>`;
-const whatsapp = "https://wa.me/201556099092";
+let whatsapp = "https://wa.me/201556099092";
 const whatsappLink = message => whatsapp + "?text=" + encodeURIComponent(message);
 const productHash = id => "#product=" + encodeURIComponent(id);
 const digits = "٠١٢٣٤٥٦٧٨٩";
@@ -120,13 +122,14 @@ function renderFeatured() {
 
 /* صفحة العروض: كل مجموعة عروض من نفس النوع في صف واحد بيتسحب يمين وشمال (قاعدة الموقع كله).
    العسل في صف، والباكدجات في صف، وأي عرض جديد بيدخل في مجموعته لوحده. */
+const offerTitles = {honey: "عروض العسل", bundles: "باكدجات بيت الهنا"};
 const offerGroups = () => {
   const list = products.filter(product => isOffer(product) && !product.hidden);
   const groups = [
-    {id: "honey", title: "عروض العسل", items: list.filter(p => p.components && p.components.every(sku => variants.get("sku-" + sku)?.product.category === "honey" && !variants.get("sku-" + sku)?.option.hidden))},
+    {id: "honey", title: offerTitles.honey, items: list.filter(p => p.components && p.components.every(sku => variants.get("sku-" + sku)?.product.category === "honey" && !variants.get("sku-" + sku)?.option.hidden))},
   ];
   const used = new Set(groups[0].items);
-  groups.push({id: "bundles", title: "باكدجات بيت الهنا", items: list.filter(p => !used.has(p) && !(p.components || []).some(sku => variants.get("sku-" + sku)?.option.hidden))});
+  groups.push({id: "bundles", title: offerTitles.bundles, items: list.filter(p => !used.has(p) && !(p.components || []).some(sku => variants.get("sku-" + sku)?.option.hidden))});
   return groups.filter(group => group.items.length);
 };
 function offerCard(offer, index) {
@@ -164,6 +167,7 @@ window.bhRebuildShop = () => {
   shopProducts = products.filter(product => !isOffer(product));
   shopCategories = categories.filter(([id]) => shopProducts.some(product => product.category === id));
   variants.clear();
+  for (const product of products) catalog.set(product.id, product);
   for (const product of products) for (const option of product.options) variants.set(skuFor(product, option), {product, option});
 };
 window.bhRenderShop = () => { renderFeatured(); renderHoneyOffers(); renderCatalog(); renderCart(); };
@@ -476,14 +480,14 @@ function showProduct(product, selectedOption) {
     const image = variantPhoto ?? product.image;
     const offerPhoto = !!product.components;
     get("variant-photo").innerHTML = image
-      ? `<div class="pp-stage"><img class="detail-photo${offerPhoto ? " detail-offer-photo" : ""}" src="assets/${image}.webp" alt=""><span class="pp-ground" aria-hidden="true"></span></div>` + (product.imageNote ? `<p class="photo-note">${product.imageNote}</p>` : "")
+      ? `<div class="pp-stage"><img class="detail-photo${offerPhoto ? " detail-offer-photo" : ""}" src="${assetUrl(image)}" alt=""><span class="pp-ground" aria-hidden="true"></span></div>` + (product.imageNote ? `<p class="photo-note">${product.imageNote}</p>` : "")
       : product.category === "honey" ? photo(null) : "";
     get("pp-media").classList.toggle("pp-still", !image || offerPhoto);
     const gallery = [...new Set([image, ...(product.gallery ?? [])].filter(Boolean))];
     if (gallery.length > 1) {
       get("variant-photo").insertAdjacentHTML("beforeend", `<div class="product-gallery" role="group" aria-label="صور المنتج">${gallery.map((name, i) => `<button type="button" data-gallery-image="${name}" aria-label="صورة ${number.format(i + 1)} من ${attr(product.name)}" aria-pressed="${i === 0}">${photo(name)}</button>`).join("")}</div>`);
       get("variant-photo").querySelectorAll("[data-gallery-image]").forEach(button => button.addEventListener("click", () => {
-        get("variant-photo").querySelector(".detail-photo").src = "assets/" + button.dataset.galleryImage + ".webp";
+        get("variant-photo").querySelector(".detail-photo").src = assetUrl(button.dataset.galleryImage);
         get("variant-photo").querySelectorAll("[data-gallery-image]").forEach(item => item.setAttribute("aria-pressed", String(item === button)));
       }));
     }
@@ -807,7 +811,7 @@ function applyDbPrices() {
         changed = true;
       }
       /* منتج متوقف في الكاشير: الخيار بيتشال، ولو كل خيارات المنتج وقفت المنتج نفسه يختفي */
-      const off = sku != null ? hidden.has("sku-" + sku) : (hidden.has(product.id) || (product.code ? hidden.has("code:" + String(product.code)) : false));
+      const off = !!product.siteHidden || (sku != null ? hidden.has("sku-" + sku) : (hidden.has(product.id) || (product.code ? hidden.has("code:" + String(product.code)) : false)));
       if (option.hidden !== off) { option.hidden = off; changed = true; }
       if (off) anyOff = true; else allOff = false;
     }

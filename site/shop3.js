@@ -106,8 +106,11 @@ grid.addEventListener("click", event => {
     link.setAttribute("aria-label", name + "، " + pcLabel);
     const img = link.querySelector("img");
     if (pcImg && img) {
-      img.srcset = `assets/s/${pcImg}.webp 224w, assets/t/${pcImg}.webp 360w, assets/m/${pcImg}.webp 720w`;
-      img.src = `assets/t/${pcImg}.webp`;
+      if (pcImg.startsWith("https:")) { img.removeAttribute("srcset"); img.src = pcImg; }
+      else {
+        img.srcset = `assets/s/${pcImg}.webp 224w, assets/t/${pcImg}.webp 360w, assets/m/${pcImg}.webp 720w`;
+        img.src = `assets/t/${pcImg}.webp`;
+      }
     }
     const add = card.querySelector(".pc3-add");
     add.dataset.addCard = pcSku;

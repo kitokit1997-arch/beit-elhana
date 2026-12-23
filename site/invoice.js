@@ -149,7 +149,7 @@ async function draw(inv) {
   paint(true);
   c.fillStyle = C.line; c.fillRect(M, height - foot, W - M * 2, 2);
   font(24, 600); c.fillStyle = C.muted; c.textAlign = "center"; c.direction = "rtl";
-  c.fillText("شكرًا لاختيارك بيت الهنا · للتواصل \u200E01556099092", W / 2, height - foot + 48);
+  c.fillText("شكرًا لاختيارك بيت الهنا · للتواصل \u200E" + (window.bhPhone || "01556099092"), W / 2, height - foot + 48);
   if (qr) {
     const x = M - 16, top = height - qrSize - 20, tx = x + qrSize + 12;
     qr(c, url, x, top, qrSize);
