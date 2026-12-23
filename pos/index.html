@@ -414,6 +414,7 @@ async function boot(){
 }
 /* كل حاجة تخص الحساب بتتمسح من الجهاز مع الخروج */
 function clearLocal(){
+  endEdit();
   try{localStorage.removeItem(CAT_KEY)}catch(e){}
   needs={};ordSeen=null;ordNew=0;fbNew=0;S.cart.clear();
   Object.assign(S,{me:null,view:null,lastView:null,tab:{},billOpen:false,q:"",cat:"",stock:new Map(),names:[],settings:new Map(),sups:[],supItems:[],custs:[],levels:[],prodAll:null,lastSale:null,paid:"",cust:null,code:null,codeInfo:null,saleReq:null,saleLost:null,srvNum:null,oldDb:undefined,cartN:0});mgrDisc=null;clearTimeout(mgrT);discNotes.clear();
@@ -497,9 +498,34 @@ function drawShell(){
   $("#myp").onclick=()=>{closeSide();goPage("me")};
   if($("#bell"))$("#bell").onclick=()=>extras().then(()=>openNotifs(),e=>toast(e.message,true));
   $("#pw").onclick=()=>{closeSide();changePwSheet()};
+  if(isMgr())for(const a of [$("#siteedit"),$("#siteopen")])a.onclick=openSite;
   paintOrdBadge();
   if(window.paintBell)paintBell();
 }
+/* ---------- تعديل الموقع من غير دخول تاني ----------
+   المدير بس. الموقع بيتفتح بـ window.open ويبعت bh-edit-ready، وبنرد بالـ access_token ووقت انتهائه بس (من غير refresh_token).
+   الرد للنافذة اللي إحنا فتحناها على عنوان الموقع بالظبط. k رقم عشوائي للنافذة، بيعرّفنا بيها لو الكاشير اتعمل له إعادة تحميل. */
+const SITE_ORIGIN=new URL(SITE_BASE).origin,SITE_WINS=new Map(),EDK="bh-edit-wins";
+const editKeys=()=>{try{return JSON.parse(sessionStorage.getItem(EDK)||"[]")}catch(e){return []}};
+const keepKeys=l=>{try{sessionStorage.setItem(EDK,JSON.stringify(l.slice(-10)))}catch(e){}};
+function openSite(e){
+  const w=window.open(e.currentTarget.href,"_blank");if(!w)return;  /* اتمنع: اللينك العادي بيكمّل */
+  e.preventDefault();closeSide();
+  const k=[...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,"0")).join("");
+  for(const x of SITE_WINS.keys())if(x.closed)SITE_WINS.delete(x);
+  SITE_WINS.set(w,k);keepKeys([...editKeys(),k]);
+}
+addEventListener("message",async e=>{
+  const d=e.data,w=e.source;if(e.origin!==SITE_ORIGIN||!w||!d||d.t!=="bh-edit-ready"||typeof d.n!=="string")return;
+  if(!SITE_WINS.has(w)){if(!editKeys().includes(d.k))return;SITE_WINS.set(w,d.k)}
+  if(!sb||!S.me){if(sb&&$("#lf"))w.postMessage({t:"bh-edit-no",n:d.n},SITE_ORIGIN);return}  /* لسه بيحمّل: الموقع بيسأل تاني */
+  if(!isMgr()){w.postMessage({t:"bh-edit-no",n:d.n},SITE_ORIGIN);return}
+  const me=S.me,{data:{session:s}}=await sb.auth.getSession();
+  if(!s||S.me!==me||s.user.id!==me.user_id)return;
+  w.postMessage({t:"bh-edit-token",n:d.n,k:SITE_WINS.get(w),access_token:s.access_token,expires_at:s.expires_at*1000},SITE_ORIGIN);
+});
+/* خروج من الكاشير: التعديل المفتوح بيقف */
+function endEdit(){for(const [w,k] of SITE_WINS)try{w.postMessage({t:"bh-edit-end",k},SITE_ORIGIN)}catch(e){}SITE_WINS.clear();keepKeys([])}
 /* ---------- الرجوع ----------
    navPush("اسم الدالة",قيمة): أول سطر في أي صفحة فرعية زي صفحة العميل. الرجوع والتقديم وإعادة التحميل بينادوا نفس الدالة بنفس القيمة. navBack(): زرار "رجوع".
    الصفحات والتابات والنوافذ (.sheet والماسح والقائمة الجانبية والفاتورة المفتوحة) بيتسجلوا لوحدهم.
@@ -839,7 +865,7 @@ function openCart(){
     drawn=n.total;
     bx.innerHTML=`<div class="row"><h2 class="sp">السلة</h2><button class="chip" id="more">${ic.scan} امسح منتج</button></div>${[...S.cart].map(([id,q])=>{const p=S.byId.get(id);return `<div class="line">${picOf(p)?`<img src="${picUrl(p)}" alt="">`:""}<div class="nm">${esc(p.name)}<div class="muted">${esc(p.size_label||"")} · ${p.price==null?"بدون سعر":money2(p.price)}</div>${isBundle(id)?`<div class="muted">${esc(bundleContents(id))}</div>`:""}</div><div class="step"><button data-m="${esc(id)}" aria-label="نقص">−</button><b>${num(q)}</b><button data-p="${esc(id)}" aria-label="زود">+</button></div></div>`}).join("")}
     ${custBox()}
-    <div class="row" style="margin-top:12px;flex-wrap:wrap"><label for="dcode" class="muted sp" style="flex:1 1 150px">كود خصم من عميل تاني</label><input type="text" id="dcode" dir="ltr" autocomplete="off" value="${esc(typed)}" placeholder="A1B2C3" style="max-width:130px;text-align:center;letter-spacing:1px"><button class="chip" id="dchk">تحقق</button>${S.codeInfo?`<button class="chip" id="dclr">مسح</button>`:""}</div>
+    <div class="row" style="margin-top:12px;flex-wrap:wrap"><label for="dcode" class="muted sp" style="flex:1 1 150px">كود خصم من عميل تاني</label><input type="text" id="dcode" dir="ltr" autocomplete="off" value="${esc(typed)}" placeholder="M21K7P9A" style="max-width:150px;text-align:center;letter-spacing:1px"><button class="chip" id="dchk">تحقق</button>${S.codeInfo?`<button class="chip" id="dclr">مسح</button>`:""}</div>
     <div class="row" style="margin-top:12px;flex-wrap:wrap"><span class="muted sp">طريقة الدفع</span>${Object.entries(PAY).map(([k,t])=>`<button class="chip ${S.pay===k?"on":""}" data-pm="${k}">${t}</button>`).join("")}</div>
     ${S.pay==="cash"?`<div class="row" style="margin-top:10px;flex-wrap:wrap;gap:8px"><label for="paid" class="muted sp">العميل دفع كام؟ (اختياري)</label><input type="number" id="paid" min="0" step="any" inputmode="decimal" value="${esc(S.paid||"")}" placeholder="0" style="max-width:130px;text-align:center"></div><div class="change" id="chg" aria-live="polite">${changeHtml()}</div>`:""}
     ${isMgr()?more?`<div class="row" style="margin-top:12px;flex-wrap:wrap"><span class="muted" style="flex:1 1 100%">خصم إضافي على الفاتورة (للمدير بس)</span><button class="chip" data-ds="${Math.max(0,n.pct-1)}" aria-label="نقص">−</button><b style="min-width:44px;text-align:center">${num(n.pct)}٪</b><button class="chip" data-ds="${Math.min(100,n.pct+1)}" aria-label="زود">+</button>${[0,5,10].map(v=>`<button class="chip ${n.pct===v?"on":""}" data-ds="${v}">${num(v)}٪</button>`).join("")}</div>`:`<button class="chip" id="mdisc" style="margin-top:12px">خصم إضافي على الفاتورة (للمدير بس)</button>`:""}
@@ -859,7 +885,7 @@ function openCart(){
     const on=(id,f)=>{const e=$("#"+id);if(e)e.onclick=f};
     on("more",()=>{closeSheet();openScan()});on("cc",close);
     on("cuqr",scanCust);on("cux",()=>dropCust());on("cuopen",()=>goCustomer(S.cust.id));on("cure",()=>{loadCard(S.cust);draw()});
-    on("dchk",()=>checkCode($("#dcode").value.trim().toUpperCase()));on("dclr",()=>checkCode(""));on("mdisc",()=>{more=true;draw()});
+    on("dchk",()=>checkCode(norm($("#dcode").value).replace(/\s/g,"").toUpperCase()));on("dclr",()=>checkCode(""));on("mdisc",()=>{more=true;draw()});
     $("#dcode").oninput=e=>{typed=e.target.value};
     if($("#cunm"))$("#cunm").oninput=e=>{S.cust.name=e.target.value};
     /* رقم مختلف = عميل مختلف، فأي بيانات من البحث اللي قبله بتتلغي */

@@ -7,8 +7,14 @@ const SESSION_KEY = "bh-session-v1";
 const params = new URLSearchParams(location.search);
 const preview = params.get("preview") === "1";
 
-const session = (() => { try { return JSON.parse(localStorage.getItem(SESSION_KEY) || "null"); } catch { return null; } })();
-const token = session && session.access_token && (!session.expires_at || Date.now() < session.expires_at - 60000) ? session.access_token : null;
+const live = (store, key) => {
+  try {
+    const s = JSON.parse(store().getItem(key) || "null");
+    return s && s.access_token && (!s.expires_at || Date.now() < s.expires_at - 60000) ? s.access_token : null;
+  } catch { return null; }
+};
+/* المعاينة مفتوحة من وضع التعديل: دخول الإدارة بتاع النافذة دي الأول (edit.js) */
+const token = preview && (live(() => sessionStorage, "bh-edit-grant-v1") || live(() => sessionStorage, "bh-edit-session-v1")) || live(() => localStorage, SESSION_KEY);
 
 function headers(auth) {
   const h = {apikey: KEY, Accept: "application/json"};

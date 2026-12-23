@@ -465,12 +465,17 @@ function codeMsg(text, bad) {
   box.classList.toggle("is-bad", !!bad);
 }
 
+/* الأرقام العربية والمسافات من الكتابة أو اللصق */
+const cleanCode = v => window.bhLatinDigits(v).replace(/\s/g, "").toUpperCase();
+
 async function checkCode(raw) {
-  const code = String(raw || "").trim().toUpperCase();
+  const code = cleanCode(raw);
   const had = !!codeInfo;
   codeInfo = null;
   if (had) renderCart();
   if (!code) { codeMsg(""); try { localStorage.removeItem(CODE_KEY); } catch {} return; }
+  /* الكود 8 خانات: الناقص مابيتسألش عنه، عشان الكتابة على مهل ماتتحسبش محاولات */
+  if (code.length !== 8) { codeMsg("الكود من 8 خانات.", code.length > 8); try { localStorage.removeItem(CODE_KEY); } catch {} return; }
   codeMsg("جارٍ التحقق من الكود…");
   try {
     const [info, mine] = await Promise.all([db.rpc("app_code_public", {p_code: code}, {anon: !db.signedIn()}), loadMyCard()]);
@@ -484,10 +489,10 @@ async function checkCode(raw) {
     codeInfo = own ? {code, ...info, buyer_pct: mine.own_pct, commission_pct: 0} : {code, ...info};
     renderCart();
     const off = Number(codeInfo.buyer_pct) > 0 ? " · خصم " + pct(codeInfo.buyer_pct) + " على الطلب" : "";
-    codeMsg(own ? "كودك الخاص" + (mine.level ? " · " + mine.level : "") + off : "كود " + (info.owner_name || "") + (info.owner_level ? " · " + info.owner_level : "") + off, false);
+    codeMsg(own ? "كودك الخاص" + (mine.level ? " · " + mine.level : "") + off : "كود " + code + (info.owner_level ? " · " + info.owner_level : "") + off, false);
     try { localStorage.setItem(CODE_KEY, code); } catch {}
   } catch (e) {
-    codeMsg("تعذر التحقق من الكود الآن، حاول مرة أخرى.", true);
+    codeMsg(e.code === "BH429" ? e.message : "تعذر التحقق من الكود الآن، حاول مرة أخرى.", true);
   }
 }
 
@@ -655,14 +660,14 @@ async function placeOrder() {
       p_request: requestId(JSON.stringify([items, name, phone, zone, address, cbInput, giftArg, note])),
       ...extra
     }, {anon: !db.signedIn()});
-    const code = (document.getElementById("ck-code")?.value || "").trim().toUpperCase();
+    const code = cleanCode(document.getElementById("ck-code")?.value);
     if (code && result && result.order_id) {
       try {
         const applied = await db.rpc("app_site_apply_code", {p_order: result.order_id, p_code: code}, {anon: !db.signedIn()});
         if (applied && applied.applied) {
           result.discount = Number(applied.buyer_discount) || 0;
           result.total = Math.max(0, Number(result.total) - result.discount);
-          result.codeOwner = applied.owner_name || "";
+          result.codeUsed = code;
         } else if (applied && applied.reason === "not_found") {
           result.codeNote = "الكود غير صحيح، وسُجّل الطلب دون خصم.";
         }
@@ -694,7 +699,7 @@ function showPlaced(result, draft) {
       <div><dt>الشحن</dt><dd>${Number(result.shipping) > 0 ? money(result.shipping) : "مجاني 🎁"}</dd></div>
       ${result.gift ? `<div><dt>هديتك</dt><dd>${esc(result.gift)} 🎁</dd></div>` : ""}
       ${Number(result.cashback_used) > 0 ? `<div><dt>كاش باك مستخدم</dt><dd>− ${money(result.cashback_used)}</dd></div>` : ""}
-      ${Number(result.discount) > 0 ? `<div><dt>خصم كود ${esc(result.codeOwner || "")}</dt><dd>− ${money(result.discount)}</dd></div>` : ""}
+      ${Number(result.discount) > 0 ? `<div><dt>خصم كود <bdi dir="ltr">${esc(result.codeUsed || "")}</bdi></dt><dd>− ${money(result.discount)}</dd></div>` : ""}
       ${result.codeNote ? `<div><dt>كود الخصم</dt><dd>${esc(result.codeNote)}</dd></div>` : ""}
       <div class="bh-done-total"><dt>الإجمالي</dt><dd>${money(result.total)}</dd></div>
     </dl>

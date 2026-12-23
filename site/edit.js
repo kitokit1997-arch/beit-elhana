@@ -11,15 +11,66 @@ if (params.get("edit") !== "1") return;
 const CATS = [["breakfast","فطار الهنا"],["lunch","سفرة الهنا"],["dinner","عشا الهنا"],["salads","سلطات الهنا"],["touch","لمسة الهنا"],["snacks","سناكس الهنا"],["dessert","حلا الهنا"],["drinks","مشروبات الهنا"]];
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
-let session = null;
-try { session = JSON.parse(localStorage.getItem(SESSION_KEY) || "null"); } catch {}
-const keepSession = next => {
-  session = next || null;
-  try { session ? localStorage.setItem(SESSION_KEY, JSON.stringify(session)) : localStorage.removeItem(SESSION_KEY); } catch {}
-};
+/* عميل داخل المتجر على نفس الجهاز: دخول الإدارة بيتحفظ للنافذة دي بس (side) وحساب العميل يفضل زي ما هو */
+const SIDE_KEY = "bh-edit-session-v1";
+const read = (store, key) => { try { return JSON.parse(store().getItem(key) || "null"); } catch { return null; } };
+const write = (store, key, v) => { try { v ? store().setItem(key, JSON.stringify(v)) : store().removeItem(key); } catch {} };
+const local = () => localStorage, tab = () => sessionStorage;
+let session = read(tab, SIDE_KEY), side = !!session;
+if (!side) session = read(local, SESSION_KEY);
+const keepSession = next => { session = next || null; write(side ? tab : local, side ? SIDE_KEY : SESSION_KEY, session); if (!session) side = false; };
+
+/* ---------- الدخول من الكاشير ----------
+   الكاشير بيفتح الصفحة دي بـ window.open، وإحنا بنطلب منه تصريح بالرسايل: access_token ووقت انتهائه بس.
+   التصريح بيتحفظ للنافذة دي بس، وقبل ما يخلص بنطلب غيره. مفيش أي حاجة بتتكتب في اللينك. */
+const GRANT_KEY = "bh-edit-grant-v1";
+const POS_ORIGINS = [...new Set(["https://beit-elhana-pos.vercel.app", location.origin])];   /* نفس العنوان: لما الكاشير يبقى على /pos */
+let grant = read(tab, GRANT_KEY), viaGrant = false, asking = null, renewTimer = 0;
+const alive = g => !!g && !!g.access_token && Date.now() < g.expires_at - 60000;
+const newId = () => [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, "0")).join("");
+function keepGrant(next) {
+  grant = next || null;
+  write(tab, GRANT_KEY, grant);
+  clearTimeout(renewTimer);
+  if (grant) renewTimer = setTimeout(askCashier, Math.max(5000, grant.expires_at - Date.now() - 58000));
+}
+/* true لو وصل تصريح جديد. ready بتتبعت كذا مرة لأن الكاشير ممكن يكون لسه بيحمّل */
+function askCashier() {
+  if (asking) return asking;
+  if (!window.opener || window.opener.closed) return Promise.resolve(false);
+  return asking = new Promise(done => {
+    const n = newId(), pos = window.opener, end = Date.now() + 5000;
+    const stop = ok => { clearInterval(timer); removeEventListener("message", onMsg); asking = null; done(ok); };
+    const onMsg = e => {
+      const d = e.data;
+      if (e.source !== pos || !POS_ORIGINS.includes(e.origin) || !d || d.n !== n) return;
+      if (d.t === "bh-edit-no") return stop(false);
+      if (d.t !== "bh-edit-token" || typeof d.access_token !== "string" || !Number.isFinite(d.expires_at) || typeof d.k !== "string") return;
+      keepGrant({access_token: d.access_token, expires_at: d.expires_at, k: d.k});
+      stop(true);
+    };
+    const ready = () => {
+      if (pos.closed || Date.now() > end) return stop(false);
+      POS_ORIGINS.forEach(o => { try { pos.postMessage({t: "bh-edit-ready", n, k: grant?.k || ""}, o); } catch {} });
+    };
+    const timer = setInterval(ready, 500);
+    addEventListener("message", onMsg);
+    ready();
+  });
+}
+/* خروج من الكاشير = التصريح بيقف هنا كمان */
+addEventListener("message", e => {
+  if (grant && e.source === window.opener && POS_ORIGINS.includes(e.origin) && e.data?.t === "bh-edit-end" && e.data.k === grant.k) keepGrant(null);
+});
 
 async function token() {
-  if (!session) return null;
+  if (grant) {
+    if (alive(grant) || await askCashier()) return grant.access_token;
+    if (grant && Date.now() < grant.expires_at - 5000) return grant.access_token;
+    keepGrant(null);
+  }
+  /* داخلين بالكاشير: الجلسة اللي هنا بتاعة عميل المتجر، مابنلمسهاش ولا بنجددها */
+  if (viaGrant || !session) return null;
   if (session.expires_at && Date.now() < session.expires_at - 60000) return session.access_token;
   if (!session.refresh_token) { keepSession(null); return null; }
   const res = await fetch(URL + "/auth/v1/token?grant_type=refresh_token", {
@@ -33,12 +84,25 @@ async function token() {
   return session.access_token;
 }
 
+/* وضع التعديل مفتوح والدخول خلص: شاشة الدخول بتظهر فوق التعديل المكتوب، وبعدها نفس الحفظ بيكمّل */
+let editing = false, again = null;
+const relogin = () => again ||= new Promise((ok, no) =>
+  loginBox(ok, "الدخول خلص. ادخل تاني عشان تكمّل، والكلام اللي كتبته لسه موجود.", () => no(new Error("ما اتحفظش. ادخل تاني وبعدها احفظ، والكلام لسه موجود.")))).finally(() => { again = null; });
+
+async function send(path, init = {}) {
+  for (let i = 0; ; i++) {
+    let t = await token();
+    if (editing && !t) { await relogin(); t = await token(); }
+    const headers = {apikey: KEY, "Content-Type": "application/json", ...init.headers};
+    if (t) headers.Authorization = "Bearer " + t;
+    const res = await fetch(URL + path, {...init, headers});
+    if (res.status !== 401 || !grant || i > 1) return res;
+    if (i || !await askCashier()) keepGrant(null);
+  }
+}
+
 async function api(path, {method = "GET", body, prefer} = {}) {
-  const t = await token();
-  const headers = {apikey: KEY, "Content-Type": "application/json"};
-  if (t) headers.Authorization = "Bearer " + t;
-  if (prefer) headers.Prefer = prefer;
-  const res = await fetch(URL + path, {method, headers, body: body === undefined ? undefined : JSON.stringify(body)});
+  const res = await send(path, {method, headers: prefer ? {Prefer: prefer} : {}, body: body === undefined ? undefined : JSON.stringify(body)});
   const text = await res.text();
   let data = null;
   try { data = text ? JSON.parse(text) : null; } catch { data = text; }
@@ -57,12 +121,9 @@ async function signIn(email, password) {
 }
 
 async function upload(file) {
-  const t = await token();
   const path = Date.now() + "-" + file.name.replace(/[^\w.\-]+/g, "-").toLowerCase();
-  const res = await fetch(URL + "/storage/v1/object/" + BUCKET + "/" + path, {
-    method: "POST",
-    headers: {apikey: KEY, Authorization: "Bearer " + t, "Content-Type": file.type || "application/octet-stream", "x-upsert": "true"},
-    body: file
+  const res = await send("/storage/v1/object/" + BUCKET + "/" + path, {
+    method: "POST", headers: {"Content-Type": file.type || "application/octet-stream", "x-upsert": "true"}, body: file
   });
   if (!res.ok) throw new Error("الصورة ما اترفعتش: " + (await res.text()).slice(0, 120));
   return URL + "/storage/v1/object/public/" + BUCKET + "/" + path;
@@ -90,7 +151,8 @@ function openOverlay(box) {
 function closeOverlay() { if (overlay) { overlay.remove(); overlay = null; } }
 
 /* ---------- تسجيل الدخول ---------- */
-function loginBox(onDone, notice) {
+/* onCancel: دخول تاني وفيه تعديل مفتوح، فالرجوع بيقفل الشاشة دي بس */
+function loginBox(onDone, notice, onCancel) {
   const box = make("div", "bh-login-box");
   box.innerHTML = `
     <h3>تعديل الموقع</h3>
@@ -99,27 +161,28 @@ function loginBox(onDone, notice) {
     <label>إيميل إدارة الموقع<input type="text" dir="ltr" id="bh-l-mail" autocomplete="username"></label>
     <label>كلمة السر<input type="password" dir="ltr" id="bh-l-pass" autocomplete="current-password"></label>
     <p class="bh-err" id="bh-l-err"></p>
-    <div class="bh-ed-row"><button class="primary" id="bh-l-go" type="button">دخول</button><button id="bh-l-back" type="button">رجوع للموقع</button></div>`;
+    <div class="bh-ed-row"><button class="primary" id="bh-l-go" type="button">دخول</button><button id="bh-l-back" type="button">${onCancel ? "رجوع للتعديل" : "رجوع للموقع"}</button></div>`;
   const login = make("div", "bh-login");
   login.appendChild(box);
   document.body.appendChild(login);
   const err = box.querySelector("#bh-l-err");
   if (notice) err.textContent = notice;
-  box.querySelector("#bh-l-back").onclick = () => { location.href = location.pathname + location.hash; };
+  box.querySelector("#bh-l-back").onclick = () => { if (onCancel) { login.remove(); onCancel(); } else location.href = location.pathname + location.hash; };
   const go = async () => {
     const btn = box.querySelector("#bh-l-go");
     btn.disabled = true; err.textContent = "";
     /* الجلسة الجديدة بتتحفظ بس لو طلعت من الإدارة، عشان العميل الداخل مايتخرجش */
-    const before = session;
     try {
       const next = await signIn(box.querySelector("#bh-l-mail").value.trim(), box.querySelector("#bh-l-pass").value);
-      session = next;
-      const admins = await api("/rest/v1/site_admins?select=user_id");
-      if (!admins.length) throw new Error("الحساب ده مش من إدارة الموقع.");
+      const res = await fetch(URL + "/rest/v1/site_admins?select=user_id", {headers: {apikey: KEY, Authorization: "Bearer " + next.access_token}});
+      if (!res.ok) throw new Error("مشكلة في الاتصال. جرّب تاني.");
+      if (!(await res.json()).length) throw new Error("الحساب ده مش من إدارة الموقع.");
+      keepGrant(null); viaGrant = false;
+      if (session) side = true;
       keepSession(next);
       login.remove();
       onDone();
-    } catch (e) { session = before; err.textContent = e.message; btn.disabled = false; }
+    } catch (e) { err.textContent = e.message; btn.disabled = false; }
   };
   box.querySelector("#bh-l-go").onclick = go;
   box.querySelectorAll("input").forEach(i => i.addEventListener("keydown", e => { if (e.key === "Enter") go(); }));
@@ -130,10 +193,14 @@ function loginBox(onDone, notice) {
 function toolbar() {
   const bar = make("div", "bh-editbar");
   bar.innerHTML = `<b>وضع التعديل</b><span>دوس على القلم اللي جنب أي جزء</span>
-    <a href="${location.pathname}?preview=1${location.hash}" target="_blank" rel="noopener">معاينة نظيفة</a>
+    <a href="${location.pathname}?preview=1${location.hash}" target="_blank" rel="opener">معاينة نظيفة</a>
     <button type="button" data-publish-all>نشر كل المسودات</button>
     <button type="button" data-exit>خروج</button>`;
-  bar.querySelector("[data-exit]").onclick = () => { keepSession(null); location.href = location.pathname + location.hash; };
+  bar.querySelector("[data-exit]").onclick = () => {
+    /* داخل من الكاشير: التصريح بس هو اللي بيتمسح، وحساب العميل على الموقع يفضل داخل */
+    if (viaGrant) keepGrant(null); else keepSession(null);
+    location.href = location.pathname + location.hash;
+  };
   bar.querySelector("[data-publish-all]").onclick = async e => {
     e.target.disabled = true;
     try {
@@ -388,12 +455,7 @@ const SITE_PLACES = categories.filter(([id]) => id !== "bundles").map(([id, labe
 const CASH_CATS = [...SITE_PLACES.map(([, label]) => label), "عروض"];
 
 async function rpc(name, body) {
-  const t = await token();
-  const res = await fetch(URL + "/rest/v1/rpc/" + name, {
-    method: "POST",
-    headers: {apikey: KEY, "Content-Type": "application/json", ...(t ? {Authorization: "Bearer " + t} : {})},
-    body: JSON.stringify(body || {})
-  });
+  const res = await send("/rest/v1/rpc/" + name, {method: "POST", body: JSON.stringify(body || {})});
   const text = await res.text();
   let data = null;
   try { data = text ? JSON.parse(text) : null; } catch { data = text; }
@@ -658,12 +720,29 @@ function productPencils() {
 
 /* ---------- تشغيل ---------- */
 async function start() {
-  if (!session) { loginBox(start); return; }
-  try {
+  let notice = "";
+  if (!alive(grant) && window.opener) {
+    const wait = make("div", "bh-login", `<div class="bh-login-box" role="status"><h3>تعديل الموقع</h3><p>بندخّلك بحساب الكاشير…</p></div>`);
+    document.body.appendChild(wait);
+    await askCashier();
+    wait.remove();
+    if (!alive(grant)) keepGrant(null);
+  }
+  if (grant) {
+    try {
+      const admins = await api("/rest/v1/site_admins?select=user_id");
+      if (grant && admins.length) viaGrant = true;
+      else if (grant) { keepGrant(null); notice = "حسابك في الكاشير مش مضاف لإدارة الموقع. ادخل بإيميل الإدارة."; }
+    } catch { keepGrant(null); }
+  } else keepGrant(null);
+  if (!viaGrant && !session) { loginBox(start, notice); return; }
+  if (!viaGrant) try {
     const admins = await api("/rest/v1/site_admins?select=user_id");
     /* عميل داخل المتجر ومش من الإدارة: بنطلب دخول الإدارة من غير ما نخرّجه */
-    if (!admins.length) { loginBox(start, session ? "الحساب اللي داخل بيه دلوقتي مش من إدارة الموقع." : ""); return; }
+    if (!admins.length) { loginBox(start, notice || (session ? "الحساب اللي داخل بيه دلوقتي مش من إدارة الموقع." : "")); return; }
   } catch { loginBox(start); return; }
+  if (viaGrant) keepGrant(grant);   /* يشغّل مؤقت التجديد بعد إعادة التحميل */
+  editing = true;
   toolbar();
   loadContent().catch(e => {
     const bar = document.querySelector(".bh-editbar");
