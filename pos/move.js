@@ -54,7 +54,7 @@ function mvVoucher(host,kind){
   if(st.other===loc)st.other="";
   const sups=S.sups||[];
   host.innerHTML=(edit?`<div class="card mvform">
-    ${isIssue?`<label>الفرع المستلم<select id="mvto"><option value="">اختار الفرع</option>${S.locs.filter(l=>l.id!==loc).map(l=>`<option value="${esc(l.id)}" ${st.other===l.id?"selected":""}>${esc(locShort(l.id))}</option>`).join("")}</select></label>`
+    ${isIssue?`<label>الفرع المستلم<select id="mvto"><option value="">اختار الفرع</option>${isMgr()?`<option value="__od">+ أوبن داي (النهارده)</option>`:""}${S.locs.filter(l=>l.id!==loc).map(l=>`<option value="${esc(l.id)}" ${st.other===l.id?"selected":""}>${esc(locShort(l.id))}</option>`).join("")}</select></label>`
     :`<label>المورد<select id="mvsup"><option value="">بدون مورد</option>${sups.map(x=>`<option value="${esc(x.id)}" ${st.supId===x.id?"selected":""}>${esc(x.name)}</option>`).join("")}</select></label>
       ${st.supId?"":`<label>أو اسم مورد مش متسجل<input type="text" id="mvsupn" value="${esc(st.sup)}"></label>`}
       ${st.supId?`<button type="button" class="chip" id="mvall">${st.allItems?"أصناف المورد بس":"كل الأصناف"}</button>`:""}`}
@@ -74,7 +74,16 @@ function mvVoucher(host,kind){
   };
   pickFlow({box:$("#mvlines"),list:$("#mvlist"),bar:$("#mvbar"),st,pool,loc,showQty:isIssue,price:false});
   $("#mvnote").oninput=e=>{st.note=e.target.value;st.req=null};
-  if(isIssue)$("#mvto").onchange=e=>{st.other=e.target.value;st.req=null};
+  if(isIssue)$("#mvto").onchange=async e=>{
+    const v=e.target.value;st.req=null;
+    if(v!=="__od"){st.other=v;return}
+    e.target.disabled=true;st.other="";
+    const {data,error}=await sb.rpc("app_open_day_new");
+    if(error){toast(error.message,true);return render()}
+    const l=await sb.from("locations").select("*").order("sort");
+    if(l.data)S.locs=l.data;
+    st.other=data;render();
+  };
   else{
     /* تغيير المورد بيعيد بناء القايمة وأقسامها */
     const resup=()=>{st.cat="";st.req=null;vMove()};
