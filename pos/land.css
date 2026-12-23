@@ -32,7 +32,6 @@
   /* النوافذ والماسح */
   .sheet{padding-inline:var(--safe-s) var(--safe-e);align-items:center}
   .sheet .box{max-height:calc(100dvh - 12px);border-radius:24px}
-  .side{padding-block:10px;gap:0;overflow-y:auto;padding-left:calc(14px + var(--safe-e))}.side img{height:48px;width:auto;margin-bottom:4px}.sitelink{min-height:44px;flex:none}
   .scan{padding-inline:var(--safe-s) var(--safe-e)}
   .scv{flex:1 1 45%;min-width:0}.scp{flex:0 0 clamp(320px,48vw,420px)}
   .scframe{width:min(52dvh,190px)}

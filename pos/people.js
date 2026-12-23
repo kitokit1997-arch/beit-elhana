@@ -180,7 +180,7 @@ function ppGeoHelp(code,kind){
   <div><b>آيفون:</b> الإعدادات ← الخصوصية والأمان ← خدمات الموقع ← شغّلها، وبعدين من نفس القايمة اختار المتصفح ← «أثناء استخدام التطبيق».</div>`;
   return `<b>${what} ما اتسجلش.</b><div>${why||"تحديد المكان ما نجحش."}</div>${how}<button type="button" class="btn" data-georetry>جرّب تاني</button>`;
 }
-async function ppAttend(btn,box,done){
+async function ppAttend(btn,box,done,live=()=>true){
   const kind=btn.dataset.k;
   box.className="pp-geo";box.textContent="بنحدد مكانك… استنى ثواني. لو الموبايل سألك، دوس «سماح».";
   let c;
@@ -189,11 +189,40 @@ async function ppAttend(btn,box,done){
     box.className="pp-geo bad";box.innerHTML=ppGeoHelp(e.code,kind);
     box.querySelector("[data-georetry]").onclick=()=>btn.click();return;
   }
+  if(!live())return;  /* قفل النافذة وهو بيتحدد: ما نسجّلش */
   box.textContent="بنسجّل…";
   try{await ppRpc("app_attend",{p_kind:kind,p_lat:c.latitude,p_lng:c.longitude,p_acc:c.accuracy})}
   catch(e){box.textContent="";throw e}
   toast(kind==="in"?"اتسجل حضورك":"اتسجل انصرافك");
   await done();
+}
+/* ---------- تذكير الحضور: بعد الدخول، وأول فتح في اليوم لو لسه ما سجلش ----------
+   «تخطي» بيتحفظ لنفس الحساب ونفس اليوم، والدخول من جديد بيلغيه */
+const ATT_SKIP="bh-att-skip";
+let ppAskDay="";
+async function ppAttendAsk(fresh){
+  const me=S.me;if(!me||me.active===false)return;
+  const day=cairoDay(0),mark=me.user_id+"|"+day;ppAskDay=day;
+  try{if(fresh)localStorage.removeItem(ATT_SKIP);else if(localStorage.getItem(ATT_SKIP)===mark)return}catch(e){}
+  let c;
+  try{c=await ppRpc("app_person_card",{p_user:me.user_id,p_year:+day.slice(0,4),p_month:+day.slice(5,7)})}catch(e){return}
+  /* من غير today = مالوش حضور */
+  if(S.me!==me||!c||!c.today||c.today.in_at)return;
+  ppAttendSheet(me,mark);
+}
+function ppAttendSheet(me,mark){
+  if(S.me!==me||$("#attbox"))return;
+  if($(".sheet,#scan,.acct-menu")){setTimeout(()=>ppAttendSheet(me,mark),1500);return}  /* مشغول في حاجة: بعد ما يخلص */
+  document.body.insertAdjacentHTML("beforeend",`<div class="sheet pp-att" id="sh" role="dialog" aria-modal="true" aria-labelledby="atttitle"><div class="box" id="attbox"><button type="button" class="pp-skip" id="cc">تخطي</button><h2 id="atttitle">سجّل حضورك</h2><div class="muted">اللوكيشن بيتسجل بس لحظة ما تدوس، ومفيش تتبّع طول اليوم.</div><button type="button" class="btn cta pp-attend" id="attgo" data-k="in">تحديد الموقع</button><div id="attgeo" role="status"></div></div></div>`);
+  const btn=$("#attgo"),box=$("#attgeo");
+  $("#cc").onclick=()=>{try{localStorage.setItem(ATT_SKIP,mark)}catch(e){}closeSheet()};
+  btn.onclick=async()=>{
+    btn.disabled=true;
+    try{await ppAttend(btn,box,()=>{closeSheet();if(S.view==="me")render()},()=>btn.isConnected)}
+    catch(e){box.className="pp-geo bad";box.textContent="الحضور ما اتسجلش. "+e.message}
+    btn.disabled=false;
+  };
+  btn.focus({preventScroll:true});
 }
 /* نصف قطر أقرب فرع من فروع الشخص ليه مكان متسجل */
 function ppRadius(p,lat,lng){
@@ -242,7 +271,10 @@ async function ppLoad(st){
     if(!alive())return;
     $("#ppbody").removeAttribute("aria-busy");$("#ppbody").className="";
     $("#ppbody").innerHTML=`<div class="card"><div>${esc(e.message)}</div><button type="button" class="btn" id="ppre">جرّب تاني</button></div>`;
-    $("#ppre").onclick=()=>ppLoad(st);return;
+    $("#ppre").onclick=()=>ppLoad(st);
+    /* كلمة السر مكانها هنا بس، فما تستناش الكارت */
+    if(st.own){$("#ppbody").insertAdjacentHTML("beforeend",`<button type="button" class="chip" id="pppass">تغيير كلمة السر</button>`);$("#pppass").onclick=changePwSheet}
+    return;
   }
   ppPaint(st);
 }
@@ -251,11 +283,13 @@ function ppPaint(st){
   const manage=!own&&canEdit("people")&&(isMgr()||(!st.self&&p.role!=="manager"));
   const del=manage&&canDel("people");
   const reload=()=>ppLoad(st);
+  /* صفحتي: app_me هو المرجع لتاريخ الميلاد والعنوان */
+  const born=(own?S.me.birth_date:null)||p.birth_date,addr=(own?S.me.address:null)||p.address;
   $("#pptop").innerHTML=`<div class="card pp-profile">
     ${own?`<button type="button" class="pp-photo" id="ppphoto" aria-label="تغيير الصورة">${ppPhoto(p)}<span>غيّر الصورة</span></button><input type="file" id="ppfile" accept="image/*" hidden>`:ppPhoto(p)}
     <div class="pp-main"><h2>${esc(p.name)}</h2><div>${esc(p.job_name||"من غير وظيفة")} ${ppStatus(p)}</div><div class="muted">${esc(ppBranch(p))}</div>
-    <div class="muted" dir="ltr">${esc(p.phone_contact||p.phone||"—")}</div>${p.email?`<div class="muted" dir="ltr">${esc(p.email)}</div>`:""}</div></div>
-    ${own?`<div class="pp-tools"><button type="button" class="chip" id="ppcontact">تعديل الإيميل ورقم التواصل</button><button type="button" class="chip" id="pppass">تغيير كلمة السر</button></div>`:""}
+    <div class="muted" dir="ltr">${esc(p.phone_contact||p.phone||"—")}</div>${p.email?`<div class="muted" dir="ltr">${esc(p.email)}</div>`:""}${born?`<div class="muted">تاريخ الميلاد ${ppDay(born,{day:"numeric",month:"long",year:"numeric"})} · ${num(ppAge(born))} سنة</div>`:""}${addr?`<div class="muted">${esc(addr)}</div>`:""}</div></div>
+    ${own?`<div class="pp-tools"><button type="button" class="chip" id="ppcontact">تعديل بياناتي</button><button type="button" class="chip" id="pppass">تغيير كلمة السر</button></div>`:""}
     ${manage?`<div class="pp-tools"><button type="button" class="chip" id="ppedit">تعديل البيانات</button><button type="button" class="chip" data-adj="bonus">إضافة بونص</button><button type="button" class="chip" data-adj="deduct">إضافة خصم</button>${isMgr()?`<button type="button" class="chip" id="ppsetpw">كلمة سر جديدة</button>`:""}${st.self?"":`<button type="button" class="chip" id="pptoggle">${p.active===false?"تشغيل الحساب":"إيقاف الحساب"}</button>`}</div>`:""}`;
 
   const s=c.sales||{},today=c.today||{};
@@ -277,7 +311,7 @@ function ppPaint(st){
   if(own){
     $("#ppphoto").onclick=()=>$("#ppfile").click();
     $("#ppfile").onchange=e=>{const f=e.target.files[0];if(f)ppUpload(st,f)};
-    $("#ppcontact").onclick=()=>ppContact(p,reload);
+    ppBusy($("#ppcontact"),()=>ppEditMe(p));
     $("#pppass").onclick=changePwSheet;
     if($("#ppatt"))ppBusy($("#ppatt"),()=>ppAttend($("#ppatt"),$("#ppgeo"),async()=>{st.y=st.cur.y;st.m=st.cur.m;await reload()}));
   }
@@ -324,11 +358,50 @@ async function ppUpload(st,file){
     const path=`${S.me.user_id}/${uid()}.${blob.type==="image/webp"?"webp":"jpg"}`;
     const {error}=await sb.storage.from("staff-photos").upload(path,blob,{contentType:blob.type});
     if(error)throw error;
-    await ppRpc("app_me_save",{p_phone_contact:null,p_email:null,p_photo:path});
-    S.me.photo=path;toast("الصورة اتغيرت");
+    try{await ppRpc("app_me_update",{p:{photo:path}})}
+    catch(e){if(e.code!=="PGRST202")throw e;await ppRpc("app_me_save",{p_phone_contact:null,p_email:null,p_photo:path})}
+    S.me.photo=path;paintAvatar();toast("الصورة اتغيرت");
     await ppLoad(st);
   }catch(e){toast("الصورة ما اترفعتش: "+e.message,true)}
   btn.disabled=false;
+}
+const ppAge=d=>{const t=cairoDay(0);return t.slice(0,4)-d.slice(0,4)-(t.slice(5)<d.slice(5,10)?1:0)};
+/* كل البيانات الشخصية. قبل تحديث القاعدة (app_me من غير birth_date) بتفضل نافذة التواصل القديمة */
+async function ppEditMe(p){
+  const me=await ppRpc("app_me");
+  if(!me||!("birth_date" in me))return ppContact(p,()=>render());
+  const now={full_name:me.full_name||me.name||"",birth_date:String(me.birth_date||"").slice(0,10),contact_phone:me.contact_phone||me.phone_contact||"",email:me.email||"",address:me.address||""};
+  ppSheetOpen("بياناتي",`<h2>بياناتي</h2><div class="pp-form">
+  <label>الاسم<input type="text" id="men" autocomplete="name" maxlength="80" value="${esc(now.full_name)}"></label>
+  <label>تاريخ الميلاد<span class="pp-born"><input type="date" id="meb" min="1920-01-01" max="${cairoDay(0)}" value="${esc(now.birth_date)}"><b id="meage" aria-live="polite"></b></span></label>
+  <label>رقم التواصل<input type="text" id="mep" dir="ltr" inputmode="tel" autocomplete="tel" value="${esc(now.contact_phone)}"></label>
+  <label>الإيميل<input type="text" id="mee" dir="ltr" inputmode="email" autocapitalize="none" autocomplete="email" value="${esc(now.email)}"></label>
+  <div class="muted">الإيميل للتواصل بس، مش بتدخل بيه.</div>
+  <label>العنوان<textarea id="mea" rows="2" maxlength="300" autocomplete="street-address">${esc(now.address)}</textarea></label>
+  <dl class="pp-ro"><div><dt>الوظيفة</dt><dd>${esc(p.job_name||"من غير وظيفة")}</dd></div><div><dt>الفرع</dt><dd>${esc(ppBranch(p))}</dd></div></dl>
+  <details><summary>صلاحياتي</summary>${p.job==="gm"||p.role==="manager"?`<div class="pp-full">صلاحية كاملة على كل الصفحات</div>`:ppMatrix(p.perms||{})}</details>
+  <div class="muted">الوظيفة والفرع والصلاحيات بيغيّرهم المدير.</div>
+  </div>${ppButtons("حفظ")}`);
+  const age=()=>{const v=$("#meb").value;$("#meage").textContent=v&&v<=cairoDay(0)?num(ppAge(v))+" سنة":""};
+  $("#meb").oninput=age;age();
+  ppBusy($("#ppok"),async()=>{
+    const v={full_name:$("#men").value.trim(),birth_date:$("#meb").value,contact_phone:norm($("#mep").value).replace(/[\s-]/g,""),email:$("#mee").value.trim(),address:$("#mea").value.trim()};
+    if(!v.full_name){toast("اكتب الاسم",true);return}
+    if(v.birth_date&&(v.birth_date>cairoDay(0)||v.birth_date<"1920-01-01")){toast("تاريخ الميلاد مش صح",true);return}
+    if(v.contact_phone&&!/^\+?\d{8,15}$/.test(v.contact_phone)){toast("اكتب رقم تليفون صح",true);return}
+    if(v.email&&!/^\S+@\S+\.\S+$/.test(v.email)){toast("الإيميل مش صح",true);return}
+    const diff=Object.fromEntries(Object.entries(v).filter(([k,x])=>x!==now[k]));
+    if(!Object.keys(diff).length){closeSheet();return}
+    let old=false;
+    try{await ppRpc("app_me_update",{p:diff})}
+    catch(e){
+      if(e.code!=="PGRST202")throw e;
+      old=true;await ppRpc("app_me_save",{p_phone_contact:"contact_phone" in diff?diff.contact_phone:null,p_email:"email" in diff?diff.email:null,p_photo:null});
+    }
+    const fresh=await ppRpc("app_me").catch(()=>null);
+    if(fresh){Object.assign(S.me,fresh);const n=S.names.find(x=>x.user_id===S.me.user_id);if(n)n.name=S.me.name}
+    closeSheet();toast(old?"اتحفظ التليفون والإيميل بس. الباقي محتاج تحديث القاعدة.":"اتحفظ",old);render();
+  });
 }
 function ppContact(p,done){
   ppSheetOpen("بيانات التواصل",`<h2>بيانات التواصل</h2><div class="pp-form">
