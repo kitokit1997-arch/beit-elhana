@@ -53,7 +53,7 @@ function mvVoucher(host,kind){
   if(st.other===loc)st.other="";
   const sups=S.sups||[];
   host.innerHTML=(edit?`<div class="card mvform">
-    ${isIssue?`<label>الفرع المستلم<select id="mvto"><option value="">اختار الفرع</option>${isMgr()?`<option value="__od">+ أوبن داي (النهارده)</option>`:""}${S.locs.filter(l=>l.id!==loc).map(l=>`<option value="${esc(l.id)}" ${st.other===l.id?"selected":""}>${esc(locShort(l.id))}</option>`).join("")}</select></label>`
+    ${isIssue?`<label>الفرع المستلم<select id="mvto"><option value="">اختار الفرع</option>${isMgr()?`<option value="__od">+ أوبن داي (النهارده)</option>`:""}${S.locs.filter(l=>l.id!==loc&&!l.closed).map(l=>`<option value="${esc(l.id)}" ${st.other===l.id?"selected":""}>${esc(locShort(l.id))}</option>`).join("")}</select></label>`
     :`<label>المورد<select id="mvsup"><option value="">بدون مورد</option>${sups.map(x=>`<option value="${esc(x.id)}" ${st.supId===x.id?"selected":""}>${esc(x.name)}</option>`).join("")}</select></label>
       ${st.supId?"":`<label>أو اسم مورد مش متسجل<input type="text" id="mvsupn" value="${esc(st.sup)}"></label>`}
       ${st.supId?`<button type="button" class="chip" id="mvall">${st.allItems?"أصناف المورد بس":"كل الأصناف"}</button>`:""}`}
@@ -195,6 +195,7 @@ async function openReturn(saleId){
     document.body.insertAdjacentHTML("beforeend",`<div class="sheet ${again?"still":""}" id="sh"><div class="box"><h2>مرتجع على فاتورة ${money2(s.total)}</h2>
       <div class="muted">${esc(qDate(s.created_at))} · ${esc(locShort(s.location_id))} · ${esc(PAY[s.pay_method]||"—")}</div>
       ${items.map(row).join("")}
+      ${(base.gifts||[]).length?`<div class="muted">🎁 في الفاتورة هدية: ${base.gifts.map(g=>esc(g.name)+" × "+num(g.qty)).join("، ")}. مش بترجع مع المرتجع</div>`:""}
       <input type="text" id="rtn" aria-label="سبب المرتجع" placeholder="سبب المرتجع (اختياري)" value="${esc(note)}" style="margin:10px 0">
       <div class="row"><b class="sp" style="font-size:18px">المبلغ المسترد ${money2(total())}</b></div>${paid<G?`<div class="muted">بعد خصم الفاتورة</div>`:""}<div class="row" style="margin-top:10px"><button type="button" class="btn ghost" id="cc">رجوع</button><button type="button" class="btn cta" id="ok">تأكيد المرتجع</button></div>
       <div class="muted" style="margin-top:8px">الفلوس بتترد ${esc(PAY[s.pay_method]||"بنفس طريقة الدفع")}، والمخزون بيرجع للمكان.</div></div></div>`);

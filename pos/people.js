@@ -28,8 +28,8 @@ function ppBranch(p){
   return ids.map(locShort).join("، ")||"من غير فرع";
 }
 const ppStatus=p=>p.active===false?`<span class="tag out">موقوف</span>`:`<span class="tag in">شغال</span>`;
-const ppDay=(d,o)=>new Date(d+"T00:00:00Z").toLocaleDateString("ar-EG",{timeZone:"UTC",...(o||{weekday:"long",day:"numeric",month:"long"})});
-const ppTime=t=>t?new Date(t).toLocaleTimeString("ar-EG",{hour:"numeric",minute:"2-digit",timeZone:"Africa/Cairo"}):"—";
+const ppDay=(d,o)=>new Date(d+"T00:00:00Z").toLocaleDateString("ar-EG-u-nu-latn",{timeZone:"UTC",...(o||{weekday:"long",day:"numeric",month:"long"})});
+const ppTime=t=>t?new Date(t).toLocaleTimeString("ar-EG-u-nu-latn",{hour:"numeric",minute:"2-digit",timeZone:"Africa/Cairo"}):"—";
 const ppHours=h=>num(Math.round((Number(h)||0)*10)/10);
 /* وقت بتوقيت القاهرة (يوم + ساعة) لوقت حقيقي */
 function ppInstant(day,hm){
@@ -94,12 +94,12 @@ async function ppForm(p,done){
   ppSheetOpen(p?"تعديل بيانات":"موظف جديد",`<h2>${p?"تعديل بيانات":"موظف جديد"}</h2><div class="pp-form">
   <label>الاسم<input type="text" id="ppn" value="${esc(p?p.name:"")}"></label>
   <label>رقم التليفون (بيدخل بيه)<input type="text" id="ppp" dir="ltr" inputmode="tel" autocomplete="off" value="${esc(p?p.phone:"")}"></label>
-  ${p?"":`<label>أول كلمة سر<input type="password" id="pppw" autocomplete="new-password" placeholder="٦ حروف على الأقل"></label>`}
+  ${p?"":`<label>أول كلمة سر<input type="password" id="pppw" autocomplete="new-password" placeholder="6 حروف على الأقل"></label>`}
   <label>الإيميل (اختياري)<input type="text" id="ppe" dir="ltr" inputmode="email" autocapitalize="none" value="${esc(p?p.email:"")}"></label>
   <label>الوظيفة<select id="ppj">${p&&jobs.some(j=>j.key===p.job)?"":`<option value="">اختار الوظيفة</option>`}${jobs.map(j=>`<option value="${esc(j.key)}" ${p&&p.job===j.key?"selected":""}>${esc(j.name)}</option>`).join("")}</select></label>
-  <label>الفرع<select id="ppl">${mine.map(l=>`<option value="${esc(l.id)}" ${(p?p.location_id:S.loc)===l.id?"selected":""}>${esc(l.name)}</option>`).join("")}</select></label>
+  <label>الفرع<select id="ppl">${mine.map(l=>`<option value="${esc(l.id)}" ${(p?p.location_id:S.loc)===l.id?"selected":""}>${esc(lat(l.name))}</option>`).join("")}</select></label>
   ${isMgr()?`<label class="pp-check" id="ppmw"><input type="checkbox" id="ppm" ${extra?"checked":""}>يبيع في أكتر من فرع</label>`:""}
-  <fieldset class="pp-locs" id="ppls"><legend>الفروع اللي بيشتغل فيها</legend>${mine.map(l=>`<label class="pp-check"><input type="checkbox" value="${esc(l.id)}" ${hadAll||had.includes(l.id)?"checked":""}>${esc(l.name)}</label>`).join("")}</fieldset>
+  <fieldset class="pp-locs" id="ppls"><legend>الفروع اللي بيشتغل فيها</legend>${mine.map(l=>`<label class="pp-check"><input type="checkbox" value="${esc(l.id)}" ${hadAll||had.includes(l.id)?"checked":""}>${esc(lat(l.name))}</label>`).join("")}</fieldset>
   ${isMgr()?`<fieldset class="pp-locs" id="pppw2"><legend>الصلاحيات</legend><label class="pp-check"><input type="radio" name="ppmode" value="" ${custom?"":"checked"}>حسب الوظيفة</label><label class="pp-check"><input type="radio" name="ppmode" value="c" ${custom?"checked":""}>مخصصة للشخص ده</label><div id="pppm"></div></fieldset>`:""}
   </div>${ppButtons("حفظ")}`);
   const job=()=>ppJobs.find(j=>j.key===$("#ppj").value);
@@ -130,7 +130,7 @@ async function ppForm(p,done){
     const name=$("#ppn").value.trim(),phone=norm($("#ppp").value).replace(/[\s-]/g,""),email=$("#ppe").value.trim(),key=$("#ppj").value,loc=$("#ppl").value||null;
     if(!name){toast("اكتب الاسم",true);return}
     if(!/^\+?\d{8,15}$/.test(phone)){toast("اكتب رقم تليفون صح",true);return}
-    if(!p&&$("#pppw").value.length<6){toast("كلمة السر لازم ٦ حروف على الأقل",true);return}
+    if(!p&&$("#pppw").value.length<6){toast("كلمة السر لازم 6 حروف على الأقل",true);return}
     if(!key){toast("اختار الوظيفة",true);return}
     /* الفروع اللي برة نطاق اللي بيعدّل بتفضل زي ما هي */
     const outside=had.filter(id=>id!=="*"&&id!==(p&&p.location_id)&&!mine.some(l=>l.id===id));
@@ -415,9 +415,9 @@ function ppContact(p,done){
 }
 function ppPassword(p){
   ppSheetOpen("كلمة سر جديدة",`<h2>كلمة سر جديدة</h2><div class="muted">لحساب ${esc(p.name)}. قولهاله بنفسك، مش هتظهر تاني.</div><div class="pp-form">
-  <label>كلمة السر<input type="password" id="ppnp" autocomplete="new-password" placeholder="٦ حروف على الأقل"></label></div>${ppButtons("تغيير")}`);
+  <label>كلمة السر<input type="password" id="ppnp" autocomplete="new-password" placeholder="6 حروف على الأقل"></label></div>${ppButtons("تغيير")}`);
   ppBusy($("#ppok"),async()=>{
-    const v=$("#ppnp").value;if(v.length<6){toast("كلمة السر لازم ٦ حروف على الأقل",true);return}
+    const v=$("#ppnp").value;if(v.length<6){toast("كلمة السر لازم 6 حروف على الأقل",true);return}
     await ppRpc("app_admin_set_password",{p_user:p.user_id,p_password:v});
     closeSheet();toast("كلمة السر اتغيرت");
   });

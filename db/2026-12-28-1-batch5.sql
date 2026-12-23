@@ -12,6 +12,8 @@ create table if not exists public.open_days (
   id uuid primary key default gen_random_uuid(), location_id text not null unique references public.locations(id), name text not null,
   from_date date not null, to_date date not null, check (to_date >= from_date), source text not null references public.locations(id), check (source <> location_id),
   created_by uuid, created_at timestamptz not null default now(), closed_at timestamptz, closed_by uuid);
+-- المقفول ما يظهرش في قوايم اختيار الفرع
+alter table public.locations add column if not exists closed boolean not null default false;
 create table if not exists public.open_day_users (
   open_day_id uuid not null references public.open_days(id) on delete cascade, user_id uuid not null references public.profiles(user_id) on delete cascade,
   primary key (open_day_id, user_id));
@@ -127,7 +129,7 @@ begin
   if (man > 0 or amt > 0) and my_role() is distinct from 'manager' then raise exception 'الخصم للمدير بس'; end if;
   if p_gifts is not null and p_gifts not in ('null','[]') then
     select jsonb_agg(jsonb_build_object('product_id',i.product_id,'qty',i.qty)) into gf from _items(p_gifts) i;
-    if (select sum(x.qty) from _items(gf) x) > 5 then raise exception 'أقصى عدد هدايا في الفاتورة ٥ قطع'; end if;
+    if (select sum(x.qty) from _items(gf) x) > 5 then raise exception 'أقصى عدد هدايا في الفاتورة 5 قطع'; end if;
     if exists(select 1 from _items(gf) x join bundles b on b.product_id = x.product_id) then raise exception 'العرض مينفعش يكون هدية. اختار منتج'; end if;
     if exists(select 1 from _items(gf) x join products p on p.id = x.product_id where not p.active) then raise exception 'الهدية دي منتج موقوف'; end if;
   end if;
@@ -298,7 +300,7 @@ create or replace function public._od_name(p text) returns text
 language plpgsql immutable set search_path to 'public' as $$
 declare n text := regexp_replace(trim(coalesce(p,'')), '\s+', ' ', 'g');
 begin
-  if length(n) not between 2 and 60 then raise exception 'اكتب اسم الأوبن داي (من حرفين لـ ٦٠)'; end if;
+  if length(n) not between 2 and 60 then raise exception 'اكتب اسم الأوبن داي (من حرفين لـ 60)'; end if;
   return n;
 end $$;
 
@@ -314,7 +316,7 @@ begin
   if not _od_can(p_source) then raise exception 'غير مسموح'; end if;
   if t < f then raise exception 'نهاية المدة لازم تكون بعد بدايتها'; end if;
   if t < _cairo_today() then raise exception 'المدة دي خلصت'; end if;
-  if t - f > 60 then raise exception 'أقصى مدة للأوبن داي ٦٠ يوم'; end if;
+  if t - f > 60 then raise exception 'أقصى مدة للأوبن داي 60 يوم'; end if;
   pid := gen_random_uuid();
   -- لاحقة عشوائية: ما تتلخبطش مع od-YYYYMMDD بتاعة app_open_day_new
   insert into locations(id, name, is_main, sort) values ('od-'||to_char(f,'YYYYMMDD')||'-'||left(pid::text,8), nm, false, 90);
@@ -345,7 +347,7 @@ begin
   if o.closed_at is not null then raise exception 'الأوبن داي ده اتقفل'; end if;
   if t < f then raise exception 'نهاية المدة لازم تكون بعد بدايتها'; end if;
   if t <> o.to_date and t < _cairo_today() then raise exception 'المدة دي خلصت'; end if;
-  if t - f > 60 then raise exception 'أقصى مدة للأوبن داي ٦٠ يوم'; end if;
+  if t - f > 60 then raise exception 'أقصى مدة للأوبن داي 60 يوم'; end if;
   update open_days set name = case when p_name is null then name else _od_name(p_name) end, from_date = f, to_date = t where id = o.id returning * into o;
   update locations set name = o.name where id = o.location_id and name <> o.name;
   if p_users is not null then perform _od_users_set(o.id, p_users); end if;
@@ -360,6 +362,7 @@ begin
   o := _od_get(p_id);
   if dup is not null then return _od_json(o); end if;
   update open_days set closed_at = coalesce(closed_at, now()), closed_by = coalesce(closed_by, auth.uid()) where id = o.id returning * into o;
+  update locations set closed = true where id = o.location_id;
   perform 1 from stock where location_id = o.location_id order by product_id for update;
   select jsonb_agg(jsonb_build_object('product_id',product_id,'qty',qty)) into its from stock where location_id = o.location_id and qty > 0;
   insert into open_day_moves values (p_request, o.id, 'close', case when its is not null then _od_send(o.location_id, o.source, its, 'قفل أوبن داي: '||o.name) end, auth.uid());
@@ -399,7 +402,7 @@ begin
   if my_role() is null or (not boss and p_user is distinct from null and p_user <> auth.uid()) then raise exception 'غير مسموح'; end if;
   who := case when boss then p_user else auth.uid() end;
   if t < f then raise exception 'نهاية المدة لازم تكون بعد بدايتها'; end if;
-  if t - f > 91 then raise exception 'أقصى مدة ٩٢ يوم'; end if;
+  if t - f > 91 then raise exception 'أقصى مدة 92 يوم'; end if;
   a := f::timestamp at time zone 'Africa/Cairo'; b := (t+1)::timestamp at time zone 'Africa/Cairo';
   return (with s as (select x.*, coalesce(x.pay_method,'cash') pm from sales x where x.created_at >= a and x.created_at < b
       and (who is null or x.user_id = who) and (p_location is null or x.location_id = p_location)),
@@ -437,7 +440,7 @@ begin
   end loop;
   if p ? 'full_name' then
     n := regexp_replace(trim(coalesce(p->>'full_name','')), '\s+', ' ', 'g');
-    if length(n) not between 2 and 80 or n ~ '[[:cntrl:]\u200b-\u200f\u202a-\u202e\u2066-\u2069]' then raise exception 'اكتب الاسم صح (من حرفين لـ ٨٠)'; end if;
+    if length(n) not between 2 and 80 or n ~ '[[:cntrl:]\u200b-\u200f\u202a-\u202e\u2066-\u2069]' then raise exception 'اكتب الاسم صح (من حرفين لـ 80)'; end if;
     -- التقارير بتجمع بالاسم، فاسمين زي بعض يلخبطوا مبيعات الناس
     if exists(select 1 from profiles x where x.user_id <> me and x.active and lower(_person_json(x.user_id)->>'name') = lower(n)) then raise exception 'الاسم ده متسجل لحد تاني في الفريق'; end if;
   end if;
@@ -449,7 +452,7 @@ begin
     if bd < date '1920-01-01' or bd > _cairo_today() - interval '10 years' then raise exception 'تاريخ الميلاد غير صحيح'; end if;
   end if;
   ad := nullif(trim(coalesce(p->>'address','')),'');
-  if length(ad) > 300 then raise exception 'العنوان طويل (أقصاه ٣٠٠ حرف)'; end if;
+  if length(ad) > 300 then raise exception 'العنوان طويل (أقصاه 300 حرف)'; end if;
   if coalesce(p->>'photo','') <> '' and p->>'photo' !~ ('^'||me||'/[A-Za-z0-9_-]+\.(webp|jpg|jpeg)$') then raise exception 'مسار الصورة غير صحيح'; end if;
   update profiles set full_name = case when p ? 'full_name' then n else full_name end,
     contact_phone = case when not p ? 'contact_phone' then contact_phone when trim(coalesce(p->>'contact_phone','')) = '' then null else _phone(p->>'contact_phone') end,

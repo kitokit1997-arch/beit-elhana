@@ -60,7 +60,7 @@ async function exHistory(){
       const tag=EXP_TAG[x.tag]||OLD_EXP_KIND[x.kind];
       return `<div class="mvrec"><div class="row"><b class="sp">${money2(x.amount)}</b>${tag?`<span class="tag">${esc(tag)}</span>`:""}</div>
       ${x.details?`<div>${esc(x.details)}</div>`:""}
-      <div class="muted">${[new Date(x.expense_date+"T00:00:00Z").toLocaleDateString("ar-EG",{day:"numeric",month:"short",timeZone:"UTC"}),x.recorded_by,multi&&locShort(x.location_id)].filter(Boolean).map(esc).join(" · ")}</div></div>`}).join("")||`<div class="muted">مفيش مصروفات مطابقة</div>`;
+      <div class="muted">${[new Date(x.expense_date+"T00:00:00Z").toLocaleDateString("ar-EG-u-nu-latn",{day:"numeric",month:"short",timeZone:"UTC"}),x.recorded_by,multi&&locShort(x.location_id)].filter(Boolean).map(esc).join(" · ")}</div></div>`}).join("")||`<div class="muted">مفيش مصروفات مطابقة</div>`;
   }catch(e){el.innerHTML=`<div class="muted">${esc(e.message)}</div>`}
 }
 

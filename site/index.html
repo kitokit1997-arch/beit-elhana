@@ -49,32 +49,32 @@
 <script src="product-content.js?v=3" defer></script>
 <script>try{if(localStorage.getItem("bh-cart-reset")){localStorage.removeItem("bayt-elhana-cart-v2");localStorage.removeItem("bh-cart-reset")}}catch(e){}</script>
 <script src="prices.js?v=3" defer></script>
-<script src="shop.js?v=fresh-41" defer></script>
-<script src="shop-cards.js?v=3" defer></script>
+<script src="shop.js?v=fresh-42" defer></script>
+<script src="shop-cards.js?v=4" defer></script>
 <script src="budget.js?v=3" defer></script>
 <script src="hanno.js?v=1" defer></script>
 <script src="complement.js?v=4" defer></script>
 <script src="swap.js?v=38" defer></script>
-<script src="shop3.js?v=7" defer></script>
-<script src="hero.js?v=14" defer></script>
+<script src="shop3.js?v=8" defer></script>
+<script src="hero.js?v=15" defer></script>
 <script src="data.js?v=1" defer></script>
 <script src="gifts.js?v=8" defer></script>
 <script src="quiz.js?v=6" defer></script>
-<script src="mascot.js?v=11" defer></script>
-<script src="recipes.js?v=3" defer></script>
-<script src="recipes-ui.js?v=14" defer></script>
-<script src="content.js?v=3" defer></script>
+<script src="mascot.js?v=12" defer></script>
+<script src="recipes.js?v=4" defer></script>
+<script src="recipes-ui.js?v=15" defer></script>
+<script src="content.js?v=4" defer></script>
 <script>/* الزائر ما بيحمّلش edit.js ولا edit.css: الاتنين للمدير بس */
-const editCss=()=>{const l=document.createElement("link");l.rel="stylesheet";l.href="edit.css?v=5";document.head.append(l)};
-if(/[?&]edit=1(&|$)/.test(location.search)){const s=document.createElement("script");s.src="edit.js?v=9";/* بعد ملفات defer: محتاج catalog.js */addEventListener("DOMContentLoaded",()=>{editCss();document.head.append(s)})}
+const editCss=()=>{const l=document.createElement("link");l.rel="stylesheet";l.href="edit.css?v=6";document.head.append(l)};
+if(/[?&]edit=1(&|$)/.test(location.search)){const s=document.createElement("script");s.src="edit.js?v=10";/* بعد ملفات defer: محتاج catalog.js */addEventListener("DOMContentLoaded",()=>{editCss();document.head.append(s)})}
 /* المدير فاتح الموقع من الكاشير: زرار "تعديل". غير المدير بيتفتح له من غير opener فمابيظهرش */
 else if(window.opener)try{if(document.referrer.startsWith("https://beit-elhana-pos.vercel.app/")||document.referrer.startsWith(location.origin+"/pos/"))sessionStorage.setItem("bh-from-pos","1");
 if(sessionStorage.getItem("bh-from-pos")&&!/[?&]preview=1/.test(location.search))addEventListener("DOMContentLoaded",()=>{const b=document.createElement("button");b.type="button";b.className="bh-edit-open";b.textContent="تعديل الموقع";b.onclick=()=>{location.href=location.pathname+"?edit=1"+location.hash};editCss();document.body.append(b)})}catch(e){}</script>
 <script src="bh-db.js?v=3" defer></script>
 <script src="account.js?v=11" defer></script>
-<script src="invoice.js?v=5" defer></script>
+<script src="invoice.js?v=6" defer></script>
 <script src="reviews.js?v=2" defer></script>
-<script src="views.js?v=5" defer></script>
+<script src="views.js?v=6" defer></script>
 <script src="router.js?v=7" defer></script>
 <script src="intro.js?v=5" defer></script>
 </head>

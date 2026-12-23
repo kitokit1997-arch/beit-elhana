@@ -52,7 +52,7 @@ function discBox(n){
   let note="";
   if(discOver(n.sub))note=overTxt(n.sub);
   else if(d&&n.src!=="manual"&&n.src!=="manual_amount"&&n.rows[0])note=`خصمك (${esc(manTxt(d))}) ما اتحسبش، لأن ${esc(n.rows[0].t)} أكبر.`;
-  return `<div class="dsbox"><b>الخصم</b>${hasV6()?line("amt","خصم بالقيمة"," ج",[50,70,100]):""}${line("pct","خصم بالنسبة","٪",[5,10,15])}${note?`<div class="dsnote" id="dsnote">${note}</div>`:""}</div>`;
+  return `<div class="dsbox"><b>الخصم</b>${hasV6()?line("amt","خصم بالقيمة"," ج",[50,70,100]):""}${line("pct","خصم بالنسبة","%",[5,10,15])}${note?`<div class="dsnote" id="dsnote">${note}</div>`:""}</div>`;
 }
 function wireDisc(bx,draw){
   bx.querySelectorAll("[data-dk]").forEach(b=>b.onclick=()=>{setDisc(b.dataset.dk,Number(b.dataset.dv));draw()});

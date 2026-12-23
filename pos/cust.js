@@ -8,7 +8,7 @@ const custLink=token=>"https://beit-elhana-live.vercel.app/?m="+encodeURICompone
 const siteQr=()=>S.settings.get("site_qr_url")||"https://beit-elhana-live.vercel.app/";
 /* المستوى مش متخزن في جدول العملاء: بنعرفه لما صفحة العميل تتفتح */
 const custLv=new Map();
-const pctT=f=>num(Math.round((Number(f)||0)*1000)/10)+"٪";
+const pctT=f=>num(Math.round((Number(f)||0)*1000)/10)+"%";
 const lvName=v=>v&&v!=="—"?v:"";
 function spanT(days){
   if(days%30)return num(days)+" يوم";
@@ -76,7 +76,7 @@ function custRing(c,name){
   const span=spanT(Number(c.window_days)||180),spent=Number(c.spent)||0,n=c.next,top=!n&&!!lvName(c.level);
   /* طول ما لسه فاضل حاجة الدايرة ما تبانش مقفولة */
   const pct=n?Math.min(96,Math.max(0,spent/Number(n.min_total)*100||0)):top?100:0;
-  const amt=spent.toLocaleString("ar-EG",{minimumFractionDigits:2,maximumFractionDigits:2});
+  const amt=spent.toLocaleString("ar-EG-u-nu-latn",{minimumFractionDigits:2,maximumFractionDigits:2});
   const next=n?`فاضل <b>${money2(n.left)}</b> ويوصل مستوى <b>${esc(n.name)}</b>`:top?`وصل لأعلى مستوى، مستوى <b>${esc(c.level)}</b>`:"لسه مفيش مستويات متسجلة";
   const label="اشترى بـ "+money2(spent)+" في آخر "+span+(n?"، وفاضل "+money2(n.left)+" ويوصل مستوى "+n.name:top?"، ووصل لأعلى مستوى":"");
   return `<div class="cu-ring${top?" full":""}" role="img" aria-label="${esc(label)}">
@@ -186,8 +186,8 @@ function vSet(){
   const win=Number(g("level_window_days")||180),months=Math.round(win/30*10)/10;
   $("#main").innerHTML=`<h2>الإعدادات</h2><div class="cu-set">
   <fieldset class="plain" ${off}><div class="card"><b>كود الخصم: النسبة العامة</b>
-    <div class="cu-grid"><label>خصم اللي يستخدم كود غيره ٪<input type="number" id="bp" step="0.5" min="0" max="50" inputmode="decimal" value="${p100(g("code_buyer_discount")||0.01)}"></label>
-    <label>عمولة صاحب الكود ٪<input type="number" id="cp" step="0.5" min="0" max="50" inputmode="decimal" value="${p100(g("code_owner_commission")||0.01)}"></label></div>
+    <div class="cu-grid"><label>خصم اللي يستخدم كود غيره %<input type="number" id="bp" step="0.5" min="0" max="50" inputmode="decimal" value="${p100(g("code_buyer_discount")||0.01)}"></label>
+    <label>عمولة صاحب الكود %<input type="number" id="cp" step="0.5" min="0" max="50" inputmode="decimal" value="${p100(g("code_owner_commission")||0.01)}"></label></div>
     <div class="muted">أي مستوى تسيب خانته فاضية تحت بياخد النسبة دي.</div>
     <button class="btn cu-full" id="sc">حفظ النسبة العامة</button></div></fieldset>
   <fieldset class="plain" ${off}><div class="card"><b>مستويات العملاء</b>
@@ -209,9 +209,9 @@ function vSet(){
     $("#lvlist").innerHTML=(S.levels||[]).map(l=>`<div class="cu-lv">
       <label class="cu-wide">اسم المستوى<input type="text" data-ln="${esc(l.id)}" value="${esc(l.name)}"></label>
       ${field(l,"lm","يوصله لما يشتري بـ (ج.م)",l.min_total)}
-      ${field(l,"ld","خصمه هو ٪",p100(l.discount_pct),'step="0.5" max="100"')}
-      ${field(l,"lb","خصم اللي يستخدم كوده ٪",p100(l.buyer_pct),'step="0.5" max="50" placeholder="العامة"')}
-      ${field(l,"lc","عمولته ٪",p100(l.commission_pct),'step="0.5" max="50" placeholder="العامة"')}</div>`).join("")||`<div class="muted">لسه مفيش مستويات</div>`;
+      ${field(l,"ld","خصمه هو %",p100(l.discount_pct),'step="0.5" max="100"')}
+      ${field(l,"lb","خصم اللي يستخدم كوده %",p100(l.buyer_pct),'step="0.5" max="50" placeholder="العامة"')}
+      ${field(l,"lc","عمولته %",p100(l.commission_pct),'step="0.5" max="50" placeholder="العامة"')}</div>`).join("")||`<div class="muted">لسه مفيش مستويات</div>`;
   };
   const loadLv=async()=>{const {data,error}=await sb.from("customer_levels").select("*").order("sort");
     if(error){toast(error.message,true);return}S.levels=data||[];if($("#lvlist"))paintLv()};
@@ -220,7 +220,7 @@ function vSet(){
     if(error){toast(error.message,true);return false}S.settings.set(k,v);return true};
   $("#sc").onclick=async()=>{
     const b=Number($("#bp").value)/100,c=Number($("#cp").value)/100;
-    if(!(b>=0&&b<=0.5)||!(c>=0&&c<=0.5)){toast("النسبة لازم تكون بين ٠ و٥٠٪",true);return}
+    if(!(b>=0&&b<=0.5)||!(c>=0&&c<=0.5)){toast("النسبة لازم تكون بين 0 و50%",true);return}
     if(await save("code_buyer_discount",String(b))&&await save("code_owner_commission",String(c)))toast("اتحفظت النسب")};
   $("#slv").onclick=async()=>{
     const val=(k,id)=>document.querySelector(`#lvlist [data-${k}="${id}"]`).value.trim();
@@ -229,12 +229,12 @@ function vSet(){
     for(const r of rows){
       if(!r.name){toast("كل مستوى لازم يكون له اسم",true);return}
       if(!(r.min_total>=0)){toast("مبلغ المستوى مينفعش يكون بالسالب",true);return}
-      if(!(r.discount_pct>=0&&r.discount_pct<=1)){toast("خصم العميل لازم يكون بين ٠ و١٠٠٪",true);return}
-      if([r.buyer_pct,r.commission_pct].some(v=>v!==null&&!(v>=0&&v<=0.5))){toast("خصم الكود والعمولة لازم يكونوا بين ٠ و٥٠٪",true);return}
+      if(!(r.discount_pct>=0&&r.discount_pct<=1)){toast("خصم العميل لازم يكون بين 0 و100%",true);return}
+      if([r.buyer_pct,r.commission_pct].some(v=>v!==null&&!(v>=0&&v<=0.5))){toast("خصم الكود والعمولة لازم يكونوا بين 0 و50%",true);return}
     }
     /* مدة المستوى بتتحفظ بس لو اتغيرت، عشان تقريب الشهور ما يغيّرش الأيام */
     const m=Number($("#win").value),newWin=m!==months;
-    if(newWin&&!(m>=1&&m<=60)){toast("عدد الشهور من ١ لـ ٦٠",true);return}
+    if(newWin&&!(m>=1&&m<=60)){toast("عدد الشهور من 1 لـ 60",true);return}
     for(const {id,...r} of rows){
       const {error}=await sb.from("customer_levels").update(r).eq("id",id);
       if(error){toast(error.message,true);return}
@@ -262,7 +262,7 @@ function paintGeo(){
   host.querySelectorAll("[data-g]").forEach(box=>{
     const l=S.locs.find(x=>x.id===box.dataset.g),msg=box.querySelector(".err");
     const radius=()=>{const r=Math.round(Number(box.querySelector("input").value));
-      if(!(r>=20&&r<=5000)){msg.textContent="المسافة من ٢٠ لـ ٥٠٠٠ متر";return 0}return r};
+      if(!(r>=20&&r<=5000)){msg.textContent="المسافة من 20 لـ 5000 متر";return 0}return r};
     const put=async(lat,lng,r)=>{
       const {error}=await sb.rpc("app_loc_geo_set",{p_location:l.id,p_lat:lat,p_lng:lng,p_radius:r});
       if(error){msg.textContent=error.message;return}

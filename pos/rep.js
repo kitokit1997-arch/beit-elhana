@@ -10,7 +10,7 @@ const dayState={d:cairoDay(0),pay:"",emp:""};
 /* mode: month أو day · d: ردود الدوال بتاعة الشهر · day: فواتير اليوم */
 const rp={mode:"month",seq:0,d:{},day:null,all:false,pick:null,load:null};
 
-const fday=d=>new Date(d+"T00:00:00Z").toLocaleDateString("ar-EG",{weekday:"long",day:"numeric",month:"long",timeZone:"UTC"});
+const fday=d=>new Date(d+"T00:00:00Z").toLocaleDateString("ar-EG-u-nu-latn",{weekday:"long",day:"numeric",month:"long",timeZone:"UTC"});
 const rpN=v=>Number(v)||0;
 const rpSum=(l,k)=>l.reduce((a,r)=>a+rpN(r[k]),0);
 const rpBig=n=>`<b class="rp-big">${money2(n).replace(" ج.م.","")} <small>ج.م.</small></b>`;
@@ -55,7 +55,7 @@ function rpStart(){
   const months=[...Array(36)].map((_,i)=>now-i);if(!months.includes(ym))months.push(ym);
   const arrow=(id,t,path,off)=>`<button type="button" id="${id}" aria-label="${t}" ${off?"disabled":""}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg></button>`;
   $("#rpper").innerHTML=arrow("rpprev",day?"اليوم اللي قبله":"الشهر اللي قبله","M9 5l7 7-7 7")
-    +(day?`<input type="date" id="dd" aria-label="اليوم" value="${dayState.d}">`:`<select id="rm" aria-label="الشهر">${months.map(v=>`<option value="${v}" ${v===ym?"selected":""}>${MONTHS[v%12]} ${num(Math.floor(v/12)).replace(/٬/g,"")}</option>`).join("")}</select>`)
+    +(day?`<input type="date" id="dd" aria-label="اليوم" value="${dayState.d}">`:`<select id="rm" aria-label="الشهر">${months.map(v=>`<option value="${v}" ${v===ym?"selected":""}>${MONTHS[v%12]} ${num(Math.floor(v/12)).replace(/,/g,"")}</option>`).join("")}</select>`)
     +arrow("rpnext",day?"اليوم اللي بعده":"الشهر اللي بعده","M15 5l-7 7 7 7",day?dayState.d>=today:ym>=now);
   const setM=v=>{repState.y=Math.floor(v/12);repState.m=v%12+1;rpStart()};
   const step=n=>{if(!day)return setM(ym+n);const d=new Date(dayState.d+"T00:00:00Z");d.setUTCDate(d.getUTCDate()+n);rpDay(d.toISOString().slice(0,10))};
@@ -132,7 +132,7 @@ const RP_DRAW={
     const span=k===1?"أول يوم":"أول "+num(k)+" يوم",name=MONTHS[pm-1];
     if(!b.length){host.innerHTML=`<div class="rp-cmp muted">مفيش مبيعات في ${name}${now?" ("+span+")":""} للمقارنة</div>`;return}
     const pct=bn>0&&rpSum(b,"bills")>=RP_MIN_BILLS?Math.round((an-bn)/bn*100):null;
-    host.innerHTML=`<div class="rp-cmp">${pct===null?"":`<b class="${pct>0?"up":pct<0?"down":""}">${pct>0?"▲ أعلى ":pct<0?"▼ أقل ":"زي "}${pct?num(Math.abs(pct))+"٪ من ":""}${name}</b>`}<span class="muted">${now?`${span}: ${money2(an)} قصاد ${money2(bn)} في ${name}`:`${name} كله: ${money2(bn)}`}</span></div>`;
+    host.innerHTML=`<div class="rp-cmp">${pct===null?"":`<b class="${pct>0?"up":pct<0?"down":""}">${pct>0?"▲ أعلى ":pct<0?"▼ أقل ":"زي "}${pct?num(Math.abs(pct))+"% من ":""}${name}</b>`}<span class="muted">${now?`${span}: ${money2(an)} قصاد ${money2(bn)} في ${name}`:`${name} كله: ${money2(bn)}`}</span></div>`;
   },
   days(){
     const host=$("#rpdays"),{st}=rp.d;
@@ -263,7 +263,7 @@ function drawBills(){
   else host.innerHTML=pay.length?`<div class="rp-lb">طرق الدفع${dayState.pay||dayState.emp?` <span class="muted">حسب الفلتر</span>`:""}</div><div class="rp-split" aria-hidden="true">${pay.filter(x=>x.v>0).map(x=>`<i class="p-${x.k}" style="flex-grow:${x.v}"></i>`).join("")}</div>
     <ul class="rp-pay">${pay.map(x=>`<li><i class="p-${x.k}"></i><span>${x.t} <span class="muted">${rpBills(x.n)}</span></span><b>${money2(x.v)}</b></li>`).join("")}</ul>`:"";
   $("#db").innerHTML=(all.length?`<div class="muted rp-note">${rpDot([rpBills(l.length),rpPcs(rpSum(l,"qty")),money2(tot)])}</div>`:"")
-    +(l.map(r=>`<article class="rp-bill"><div class="rp-bt"><b>${esc(new Date(r.at).toLocaleTimeString("ar-EG",{hour:"2-digit",minute:"2-digit",timeZone:"Africa/Cairo"}))}</b>${payErr?"":`<span class="tag">${r.pay==="none"?"دفع مش مسجل":PAY[r.pay]}</span>`}<b class="rp-v">${money2(r.total)}</b></div>
+    +(l.map(r=>`<article class="rp-bill"><div class="rp-bt"><b>${esc(new Date(r.at).toLocaleTimeString("ar-EG-u-nu-latn",{hour:"2-digit",minute:"2-digit",timeZone:"Africa/Cairo"}))}</b>${payErr?"":`<span class="tag">${r.pay==="none"?"دفع مش مسجل":PAY[r.pay]}</span>`}<b class="rp-v">${money2(r.total)}</b></div>
       <div class="rp-it">${esc(r.items||"—")}</div>
       <div class="muted">${esc(rpDot([r.employee||"من غير اسم",multi&&locShort(r.loc),rpPcs(rpN(r.qty)),...(r.cuts.length?r.cuts.map(c=>discT(c)+" "+money2(c.amount)):[rpN(r.discount)>0&&"خصم "+money2(r.discount)])]))}</div>
       <div class="rp-acts"><button type="button" class="chip" data-rc="${esc(r.sale_id)}">الفاتورة</button>${ed?`<button type="button" class="chip" data-edit="${esc(r.sale_id)}">تعديل</button>`:""}</div></article>`).join("")

@@ -2,9 +2,9 @@
 const DS_BIG=30;  /* فوق النسبة دي بنطلب تأكيد تاني */
 const DS_ST={active:["ساري","in"],scheduled:["لسه ما بدأش",""],ended:["خلص","off"],stopped:["اتوقف","out"]};
 let dsSeq=0,dsList=[];
-const dsWhen=t=>new Date(t).toLocaleString("ar-EG",{weekday:"short",day:"numeric",month:"short",hour:"numeric",minute:"2-digit",timeZone:"Africa/Cairo"});
+const dsWhen=t=>new Date(t).toLocaleString("ar-EG-u-nu-latn",{weekday:"short",day:"numeric",month:"short",hour:"numeric",minute:"2-digit",timeZone:"Africa/Cairo"});
 /* نهاية اليوم بتتخزن 12 بالليل بتاعة اليوم اللي بعده، فبتتكتب باليوم نفسه */
-const dsEnd=t=>cairoInput(t).endsWith("T00:00")?"آخر يوم "+new Date(Date.parse(t)-6e4).toLocaleDateString("ar-EG",{weekday:"short",day:"numeric",month:"short",timeZone:"Africa/Cairo"}):dsWhen(t);
+const dsEnd=t=>cairoInput(t).endsWith("T00:00")?"آخر يوم "+new Date(Date.parse(t)-6e4).toLocaleDateString("ar-EG-u-nu-latn",{weekday:"short",day:"numeric",month:"short",timeZone:"Africa/Cairo"}):dsWhen(t);
 const dsPlace=d=>d.locs.includes("*")?"كل الفروع":d.locs.map(locShort).join("، ");
 const dsAll=()=>isMgr()||(S.me.locs||[]).includes("*")||S.locs.every(l=>(S.me.locs||[]).includes(l.id));
 
@@ -55,7 +55,7 @@ async function dsForm(){
   <div role="group" aria-label="المدة"><b>المدة</b><div class="ds-row" id="dst"></div><div class="ds-dates" id="dsd"></div></div>
   <label>اسم الخصم أو ملاحظة (اختياري، وبتظهر في فاتورة العميل)<input type="text" id="dsn" maxlength="120" autocomplete="off" placeholder="خصم الجمعة"></label></div>
   <div class="ds-sum" id="dssum" aria-live="polite"></div>${ppButtons("شغّل الخصم")}`);
-  $("#dsp").innerHTML=[3,5,10].map(v=>chip("p",v,pTxt(v),false)).join("")+`<label class="ds-free"><input type="number" id="dspi" min="0" max="100" step="any" inputmode="decimal" placeholder="رقم تاني" aria-label="نسبة تانية"><span>٪</span></label>`;
+  $("#dsp").innerHTML=[3,5,10].map(v=>chip("p",v,pTxt(v),false)).join("")+`<label class="ds-free"><input type="number" id="dspi" min="0" max="100" step="any" inputmode="decimal" placeholder="رقم تاني" aria-label="نسبة تانية"><span>%</span></label>`;
   const pct=()=>Number(f.pct),okPct=()=>pct()>0&&pct()<=100&&Math.abs(pct()*100-Math.round(pct()*100))<1e-6;
   const sum=()=>{
     const s=$("#dssum"),p=pct(),people=f.who==="some"?S.names.filter(n=>f.users.has(n.user_id)).map(n=>n.name).join("، "):"كل الموظفين";
@@ -86,7 +86,7 @@ async function dsForm(){
   paint();
   ppBusy($("#ppok"),async()=>{
     const bad=(m,id)=>{toast(m,true);if(id)$(id).focus()};
-    if(!okPct())return bad(f.pct===""?"اختار نسبة الخصم":"النسبة لازم تكون أكبر من ٠ ولحد ١٠٠","#dspi");
+    if(!okPct())return bad(f.pct===""?"اختار نسبة الخصم":"النسبة لازم تكون أكبر من 0 ولحد 100","#dspi");
     if(!f.locs.length&&f.who==="all")return bad("اختار الفرع");
     if(f.who==="some"&&!f.users.size)return bad("اختار الموظفين");
     if(f.per==="x"){

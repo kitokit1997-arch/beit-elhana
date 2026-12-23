@@ -25,7 +25,7 @@ function qrDraw(ctx,text,x,y,size){
 const r2=n=>Math.round(+(Number(n)*100).toFixed(6))/100;
 const branchName=id=>String(locName(id)).split(" - ")[0];
 const saleNo=x=>x.id?String(x.id).slice(-6).toUpperCase():"";
-const saleWhen=x=>new Date(x.at).toLocaleString("ar-EG",{dateStyle:"medium",timeStyle:"short",timeZone:"Africa/Cairo"});
+const saleWhen=x=>new Date(x.at).toLocaleString("ar-EG-u-nu-latn",{dateStyle:"medium",timeStyle:"short",timeZone:"Africa/Cairo"});
 /* الخصم بأسبابه. أي باقي من غير سبب متسجل بيتكتب "خصم" */
 function discLines(x){
   const l=(x.parts||[]).filter(([,v])=>v>0),rest=r2(x.disc-l.reduce((a,[,v])=>a+v,0));
@@ -118,8 +118,8 @@ function waLink(x){
   const L=["*بيت الهنا* 🌿",c.name?"مرحبًا "+c.name+"، شكرًا لتسوقك معنا.":"شكرًا لتسوقك معنا.","",
     ...(x.id?["فاتورة رقم "+saleNo(x)]:[]),"فرع "+branchName(x.loc),saleWhen(x),"",
     ...x.items.map(i=>"• "+[i.name,i.size].filter(Boolean).join(" ")+" × "+i.qty+" = "+m(i.qty*i.price)),
-    ...giftNames(x).map(g=>"🎁 هدية: "+g.replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d))),
-    ...discLines(x).map(([t,v])=>t.replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace("٫",".").replace("٪","%")+": "+m(v)),...(x.ship>0?["التوصيل: "+m(x.ship)]:[]),...(x.cashback>0?["من رصيد الكاش باك: "+m(x.cashback)]:[]),
+    ...giftNames(x).map(g=>"🎁 هدية: "+g),
+    ...discLines(x).map(([t,v])=>t+": "+m(v)),...(x.ship>0?["التوصيل: "+m(x.ship)]:[]),...(x.cashback>0?["من رصيد الكاش باك: "+m(x.cashback)]:[]),
     "*الإجمالي: "+m(x.total)+"*","الدفع: "+(PAY[x.pay]||"—"),""];
   if(c.earned_points>0)L.push("أضفنا إلى رصيدك "+new Intl.NumberFormat("en-US").format(Math.round(c.earned_points))+" نقطة"+(c.earned_cashback>0?" و"+m(c.earned_cashback)+" كاش باك":"")+" 🎁");
   L.push(c.token?"أكمل تسجيل حسابك من هنا لتحتفظ بنقاطك وتستفيد من هداياك:":c.name?"تابع نقاطك وهداياك من حسابك:":"موقعنا:",joinLink(c));
@@ -174,7 +174,7 @@ async function receiptFromSale(row){
   }catch(e){toast(e.message,true)}
 }
 /* اسم الخصم من مصدره: manual يدوي · manager خصم المدير · level مستوى العميل · code كود. الاسم اللي المدير كتبه بيتسجل برقم الخصم */
-const discNotes=new Map(),pTxt=p=>num(Math.round((Number(p)||0)*100)/100)+"٪";
+const discNotes=new Map(),pTxt=p=>num(Math.round((Number(p)||0)*100)/100)+"%";
 function discT({source,percent,note,disc_id,code}){
   if(note&&disc_id)discNotes.set(disc_id,note);
   const n=note||discNotes.get(disc_id)||"",p=Number(percent)>0?" "+pTxt(percent):"";

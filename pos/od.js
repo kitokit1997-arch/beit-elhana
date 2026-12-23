@@ -2,7 +2,7 @@
 const OD_STATE={active:["شغال","in"],scheduled:["جاي",""],ended:["خلص","out"],closed:["اتقفل",""]};
 let odList=[],odSeq=0,odDraft=null,odNames=null;
 const odOk=()=>isMgr()||permLv("set")>=2;
-const odDay=d=>new Date(d+"T00:00:00Z").toLocaleDateString("ar-EG",{day:"numeric",month:"long",timeZone:"UTC"});
+const odDay=d=>new Date(d+"T00:00:00Z").toLocaleDateString("ar-EG-u-nu-latn",{day:"numeric",month:"long",timeZone:"UTC"});
 const odRange=o=>!o.from?"من غير مدة":!o.to||o.to===o.from?odDay(o.from):`من ${odDay(o.from)} لـ ${odDay(o.to)}`;
 const odTag=o=>{const s=OD_STATE[o.state]||[o.state,""];return `<span class="tag ${s[1]}">${esc(s[0])}</span>`};
 const odSum=(l,k)=>(l||[]).reduce((a,x)=>a+(Number(x[k])||0),0);
@@ -16,12 +16,15 @@ const odWire=()=>document.querySelectorAll("#odroot [data-back]").forEach(b=>b.o
 async function odFetch(){
   const {data,error}=await sb.rpc("app_od_list");
   if(error)throw error;
-  return odList=data||[];
+  return odList=(data||[]).map(o=>o.source_name?{...o,source_name:lat(o.source_name)}:o);
 }
 /* بعد أي حركة: الأماكن (مكان جديد) والأرصدة */
 async function odRefresh(){
   const l=await sb.from("locations").select("*").order("sort");
   if(l.data)S.locs=l.data;
+  /* كنا واقفين على أوبن داي اتقفل: نرجع لفرع مفتوح */
+  const ls=openLocs();
+  if(ls.length&&!ls.some(x=>x.id===S.loc)){S.loc=(ls.find(x=>x.id==="main")||ls[0]).id;S.cart.clear();S.gifts.clear();S.saleReq=null}
   await refreshStock().catch(()=>{});
 }
 function odPage(html){
@@ -72,7 +75,7 @@ function odPicker(host,d,onChange){
   const pl=prodList(host,{st,loc:d.source,showQty:true,stickyTop:false,
     pool:()=>S.prods.filter(p=>!isBundle(p.id)&&(have(p.id)>0||d.items.has(p.id))),
     filter:p=>!only||d.items.has(p.id),
-    right:p=>`<div class="step od-step" data-p="${esc(p.id)}"><button type="button" data-om aria-label="نقص ${esc(p.name)}">−</button><input type="number" inputmode="numeric" min="0" placeholder="٠" aria-label="كمية ${esc(p.name)}"><button type="button" data-op aria-label="زود ${esc(p.name)}">+</button></div>`,
+    right:p=>`<div class="step od-step" data-p="${esc(p.id)}"><button type="button" data-om aria-label="نقص ${esc(p.name)}">−</button><input type="number" inputmode="numeric" min="0" placeholder="0" aria-label="كمية ${esc(p.name)}"><button type="button" data-op aria-label="زود ${esc(p.name)}">+</button></div>`,
     onDraw:paint,
     extra:(el,redraw)=>{el.innerHTML=`<button type="button" class="chip od-only" aria-pressed="false">المختار بس</button>`;
       const b=el.firstChild;b.onclick=()=>{only=!only;b.classList.toggle("on",only);b.setAttribute("aria-pressed",only);redraw()}}});

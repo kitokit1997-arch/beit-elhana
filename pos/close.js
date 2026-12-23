@@ -66,7 +66,7 @@ function czErr(body,msg){
 }
 async function czMineLoad(root){
   const seq=++czSeq,alive=()=>seq===czSeq&&root.isConnected,body=$("#czbody"),[from,to]=czRange();
-  if((Date.parse(to)-Date.parse(from))/864e5>91){body.className="card";body.textContent="أقصى مدة ٩٢ يوم. قرّب التاريخين من بعض.";return}
+  if((Date.parse(to)-Date.parse(from))/864e5>91){body.className="card";body.textContent="أقصى مدة 92 يوم. قرّب التاريخين من بعض.";return}
   let d;
   try{d=await ppRpc("app_my_close",{p_from:from,p_to:to,p_user:cz.emp||null,p_location:cz.bloc||null})}
   catch(e){
@@ -107,7 +107,7 @@ function czLists(d,range){
   const none=t=>`<div class="card muted cz-none">${t}</div>`;
   return `<div id="cztabs"></div>
   <div class="cz-list" data-panel="bills">${bills.map(x=>`<button type="button" class="cz-item" data-bill="${esc(x.id)}"><span class="cz-main"><b>${esc(at(x.created_at))}${x.cust_name?" · "+esc(x.cust_name):""}</b>
-    <span class="muted">${[num(czN(x.items_count))+" قطعة",czN(x.gifts_count)?num(czN(x.gifts_count))+" هدية":"",PAY[x.pay_method]||x.pay_method,where&&x.location_name,who&&x.employee].filter(Boolean).map(esc).join(" · ")}</span></span><b class="cz-v">${money2(x.total)}</b></button>`).join("")||none("مفيش فواتير في المدة دي")}</div>
+    <span class="muted">${[num(czN(x.items_count))+" قطعة",czN(x.gifts_count)?num(czN(x.gifts_count))+" هدية":"",PAY[x.pay_method]||x.pay_method,where&&lat(x.location_name),who&&x.employee].filter(Boolean).map(esc).join(" · ")}</span></span><b class="cz-v">${money2(x.total)}</b></button>`).join("")||none("مفيش فواتير في المدة دي")}</div>
   <div class="cz-list" data-panel="custs" hidden>${custs.map(x=>{const inner=`<span class="cz-main"><b>${esc(x.name||"عميل")}</b><span class="muted">${x.phone?`<bdi dir="ltr">${esc(x.phone)}</bdi> · `:""}${num(czN(x.bills))} فاتورة</span></span><b class="cz-v">${money2(x.total)}</b>`;
     return open&&x.customer_id?`<button type="button" class="cz-item" data-cust="${esc(x.customer_id)}">${inner}</button>`:`<div class="cz-item">${inner}</div>`}).join("")||none("مفيش عملاء متسجلين على فواتير المدة دي")}</div>
   <div class="cz-list" data-panel="prods" hidden>${prods.map(x=>czItem(x,`<span class="cz-qty"><b>× ${num(czN(x.qty))}</b><span>${money2(x.total)}</span></span>`)).join("")||none("مفيش منتجات اتباعت في المدة دي")}
@@ -210,7 +210,7 @@ function czBranch(d){
 function czAll(list){
   if(!list.length)return `<div class="card muted">مفيش بيانات</div>`;
   const cols=[d=>czN(d.expected_cash),d=>czN(d.bills),czSales,d=>czN(d.expenses_total)];
-  const cells=v=>v.map(n=>`<td>${n.toLocaleString("ar-EG",{maximumFractionDigits:2})}</td>`).join("");
+  const cells=v=>v.map(n=>`<td>${n.toLocaleString("ar-EG-u-nu-latn",{maximumFractionDigits:2})}</td>`).join("");
   return `<div class="table-wrap cz-sum"><table><thead><tr><th class="l">الفرع</th><th>الكاش المتوقع</th><th>فواتير</th><th>المبيعات</th><th>المصروفات</th></tr></thead>
     <tbody>${list.map(d=>`<tr><td class="l">${esc(locShort(d.location_id))}</td>${cells(cols.map(f=>f(d)))}</tr>`).join("")}</tbody>
     <tfoot><tr><th class="l">الإجمالي</th>${cells(cols.map(f=>list.reduce((a,d)=>a+f(d),0)))}</tr></tfoot></table></div>`

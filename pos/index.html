@@ -11,8 +11,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <script src="qrcode.js?v=1.4.4" defer></script>
-<script src="ui.js?v=7" defer></script>
-<script src="receipt.js?v=7" defer></script>
+<script src="ui.js?v=8" defer></script>
+<script src="receipt.js?v=8" defer></script>
 <script src="bill.js?v=1" defer></script>
 <script type="module">preview()</script>
 <script src="supabase.js?v=2.121.0" defer></script>
@@ -256,10 +256,10 @@ main.enter{animation:rise .16s var(--ease)}.top .logo.hello{animation:hello .8s 
 </head>
 <body>
 <div id="root"><div class="app"><header class="top"><img class="logo" src="brand.webp" alt="بيت الهنا" width="54" height="50"></header><main class="muted">جاري التحميل...</main></div></div>
-<link rel="stylesheet" href="ui.css?v=7">
-<link rel="stylesheet" href="receipt.css?v=7">
+<link rel="stylesheet" href="ui.css?v=8">
+<link rel="stylesheet" href="receipt.css?v=8">
 <link rel="stylesheet" href="bill.css?v=1">
-<link rel="stylesheet" href="land.css?v=1">
+<link rel="stylesheet" href="land.css?v=2">
 <div class="toast" id="toast"></div>
 <script>
 const SUPABASE_URL="https://opbhdcrnmbrkdlioamen.supabase.co", SUPABASE_KEY="sb_publishable_Rv-hklO-afWz43uoWcFyRw_QMo1dIuZ";
@@ -277,9 +277,9 @@ const EMAIL_DOMAIN="@pos.beitelhana.app";
 let sb=null;
 const S={me:null,locs:[],prods:[],byId:new Map(),stock:new Map(),names:[],settings:new Map(),view:null,loc:null,cart:new Map(),q:"",cat:"",tab:{}};
 const $=s=>document.querySelector(s);
-const nf=new Intl.NumberFormat("ar-EG");
+const nf=new Intl.NumberFormat("ar-EG-u-nu-latn");
 const num=n=>nf.format(n);
-const money=n=>nf.format(Math.round(Number(n)||0))+" ج.م."; const money2=n=>Number(n||0).toLocaleString("ar-EG",{minimumFractionDigits:2,maximumFractionDigits:2})+" ج.م.";
+const money=n=>nf.format(Math.round(Number(n)||0))+" ج.م."; const money2=n=>Number(n||0).toLocaleString("ar-EG-u-nu-latn",{minimumFractionDigits:2,maximumFractionDigits:2})+" ج.م.";
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const norm=s=>String(s||"").toLowerCase().replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[۰-۹]/g,d=>d.charCodeAt(0)-1776).replace(/[أإآٱ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي").replace(/[\u064B-\u065F\u0670ـ]/g,"").trim();
 const isDigits=s=>/^[0-9]+$/.test(s);
@@ -297,10 +297,12 @@ function flyToCart(from){const to=$("#oc")||$("#scn");if(calm()||!from||!to)retu
   Object.assign(d.style,{width:s+"px",height:s+"px",left:a.left+a.width/2-s/2+"px",top:a.top+a.height/2-s/2+"px"});document.body.append(d);
   const x=b.left+b.width/2-a.left-a.width/2,y=b.top+b.height/2-a.top-a.height/2;
   d.animate([{transform:"none",opacity:1},{transform:`translate(${x*.5}px,${y*.5-60}px) scale(.8)`,opacity:1,offset:.5},{transform:`translate(${x}px,${y}px) scale(.2)`,opacity:.3}],{duration:620,easing:"cubic-bezier(.4,0,.2,1)"}).onfinish=()=>d.remove()}
-function toast(m,bad){const t=$("#toast");t.innerHTML=`<div class="${bad?"bad":""}">${esc(m)}</div>`;clearTimeout(toast.t);toast.t=setTimeout(()=>t.innerHTML="",bad?4500:2200)}
+/* رسايل القاعدة القديمة فيها أرقام عربية */
+const lat=s=>String(s??"").replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d));
+function toast(m,bad){const t=$("#toast");t.innerHTML=`<div class="${bad?"bad":""}">${esc(lat(m))}</div>`;clearTimeout(toast.t);toast.t=setTimeout(()=>t.innerHTML="",bad?4500:2200)}
 /* قبل ما الأرصدة توصل (S.me فاضي) الصور بتستنى، عشان ما تعطلش الأرصدة على النت البطيء */
 const img=p=>!S.me?"":picOf(p)?`<img src="${picUrl(p)}" alt="" loading="lazy" decoding="async">`:`<span class="none">لسه مفيش صورة</span>`;
-const locName=id=>S.locs.find(l=>l.id===id)?.name||id;
+const locName=id=>lat(S.locs.find(l=>l.id===id)?.name||id);
 const getQty=(loc,pid)=>S.stock.get(loc+"|"+pid)||0;
 const hasRow=(loc,pid)=>S.stock.has(loc+"|"+pid);
 const qtxt=(loc,pid)=>hasRow(loc,pid)?num(getQty(loc,pid)):"—";
@@ -379,8 +381,8 @@ function need(k){const n=needs;return n[k]??=LOADERS[k]().then(()=>{n[k].done=tr
 /* ملفات باقي الصفحات: بتتحمّل بالترتيب بعد ما الشاشة الأولى تظهر، أو قبلها لو الصفحة المفتوحة محتاجاها */
 const EXTRA=["move","money","people","cust","close","notif","rep","disc","od"],extraDone={};
 function extras(){return extras.p??=Promise.all(EXTRA.map(n=>extraDone[n]||new Promise((ok,no)=>{
-  document.body.insertAdjacentHTML("beforeend",`<link rel="stylesheet" href="${n}.css?v=7">`);
-  const s=document.createElement("script");s.src=n+".js?v=7";s.async=false;
+  document.body.insertAdjacentHTML("beforeend",`<link rel="stylesheet" href="${n}.css?v=8">`);
+  const s=document.createElement("script");s.src=n+".js?v=8";s.async=false;
   s.onload=()=>{extraDone[n]=true;ok()};s.onerror=()=>{s.remove();extras.p=null;no(new Error("الصفحة ما اتحمّلتش. اتأكد من النت."))};document.head.append(s)}))).then(navPerson)}
 /* أول ما الصفحة تتفتح: آخر كتالوج محفوظ، للبحث والأسعار بس. البيع بيشتغل لما الأرصدة تيجي من السيرفر */
 const signedIn=()=>{try{return !!localStorage.getItem("sb-opbhdcrnmbrkdlioamen-auth-token")}catch(e){return true}};
@@ -404,7 +406,7 @@ async function boot(){
   try{await data}catch(e){return renderLogin("مشكلة في تحميل البيانات: "+e.message)}
   S.me=me;
   const fresh=freshLogin;freshLogin=false;
-  const ls=myLocs();
+  const ls=openLocs();
   S.loc=(ls.find(l=>l.id===S.loc)||ls.find(l=>l.id===me.location_id)||ls.find(l=>l.id==="main")||ls[0]||{}).id||me.location_id;
   const typing=document.activeElement&&document.activeElement.matches("#pl .search input");
   /* إعادة تحميل = نفس الصفحة. أي فتح جديد = أول صفحة مسموحة، وهي البيع */
@@ -449,9 +451,11 @@ function permLv(p){if(!S.me||p==="disc"&&!hasDisc())return 0;if(isMgr()||p==="me
   const v=k=>Number((S.me.perms||{})[k])||0;return p==="move"?Math.max(v("move_recv"),v("move_issue"),v("move_ret")):v(p)}
 const can=p=>permLv(p)>=1,canEdit=(p=S.view)=>permLv(p)>=2,canDel=(p=S.view)=>permLv(p)>=3;
 function myLocs(){const l=S.me&&S.me.locs||[];return isMgr()||l.includes("*")?S.locs:S.locs.filter(x=>l.includes(x.id)||x.id===S.me.location_id)}
+/* الأوبن داي المقفول مش مكان بيع ولا صرف */
+const openLocs=()=>myLocs().filter(l=>!l.closed);
 /* اختيار الفرع لأكتر من فرع بس. السلة بتاعة فرع واحد فبتفضى لما يتغيّر */
 function locPick(host,onchange){
-  const ls=myLocs();if(ls.length<2){host.innerHTML="";return}
+  const ls=openLocs();if(ls.length<2){host.innerHTML="";return}
   host.innerHTML=`<select class="locpick" aria-label="الفرع">${ls.map(l=>`<option value="${esc(l.id)}" ${l.id===S.loc?"selected":""}>${esc(locShort(l.id))}</option>`).join("")}</select>`;
   host.firstElementChild.onchange=e=>{S.loc=e.target.value;if(S.cart.size){S.cart.clear();S.gifts.clear();S.saleReq=null;S.paid="";toast("السلة فضيت عشان الفرع اتغيّر")}onchange()};
 }
@@ -638,7 +642,7 @@ function changePwSheet(){
   document.body.insertAdjacentHTML("beforeend",`<div class="sheet" id="sh"><div class="box"><h2>كلمة السر</h2><div class="muted">اكتب كلمة سر جديدة لحسابك.</div><input type="password" id="p1" placeholder="كلمة السر الجديدة" style="margin:12px 0"><input type="password" id="p2" placeholder="تأكيد كلمة السر"><div class="row" style="margin-top:12px"><button class="btn ghost" id="cc">إلغاء</button><button class="btn" id="ok">حفظ</button></div></div></div>`);
   $("#cc").onclick=closeSheet;
   $("#ok").onclick=async()=>{const a=$("#p1").value,b=$("#p2").value;
-    if(a.length<6){toast("كلمة السر لازم ٦ حروف على الأقل",true);return}
+    if(a.length<6){toast("كلمة السر لازم 6 حروف على الأقل",true);return}
     if(a!==b){toast("كلمتين السر مش زي بعض",true);return}
     const {error}=await sb.auth.updateUser({password:a});
     if(error){toast(error.message,true);return}closeSheet();toast("كلمة السر اتغيرت")};
@@ -682,7 +686,7 @@ function fbar(host,st,defs,redraw){
 }
 const catOpts=(promo=true)=>[["","كل الأقسام"],...cats().filter(c=>promo||c!==PROMO).map(c=>[c,c])];
 const locOpts=()=>[["","كل الأماكن"],...myLocs().map(l=>[l.id,locShort(l.id)])];
-const PERIOD=[["","كل الفترات"],["0","النهارده"],["1","امبارح"],["7","آخر ٧ أيام"],["30","آخر ٣٠ يوم"]];
+const PERIOD=[["","كل الفترات"],["0","النهارده"],["1","امبارح"],["7","آخر 7 أيام"],["30","آخر 30 يوم"]];
 const SORT_P=[["","ترتيب بالكود"],["name","بالاسم"],["up","السعر: الأقل الأول"],["down","السعر: الأعلى الأول"]];
 function sortP(l,k){if(!k)return l;const v=p=>p.price==null?null:Number(p.price);
   return [...l].sort(k==="name"?(a,b)=>String(a.name).localeCompare(String(b.name),"ar"):(a,b)=>{const x=v(a),y=v(b);if(x===null||y===null)return x===y?0:x===null?1:-1;return k==="up"?x-y:y-x})}
@@ -743,7 +747,7 @@ function drawCart(){
 }
 const DISCOUNT={};  /* خصم المدير على الفاتورة لكل مكان (bill.js) */
 const discPct=()=>{const d=manDisc();return d&&d.k==="pct"?d.v:0},discAmt=()=>{const d=manDisc();return d&&d.k==="amt"?d.v:0};
-const pctTxt=f=>num(Math.round((Number(f)||0)*10000)/100)+"٪";
+const pctTxt=f=>num(Math.round((Number(f)||0)*10000)/100)+"%";
 /* خصم المستوى أو الكود: كود واحد للفاتورة. من غير كود، العميل المسجل بياخد خصم مستواه */
 function cartRule(){
   const q=S.codeInfo,c=S.cust&&S.cust.card,lv=x=>x&&x!=="—"?" ("+x+")":"";
@@ -1136,7 +1140,7 @@ async function openSaleEdit(id){
   el.innerHTML=`<div class="box"><h2>تعديل فاتورة</h2><div class="muted">${esc(locName(sale.location_id))} · ${money2(sale.total)}</div>
     <div style="margin-top:10px"><label class="muted">التاريخ والوقت</label><input type="datetime-local" id="ed" value="${cairoInput(sale.created_at)}" style="width:100%"></div>
     <div style="margin-top:8px"><label class="muted">اسم الموظف</label><select id="ee">${[...new Set([sale.employee||"",...S.names.map(n=>n.name)])].map(n=>`<option value="${esc(n)}">${esc(n||"من غير اسم")}</option>`).join("")}</select></div>
-    <div style="margin-top:14px" class="muted">الأصناف — عدّل الكود أو الكمية أو السعر، واكتب ٠ في الكمية لحذف الصنف</div>
+    <div style="margin-top:14px" class="muted">الأصناف — عدّل الكود أو الكمية أو السعر، واكتب 0 في الكمية لحذف الصنف</div>
     <div id="eil">${items.map(it=>{const p=S.byId.get(it.product_id)||{};return `<div class="line" data-p="${it.product_id}"><div class="nm"><input type="text" class="ec" value="${esc(p.code||"")}" style="width:80px" inputmode="numeric"> <span class="muted">${esc(p.name||"")} ${esc(p.size_label||"")}</span></div><input type="number" class="eq" value="${it.qty}" style="width:70px;text-align:center"><input type="number" class="ep" value="${it.price}" style="width:90px;text-align:center"></div>`}).join("")}</div>
     <div class="row" style="margin-top:16px;flex-wrap:wrap"><button class="btn" id="esave">حفظ</button>${canDel("rep")?`<button class="btn" id="edel" style="background:#b3261e;color:#fff">حذف الفاتورة</button>`:""}<button class="btn ghost" id="ecancel">إلغاء</button></div></div>`;
   document.body.appendChild(el);
@@ -1210,14 +1214,14 @@ async function loadLog(){
   if(error){$("#lsum").textContent="";$("#lb").outerHTML=`<div id="lb" class="muted">${esc(error.message)}</div>`;return}
   const l=data||[],tot=count??l.length,inn=l.reduce((a,m)=>a+(m.qty>0?m.qty:0),0),out=l.reduce((a,m)=>a+(m.qty<0?-m.qty:0),0);
   $("#lsum").textContent=l.length?`${tot>l.length?"معروض "+num(l.length)+" من "+num(tot):num(tot)} حركة · داخل ${num(inn)} · خارج ${num(out)}${tot>l.length?" (في المعروض بس)":""}`:"";
-  $("#lb").outerHTML=`<div id="lb"><div class="table-wrap" style="max-height:70vh"><table><thead><tr><th>الوقت</th><th>المكان</th><th>النوع</th><th class="l">الصنف</th><th>الكمية</th></tr></thead><tbody>${l.map(m=>{const k=KIND[m.kind]||[m.kind,""];const p=S.byId.get(m.product_id);return `<tr><td>${esc(new Date(m.created_at).toLocaleString("ar-EG",{dateStyle:"short",timeStyle:"short",timeZone:"Africa/Cairo"}))}</td><td>${esc(locName(m.location_id))}</td><td><span class="tag ${k[1]}">${esc(k[0])}</span></td><td class="l">${esc(p?.name||"صنف موقوف")} <span class="muted">${esc(p?.size_label||"")}</span>${m.employee?`<div class="muted">${esc(m.employee)}</div>`:""}</td><td dir="ltr"><b>${m.qty>0?"+":""}${m.qty}</b></td></tr>`}).join("")||`<tr><td colspan="5" class="muted">مفيش حركة مطابقة</td></tr>`}</tbody></table></div>${tot>l.length?`<button class="wmore" id="lmore">عرض المزيد</button>`:""}</div>`;
+  $("#lb").outerHTML=`<div id="lb"><div class="table-wrap" style="max-height:70vh"><table><thead><tr><th>الوقت</th><th>المكان</th><th>النوع</th><th class="l">الصنف</th><th>الكمية</th></tr></thead><tbody>${l.map(m=>{const k=KIND[m.kind]||[m.kind,""];const p=S.byId.get(m.product_id);return `<tr><td>${esc(new Date(m.created_at).toLocaleString("ar-EG-u-nu-latn",{dateStyle:"short",timeStyle:"short",timeZone:"Africa/Cairo"}))}</td><td>${esc(locName(m.location_id))}</td><td><span class="tag ${k[1]}">${esc(k[0])}</span></td><td class="l">${esc(p?.name||"صنف موقوف")} <span class="muted">${esc(p?.size_label||"")}</span>${m.employee?`<div class="muted">${esc(m.employee)}</div>`:""}</td><td dir="ltr"><b>${m.qty>0?"+":""}${m.qty}</b></td></tr>`}).join("")||`<tr><td colspan="5" class="muted">مفيش حركة مطابقة</td></tr>`}</tbody></table></div>${tot>l.length?`<button class="wmore" id="lmore">عرض المزيد</button>`:""}</div>`;
   if($("#lmore"))$("#lmore").onclick=e=>{e.target.disabled=true;logF.lim+=200;loadLog()};
 }
 window.addEventListener('error',e=>{window.__err=(window.__err||[]).concat(String(e.message||e))});
 
 /* ================= v2: payment methods, staff withdrawals, vouchers, returns, review ================= */
 S.pay="cash";
-const qDate=ts=>new Date(ts).toLocaleString("ar-EG",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit",timeZone:"Africa/Cairo"});
+const qDate=ts=>new Date(ts).toLocaleString("ar-EG-u-nu-latn",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit",timeZone:"Africa/Cairo"});
 async function rows(q){const {data,error}=await q;if(error)throw error;return data||[]}
 
 

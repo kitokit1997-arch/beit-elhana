@@ -159,11 +159,11 @@ const GONE=800;
 function scanEye(js){
   const cv=document.createElement("canvas"),cx=cv.getContext("2d",{willReadFrequently:true}),sm=document.createElement("canvas"),sx=sm.getContext("2d",{willReadFrequently:true}),N=24,M=16;sm.width=sm.height=N;
   const grow=(b,k)=>({x:b.x-b.w*(k-1)/2,y:b.y-b.h*(k-1)/2,w:b.w*k,h:b.h*k});
-  /* شكل المكان: مربع ضعف الرمز على شبكة ٢٤×٢٤ رمادي، منعّم عشان الاهتزاز ما يفرقش */
+  /* شكل المكان: مربع ضعف الرمز على شبكة 24×24 رمادي، منعّم عشان الاهتزاز ما يفرقش */
   const area=(v,b)=>{const g=grow(b,2);sx.imageSmoothingQuality="high";sx.fillStyle="#000";sx.fillRect(0,0,N,N);sx.drawImage(v,g.x,g.y,g.w,g.h,0,0,N,N);
     const d=sx.getImageData(0,0,N,N).data,a=[];for(let i=0;i<d.length;i+=4)a.push(d[i]*.3+d[i+1]*.59+d[i+2]*.11);
     return a.map((_,i)=>{const X=i%N,Y=(i-X)/N;let s=0,n=0;for(let y=Math.max(0,Y-1);y<=Math.min(N-1,Y+1);y++)for(let x=Math.max(0,X-1);x<=Math.min(N-1,X+1);x++){s+=a[y*N+x];n++}return s/n})};
-  /* نافذة ١٦×١٦ متظبطة على الإضاءة. null لو سادة */
+  /* نافذة 16×16 متظبطة على الإضاءة. null لو سادة */
   const win=(a,ox,oy)=>{const w=[];for(let y=0;y<M;y++)for(let x=0;x<M;x++)w.push(a[(y+oy)*N+x+ox]);
     const m=w.reduce((s,x)=>s+x,0)/w.length,q=Math.sqrt(w.reduce((s,x)=>s+(x-m)**2,0));return q/M<5?null:w.map(x=>(x-m)/q)};
   /* قراية جزء من الصورة. mask: مربعات اتقرت خلاص */

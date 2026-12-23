@@ -37,7 +37,7 @@ create or replace function public.app_admin_set_password(p_user uuid, p_password
 language plpgsql security definer set search_path to 'public', 'extensions' as $$
 begin
   if my_role() is distinct from 'manager' then raise exception 'غير مسموح'; end if;
-  if length(coalesce(p_password,'')) < 6 then raise exception 'كلمة السر لازم ٦ حروف على الأقل'; end if;
+  if length(coalesce(p_password,'')) < 6 then raise exception 'كلمة السر لازم 6 حروف على الأقل'; end if;
   update auth.users set encrypted_password = crypt(p_password, gen_salt('bf')), updated_at = now() where id = p_user;
   if p_user is distinct from auth.uid() then perform _end_sessions(p_user); end if;
 end $$;
@@ -99,11 +99,11 @@ begin
   return new;
 end $$;
 
--- 6) مخزن صور الموقع: صور بس وبحد للحجم (لو مش متحددين قبل كده)
+-- 6) مخزن صور الموقع: صور بس وبحد للحجم (نفس حد 2026-12-28-2، ولو مش متحددين قبل كده)
 do $$ begin
   if to_regclass('storage.buckets') is null then return; end if;
-  update storage.buckets set file_size_limit = coalesce(file_size_limit, 15728640),
-    allowed_mime_types = coalesce(allowed_mime_types, array['image/webp','image/jpeg','image/png','image/gif','image/avif'])
+  update storage.buckets set file_size_limit = coalesce(file_size_limit, 5242880),
+    allowed_mime_types = coalesce(allowed_mime_types, array['image/webp','image/jpeg','image/png'])
     where id = 'site-media' and (file_size_limit is null or allowed_mime_types is null);
 end $$;
 
@@ -115,6 +115,8 @@ do $$ declare x text := case when current_setting('server_version_num')::int >= 
     execute format('revoke all on function %s from public, anon', f);
     execute format('grant execute on function %s to authenticated', f);
   end loop;
+  if to_regprocedure('public.site_guard_order_item_price()') is not null then
+    alter function public.site_guard_order_item_price() set search_path to 'public'; end if;
 end $$;
 
 commit;

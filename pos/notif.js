@@ -4,8 +4,8 @@ const NT_X='<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>';
 const NS={uid:null,items:[],loaded:false,known:new Set(),filter:"",visible:[],view:null,timer:null,last:0,seenT:0};
 const ntTopicLabel=t=>NT_TOPIC[t]?NT_TOPIC[t][0]:t;
 const ntDay=at=>new Intl.DateTimeFormat("en-CA",{timeZone:"Africa/Cairo"}).format(new Date(at));
-const ntDayLabel=at=>{const k=ntDay(at);if(k===cairoDay(0))return "النهارده";if(k===cairoDay(1))return "امبارح";return new Date(at).toLocaleDateString("ar-EG",{weekday:"long",day:"numeric",month:"long",timeZone:"Africa/Cairo"})};
-const ntTime=at=>new Date(at).toLocaleTimeString("ar-EG",{hour:"numeric",minute:"2-digit",timeZone:"Africa/Cairo"});
+const ntDayLabel=at=>{const k=ntDay(at);if(k===cairoDay(0))return "النهارده";if(k===cairoDay(1))return "امبارح";return new Date(at).toLocaleDateString("ar-EG-u-nu-latn",{weekday:"long",day:"numeric",month:"long",timeZone:"Africa/Cairo"})};
+const ntTime=at=>new Date(at).toLocaleTimeString("ar-EG-u-nu-latn",{hour:"numeric",minute:"2-digit",timeZone:"Africa/Cairo"});
 const ntUnread=()=>NS.items.filter(r=>!r.read).length;
 const ntAllowed=()=>!!S.me&&(isMgr()||can("notif"));
 
@@ -125,7 +125,7 @@ async function notifSettings(){
   const {data,error}=await sb.rpc("app_notif_prefs",{});
   const box=$("#nprefs");if(!box)return;
   if(error){box.innerHTML=`<div class="nt-err">مقدرناش نجيب الإعدادات دلوقتي. جرّب تاني.</div>`;return}
-  box.innerHTML=(data||[]).map(p=>`<div class="nt-pref"><div class="nt-pt"><b id="npt-${esc(p.topic)}">${esc(p.title)}</b>${p.hint?`<span class="muted">${esc(p.hint)}</span>`:""}</div><button type="button" role="switch" class="nt-sw ${p.on?"on":""}" aria-checked="${!!p.on}" aria-labelledby="npt-${esc(p.topic)}" data-topic="${esc(p.topic)}"><span></span></button></div>`).join("")||`<div class="muted">مفيش أنواع إشعارات تتضبط.</div>`;
+  box.innerHTML=(data||[]).map(p=>`<div class="nt-pref"><div class="nt-pt"><b id="npt-${esc(p.topic)}">${esc(p.title)}</b>${p.hint?`<span class="muted">${esc(lat(p.hint))}</span>`:""}</div><button type="button" role="switch" class="nt-sw ${p.on?"on":""}" aria-checked="${!!p.on}" aria-labelledby="npt-${esc(p.topic)}" data-topic="${esc(p.topic)}"><span></span></button></div>`).join("")||`<div class="muted">مفيش أنواع إشعارات تتضبط.</div>`;
   box.querySelectorAll("[role=switch]").forEach(b=>b.onclick=()=>toggleNotifPref(b));
 }
 function setNtSwitch(b,on){b.setAttribute("aria-checked",String(on));b.classList.toggle("on",on)}
