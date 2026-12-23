@@ -11,8 +11,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <script src="qrcode.js?v=1.4.4" defer></script>
-<script src="ui.js?v=6" defer></script>
-<script src="receipt.js?v=6" defer></script>
+<script src="ui.js?v=7" defer></script>
+<script src="receipt.js?v=7" defer></script>
 <script type="module">preview()</script>
 <script src="supabase.js?v=2.121.0" defer></script>
 <script type="module">start()</script>
@@ -261,8 +261,8 @@ main.enter{animation:rise .16s var(--ease)}.top .logo.hello{animation:hello .8s 
 </head>
 <body>
 <div id="root"><div class="app"><header class="top"><img class="logo" src="brand.webp" alt="بيت الهنا" width="54" height="50"></header><main class="muted">جاري التحميل...</main></div></div>
-<link rel="stylesheet" href="ui.css?v=6">
-<link rel="stylesheet" href="receipt.css?v=6">
+<link rel="stylesheet" href="ui.css?v=7">
+<link rel="stylesheet" href="receipt.css?v=7">
 <link rel="stylesheet" href="land.css?v=1">
 <div class="toast" id="toast"></div>
 <script>
@@ -383,8 +383,8 @@ function need(k){const n=needs;return n[k]??=LOADERS[k]().then(()=>{n[k].done=tr
 /* ملفات باقي الصفحات: بتتحمّل بالترتيب بعد ما الشاشة الأولى تظهر، أو قبلها لو الصفحة المفتوحة محتاجاها */
 const EXTRA=["move","money","people","cust","close","notif","rep","disc"],extraDone={};
 function extras(){return extras.p??=Promise.all(EXTRA.map(n=>extraDone[n]||new Promise((ok,no)=>{
-  document.body.insertAdjacentHTML("beforeend",`<link rel="stylesheet" href="${n}.css?v=6">`);
-  const s=document.createElement("script");s.src=n+".js?v=6";s.async=false;
+  document.body.insertAdjacentHTML("beforeend",`<link rel="stylesheet" href="${n}.css?v=7">`);
+  const s=document.createElement("script");s.src=n+".js?v=7";s.async=false;
   s.onload=()=>{extraDone[n]=true;ok()};s.onerror=()=>{s.remove();extras.p=null;no(new Error("الصفحة ما اتحمّلتش. اتأكد من النت."))};document.head.append(s)}))).then(navPerson)}
 /* أول ما الصفحة تتفتح: آخر كتالوج محفوظ، للبحث والأسعار بس. البيع بيشتغل لما الأرصدة تيجي من السيرفر */
 const signedIn=()=>{try{return !!localStorage.getItem("sb-opbhdcrnmbrkdlioamen-auth-token")}catch(e){return true}};
