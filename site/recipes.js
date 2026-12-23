@@ -1221,11 +1221,11 @@ const recipes = [
 
 /* وصفات مضافة من صفحة الإدارة (قاعدة البيانات) */
 window.bhAddRecipes = list => {
-  const have = new Set(recipes.map(r => r.id));
   for (const item of list || []) {
-    if (!item || !item.id || have.has(item.id)) continue;
-    recipes.push(item);
-    have.add(item.id);
+    if (!item || !item.id) continue;
+    /* نفس الرقم = نسخة معدّلة من وصفة موجودة */
+    const at = recipes.findIndex(r => r.id === item.id);
+    if (at < 0) recipes.push(item); else recipes[at] = item;
   }
   window.bhRecipesIndex?.();
 };

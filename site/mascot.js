@@ -182,7 +182,7 @@ function link(cls, href, label, icon) {
 function menu() {
   show(`<b class="m-title">أهلًا! أنا هنّو 👋 كيف أساعدك؟</b>
     <span class="m-socials">
-      ${link("m-wa", WA, "واتساب", ic.wa)}
+      ${link("m-wa", window.bhWa || WA, "واتساب", ic.wa)}
       ${link("m-ms", socialHref("ماسنجر"), "ماسنجر", ic.ms)}
       ${link("m-fb", socialHref("فيسبوك"), "فيسبوك", ic.fb)}
     </span>

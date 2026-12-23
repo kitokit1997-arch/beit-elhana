@@ -64,10 +64,12 @@
 <script src="recipes.js?v=3" defer></script>
 <script src="recipes-ui.js?v=14" defer></script>
 <script src="content.js?v=3" defer></script>
-<script>if(/[?&]edit=1(&|$)/.test(location.search)){const s=document.createElement("script");s.src="edit.js?v=9";/* بعد ملفات defer: محتاج catalog.js */addEventListener("DOMContentLoaded",()=>document.head.append(s))}
+<script>/* الزائر ما بيحمّلش edit.js ولا edit.css: الاتنين للمدير بس */
+const editCss=()=>{const l=document.createElement("link");l.rel="stylesheet";l.href="edit.css?v=5";document.head.append(l)};
+if(/[?&]edit=1(&|$)/.test(location.search)){const s=document.createElement("script");s.src="edit.js?v=9";/* بعد ملفات defer: محتاج catalog.js */addEventListener("DOMContentLoaded",()=>{editCss();document.head.append(s)})}
 /* المدير فاتح الموقع من الكاشير: زرار "تعديل". غير المدير بيتفتح له من غير opener فمابيظهرش */
 else if(window.opener)try{if(document.referrer.startsWith("https://beit-elhana-pos.vercel.app/")||document.referrer.startsWith(location.origin+"/pos/"))sessionStorage.setItem("bh-from-pos","1");
-if(sessionStorage.getItem("bh-from-pos")&&!/[?&]preview=1/.test(location.search))addEventListener("DOMContentLoaded",()=>{const b=document.createElement("button");b.type="button";b.className="bh-edit-open";b.textContent="تعديل الموقع";b.onclick=()=>{location.href=location.pathname+"?edit=1"+location.hash};document.body.append(b)})}catch(e){}</script>
+if(sessionStorage.getItem("bh-from-pos")&&!/[?&]preview=1/.test(location.search))addEventListener("DOMContentLoaded",()=>{const b=document.createElement("button");b.type="button";b.className="bh-edit-open";b.textContent="تعديل الموقع";b.onclick=()=>{location.href=location.pathname+"?edit=1"+location.hash};editCss();document.body.append(b)})}catch(e){}</script>
 <script src="bh-db.js?v=3" defer></script>
 <script src="account.js?v=11" defer></script>
 <script src="invoice.js?v=5" defer></script>
@@ -89,7 +91,6 @@ if(sessionStorage.getItem("bh-from-pos")&&!/[?&]preview=1/.test(location.search)
 <link rel="stylesheet" href="mascot.css?v=6">
 <link rel="stylesheet" href="flow.css?v=5">
 <link rel="stylesheet" href="recipes.css?v=9">
-<link rel="stylesheet" href="edit.css?v=5">
 <link rel="stylesheet" href="challenge.css?v=1">
 <link rel="stylesheet" href="v2.css?v=5">
 <link rel="stylesheet" href="shop3.css?v=14">
@@ -101,8 +102,8 @@ if(sessionStorage.getItem("bh-from-pos")&&!/[?&]preview=1/.test(location.search)
   <div class="wrap top">
     <!-- تسجيل الدخول: account.js -->
     <button type="button" class="login-btn" id="login-btn" aria-haspopup="dialog" aria-label="تسجيل الدخول"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.2" r="3.8"/><path d="M4.5 20.5c.9-4 3.900-6 7.500-6s6.600 2 7.500 6"/></svg><span id="login-label" aria-hidden="true"></span></button>
-    <a class="brand" href="#home" aria-label="بيت الهنا، الرئيسية"><img class="brand-logo" src="assets/brand-s.webp" alt="" width="53" height="53"><span>بيت الهنا<small>BAYT EL HANA</small></span></a>
-    <nav class="top-links" aria-label="أقسام الموقع"><a href="#home">الرئيسية</a><a href="#shop">المنتجات</a><a href="#recipes">الوصفات</a><a href="#offers">العروض</a><a href="#about">من نحن</a></nav>
+    <a class="brand" href="#home" aria-label="بيت الهنا، الرئيسية"><img class="brand-logo" src="assets/brand-s.webp" alt="" width="53" height="53" data-edit="brand.logo" data-edit-group="header" data-edit-label="اللوجو"><span><bdi data-edit="brand.name" data-edit-group="header" data-edit-label="اسم المتجر">بيت الهنا</bdi><small data-edit="brand.sub" data-edit-group="header" data-edit-label="السطر الصغير تحت الاسم">BAYT EL HANA</small></span></a>
+    <nav class="top-links" aria-label="أقسام الموقع"><a href="#home" data-edit="nav.home" data-edit-group="header" data-edit-label="زرار الرئيسية">الرئيسية</a><a href="#shop" data-edit="nav.shop" data-edit-group="header" data-edit-label="زرار المنتجات">المنتجات</a><a href="#recipes" data-edit="nav.recipes" data-edit-group="header" data-edit-label="زرار الوصفات">الوصفات</a><a href="#offers" data-edit="nav.offers" data-edit-group="header" data-edit-label="زرار العروض">العروض</a><a href="#about" data-edit="nav.about" data-edit-group="header" data-edit-label="زرار من نحن">من نحن</a></nav>
     <button id="open-cart" class="cart-trigger" type="button" aria-label="السلة"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2.500l2.200 10h9.800l2-7.500H6.600M9.500 19.500a1.200 1.200 0 1 0 .01 0M16.500 19.500a1.200 1.200 0 1 0 .01 0"/></svg><span id="cart-count">0</span></button>
   </div>
 </header>
@@ -117,19 +118,19 @@ if(sessionStorage.getItem("bh-from-pos")&&!/[?&]preview=1/.test(location.search)
     <div class="hero-stage-host" aria-live="off"></div>
     <div class="hero-bar"><div class="hero-dots" role="group" aria-label="اختر منتجًا، أو اسحب يمينًا ويسارًا"></div></div>
   </section>
-  <section class="rv-home v-home" id="reviews-home" aria-labelledby="rv-home-t" hidden><h2 id="rv-home-t">قالوا عن <span class="hl">بيت الهنا</span></h2><ul class="rv-row"></ul></section>
+  <section class="rv-home v-home" id="reviews-home" aria-labelledby="rv-home-t" hidden><h2 id="rv-home-t" data-edit="home.reviews-title" data-edit-label="عنوان آراء العملاء">قالوا عن <span class="hl">بيت الهنا</span></h2><ul class="rv-row"></ul></section>
   <section class="home-offer v-home" aria-labelledby="go-title-home">
     <article class="gift-offer" data-hanno-tip="من 500 تختار هدية من 3، ومن 1,000 هدية أو توصيل مجاني، ومن 2,000 توصيل مجاني + هدية 🎁">
       <div class="go-gifts" data-go-gifts></div>
       <div class="go-copy">
         <h2 class="go-h" id="go-title-home" data-edit="offers.title" data-edit-label="عنوان كارت الهدايا في الرئيسية"><span class="em">اكسب هدية</span> من أول <bdi class="go-num">500 ج.م.</bdi></h2>
         <p class="go-tiers" data-edit="home.gift-tiers" data-edit-label="شرائح الهدايا في الرئيسية"><span><b><bdi>500</bdi></b> اختر <em>هدية</em> من 3</span><span><b><bdi>1,000</bdi></b> هدية <em>أو</em> توصيل مجاني</span><span><b><bdi>2,000</bdi></b> توصيل مجاني <em>+</em> هدية تختارها</span></p>
-        <a class="cta-honey go-cta" href="#shop">ابدأ التسوق</a>
+        <a class="cta-honey go-cta" href="#shop" data-edit="offers.cta" data-edit-label="زرار كارت الهدايا">ابدأ التسوق</a>
       </div>
     </article>
   </section>
   <section class="home-products v-home" id="home-products" aria-labelledby="hp-title">
-    <div class="section-head"><h2 id="hp-title" data-edit="home.products-title" data-edit-label="عنوان قسم المنتجات في الرئيسية"><span class="em-a">منتجاتنا</span> الطبيعية</h2><a href="#shop" data-home-cat="all">كل المنتجات</a></div>
+    <div class="section-head"><h2 id="hp-title" data-edit="home.products-title" data-edit-label="عنوان قسم المنتجات في الرئيسية"><span class="em-a">منتجاتنا</span> الطبيعية</h2><a href="#shop" data-home-cat="all" data-edit="home.products-all" data-edit-label="زرار كل المنتجات">كل المنتجات</a></div>
     <div class="hp-carousel">
       <button type="button" class="hpc-arrow hpc-prev" data-hpc="-1" aria-label="القسم السابق" aria-controls="hp-scroll"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
       <div class="hp-scroll hp-cats cat-big" id="hp-scroll" tabindex="0" role="region" aria-roledescription="شريط متحرك" aria-label="أقسام المنتجات، اسحب يمينًا أو يسارًا"></div>
@@ -137,13 +138,13 @@ if(sessionStorage.getItem("bh-from-pos")&&!/[?&]preview=1/.test(location.search)
     </div>
   </section>
   <section class="rx-home v-home" aria-labelledby="rxh-title">
-    <div class="section-head"><h2 id="rxh-title" data-edit="home.recipes-title" data-edit-label="عنوان قسم الوصفات في الرئيسية"><span class="em-a">وصفات</span> بيت الهنا</h2><a href="#recipes">كل الوصفات</a></div>
+    <div class="section-head"><h2 id="rxh-title" data-edit="home.recipes-title" data-edit-label="عنوان قسم الوصفات في الرئيسية"><span class="em-a">وصفات</span> بيت الهنا</h2><a href="#recipes" data-edit="home.recipes-all" data-edit-label="زرار كل الوصفات">كل الوصفات</a></div>
     <p class="rxh-lead" data-edit="home.recipes-lead" data-edit-label="مقدمة الوصفات في الرئيسية">أكل <b class="em">منزلية سهلة</b>، ومع كل وصفة <b class="em-a">مكوّناتها</b> من متجرنا.</p>
     <div class="rx-big" id="rx-teaser" tabindex="0" role="region" aria-label="وصفات بيت الهنا، اسحب لليمين"></div>
   </section>
   <section class="locations v-home" id="locations" aria-labelledby="locations-title">
     <details class="loc-box" id="loc-box">
-    <summary class="loc-btn"><svg class="loc-pin" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.800 7 12 7 12z"/><circle cx="12" cy="10" r="2.500"/></svg><span id="locations-title">فروعنا</span><span class="loc-chev" aria-hidden="true"></span></summary>
+    <summary class="loc-btn"><svg class="loc-pin" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.800 7 12 7 12z"/><circle cx="12" cy="10" r="2.500"/></svg><span id="locations-title" data-edit="home.branches-title" data-edit-group="branches" data-edit-label="عنوان الفروع">فروعنا</span><span class="loc-chev" aria-hidden="true"></span></summary>
     <div class="loc-panel">
       <div class="loc-map"><iframe id="loc-map" title="خريطة فرع بيت الهنا" loading="lazy" referrerpolicy="no-referrer-when-downgrade" data-src=""></iframe></div>
       <div class="br-chips" role="group" aria-label="اختر الفرع"><button type="button" class="br-chip" data-branch="oct" data-q="29.976561,30.954201" data-addr="6 أكتوبر - فاميلي مول أمام جهاز مدينة 6 أكتوبر - بازار درة - الدور الأول" data-place="بازار درة · فاميلي مول" data-link="https://maps.google.com/?q=29.976561,30.954201" aria-pressed="true"><span class="br-dot" aria-hidden="true"></span>6 أكتوبر</button><button type="button" class="br-chip" data-branch="mohandessin" data-q="7 شارع فريد شوقي، المهندسين، الجيزة، مصر" data-addr="7 شارع فريد شوقي، متفرع من شارع جول جمال، خطوة واحدة من فاكسيرا (المصل واللقاح) بشارع البطل أحمد عبد العزيز بالمهندسين" data-place="جود بازار" data-link="https://maps.app.goo.gl/HEF29zf48esUnwB49" aria-pressed="false"><span class="br-dot" aria-hidden="true"></span>المهندسين</button><button type="button" class="br-chip" data-branch="tagamoa1" data-q="30.055576,31.465332" data-addr="فيلا 213 البنفسج 6، البوابة الجانبية (ليست بوابة الفيلا الرئيسية)" data-place="دو بازار" data-link="https://maps.google.com/?q=30.055576,31.465332" aria-pressed="false"><span class="br-dot" aria-hidden="true"></span>التجمع الأول</button><button type="button" class="br-chip" data-branch="tagamoa5" data-q="بلو مول، التجمع الخامس، القاهرة، مصر" data-addr="بلو مول التجمع الخامس، بجوار معاهد البخاري، البوابة الرئيسية" data-place="بازار البخاري · بلو مول" data-link="https://maps.app.goo.gl/knQAiE7dMqUKvfQr9" aria-pressed="false"><span class="br-dot" aria-hidden="true"></span>التجمع الخامس</button><button type="button" class="br-chip" data-branch="maadi" data-q="29.973222,31.307917" data-addr="8152 ش د. أشرف البدري، أمام نهاية سور الجيش، المعراج السفلي" data-place="روعة بازار" data-link="https://www.google.com/maps/search/?api=1&amp;query=29.973222,31.307917" aria-pressed="false"><span class="br-dot" aria-hidden="true"></span>المعادي</button></div>
@@ -166,7 +167,7 @@ if(sessionStorage.getItem("bh-from-pos")&&!/[?&]preview=1/.test(location.search)
       <div class="go-copy">
         <h3 id="go-title" data-edit="offers.gift-title" data-edit-label="عنوان كارت الهدايا في العروض"><span class="em">اكسب هدية</span> من أول <bdi class="go-num">500 ج.م.</bdi></h3>
         <p class="go-tiers" data-edit="offers.gift-tiers" data-edit-label="شرائح الهدايا في صفحة العروض"><span><b><bdi>500</bdi></b> اختر <em>هدية</em> من 3</span><span><b><bdi>1,000</bdi></b> هدية <em>أو</em> توصيل مجاني</span><span><b><bdi>2,000</bdi></b> توصيل مجاني <em>+</em> هدية تختارها</span></p>
-        <a class="cta-honey go-cta" href="#shop">ابدأ التسوق</a>
+        <a class="cta-honey go-cta" href="#shop" data-edit="offers.cta" data-edit-label="زرار كارت الهدايا">ابدأ التسوق</a>
       </div>
     </article>
   </section>
@@ -200,7 +201,7 @@ if(sessionStorage.getItem("bh-from-pos")&&!/[?&]preview=1/.test(location.search)
       <button type="button" class="cta-honey" id="basket-add">أضف الباقة إلى السلة</button>
     </div>
   </section>
-    <div class="section-head catalog-head"><h2 id="shop-title">تسوّق <span class="em-a">حسب القسم</span></h2></div>
+    <div class="section-head catalog-head"><h2 id="shop-title" data-edit="shop.title" data-edit-label="عنوان المنتجات">تسوّق <span class="em-a">حسب القسم</span></h2></div>
     <div class="filters cat-chips" id="filters" role="group" aria-label="أقسام المنتجات"></div>
     <div class="searchbar shop-search" role="search"><label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="M15 15l6 6"/></svg><input type="search" id="search" placeholder="ابحث عن منتج: عسل، زيت، مكسرات" aria-label="البحث عن منتج" autocomplete="off"></label><div id="search-sugg" role="listbox" aria-label="اقتراحات البحث" hidden></div></div>
     <div class="catalog-toolbar">
@@ -243,12 +244,12 @@ if(sessionStorage.getItem("bh-from-pos")&&!/[?&]preview=1/.test(location.search)
     <h3 class="ab-h" data-edit="about.founders-title" data-edit-label="عنوان المؤسسين">المؤسسون</h3>
     <!-- data-todo="founders": صاحب المتجر هيبعت الأسماء والصور -->
     <ul class="ab-founders">
-      <li data-todo="founders"><span class="abf-ph" aria-hidden="true">؟</span><b data-edit="about.founder1-name" data-edit-label="اسم المؤسس رقم 1">اسم المؤسس</b><small data-edit="about.founder1-role" data-edit-label="دور المؤسس رقم 1">الدور</small></li>
-      <li data-todo="founders"><span class="abf-ph" aria-hidden="true">؟</span><b data-edit="about.founder2-name" data-edit-label="اسم المؤسس رقم 2">اسم المؤسس</b><small data-edit="about.founder2-role" data-edit-label="دور المؤسس رقم 2">الدور</small></li>
+      <li data-todo="founders"><span class="abf-ph" aria-hidden="true" data-edit="about.founder1-photo" data-edit-kind="image" data-edit-label="صورة المؤسس رقم 1">؟</span><b data-edit="about.founder1-name" data-edit-label="اسم المؤسس رقم 1">اسم المؤسس</b><small data-edit="about.founder1-role" data-edit-label="دور المؤسس رقم 1">الدور</small></li>
+      <li data-todo="founders"><span class="abf-ph" aria-hidden="true" data-edit="about.founder2-photo" data-edit-kind="image" data-edit-label="صورة المؤسس رقم 2">؟</span><b data-edit="about.founder2-name" data-edit-label="اسم المؤسس رقم 2">اسم المؤسس</b><small data-edit="about.founder2-role" data-edit-label="دور المؤسس رقم 2">الدور</small></li>
     </ul>
     <h3 class="ab-h" data-edit="about.contact-title" data-edit-label="عنوان أرقام التواصل">أرقام التواصل</h3>
     <div class="ab-contact">
-      <bdi class="ab-num" dir="ltr" data-edit="contact.phone" data-edit-label="رقم التواصل المعروض">01556099092</bdi>
+      <bdi class="ab-num" dir="ltr" data-edit="contact.phone" data-edit-group="contact" data-edit-label="رقم التواصل المعروض">01556099092</bdi>
       <div class="cs3-actions">
         <button type="button" class="cs3-btn cs3-write" data-open-feedback aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4.500L16.500 4a2 2 0 0 1 2.800 0l.7.700a2 2 0 0 1 0 2.800L8.500 19z"/></svg><span>اكتب لنا</span></button>
         <a class="cs3-btn cs3-call" href="tel:01556099092"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 3.5h2.6l1.4 4.2-2 1.4a12 12 0 0 0 6.3 6.3l1.4-2 4.2 1.4v2.6a2 2 0 0 1-2.2 2A16.6 16.6 0 0 1 4.6 5.7a2 2 0 0 1 2-2.2z"/></svg><span>اتصل</span></a>
@@ -363,11 +364,11 @@ if(sessionStorage.getItem("bh-from-pos")&&!/[?&]preview=1/.test(location.search)
 <dialog id="invoice-dialog" class="inv-dialog" aria-labelledby="inv-title"></dialog>
 <dialog id="login-dialog" class="login-dialog" aria-labelledby="login-title"></dialog>
 <nav class="bottom-nav" aria-label="تنقل سريع">
-  <a href="#home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>الرئيسية</span></a>
-  <a href="#shop"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.500" y="3.500" width="7" height="7" rx="1.500"/><rect x="13.500" y="3.500" width="7" height="7" rx="1.500"/><rect x="3.500" y="13.500" width="7" height="7" rx="1.500"/><rect x="13.500" y="13.500" width="7" height="7" rx="1.500"/></svg><span>المنتجات</span></a>
-  <a href="#recipes" class="bn-rx"><span class="bn-fab"><svg viewBox="0 0 32 32" aria-hidden="true"><g transform="rotate(-40 16 16)"><rect class="d-stick" x="14.700" y="15" width="2.600" height="14" rx="1.300"/><rect class="d-head" x="10" y="2.500" width="12" height="13.500" rx="5.500"/><path class="d-ring" d="M10.300 6.800h11.400M10 10.200h12M10.500 13.500h11"/></g><path class="d-drip" d="M9.200 22.500c1.600 2.300 2.400 3.700 2.400 4.800a2.400 2.400 0 0 1-4.800 0c0-1.100.8-2.500 2.400-4.800z"/></svg></span><span>الوصفات</span></a>
-  <a href="#offers"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12l-8 8-9-9V3h8z"/><circle cx="7.500" cy="7.500" r="1.300"/></svg><span>العروض</span></a>
-  <a href="#about"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5L12 5l8 6.5V20H4z"/><circle cx="12" cy="12.6" r="2"/><path d="M8.8 20v-1.6c0-1.7 1.4-3 3.2-3s3.2 1.3 3.2 3V20"/></svg><span>من نحن</span></a>
+  <a href="#home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span data-edit="nav.home" data-edit-group="header">الرئيسية</span></a>
+  <a href="#shop"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.500" y="3.500" width="7" height="7" rx="1.500"/><rect x="13.500" y="3.500" width="7" height="7" rx="1.500"/><rect x="3.500" y="13.500" width="7" height="7" rx="1.500"/><rect x="13.500" y="13.500" width="7" height="7" rx="1.500"/></svg><span data-edit="nav.shop" data-edit-group="header">المنتجات</span></a>
+  <a href="#recipes" class="bn-rx"><span class="bn-fab"><svg viewBox="0 0 32 32" aria-hidden="true"><g transform="rotate(-40 16 16)"><rect class="d-stick" x="14.700" y="15" width="2.600" height="14" rx="1.300"/><rect class="d-head" x="10" y="2.500" width="12" height="13.500" rx="5.500"/><path class="d-ring" d="M10.300 6.800h11.400M10 10.200h12M10.500 13.500h11"/></g><path class="d-drip" d="M9.200 22.500c1.600 2.300 2.400 3.700 2.400 4.800a2.400 2.400 0 0 1-4.800 0c0-1.100.8-2.500 2.400-4.800z"/></svg></span><span data-edit="nav.recipes" data-edit-group="header">الوصفات</span></a>
+  <a href="#offers"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12l-8 8-9-9V3h8z"/><circle cx="7.500" cy="7.500" r="1.300"/></svg><span data-edit="nav.offers" data-edit-group="header">العروض</span></a>
+  <a href="#about"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5L12 5l8 6.5V20H4z"/><circle cx="12" cy="12.6" r="2"/><path d="M8.8 20v-1.6c0-1.7 1.4-3 3.2-3s3.2 1.3 3.2 3V20"/></svg><span data-edit="nav.about" data-edit-group="header">من نحن</span></a>
 </nav>
 <p class="toast" id="status" role="status" aria-live="polite" hidden></p>
 </body>
