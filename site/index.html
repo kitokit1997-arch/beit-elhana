@@ -64,7 +64,10 @@
 <script src="recipes.js?v=3" defer></script>
 <script src="recipes-ui.js?v=14" defer></script>
 <script src="content.js?v=2" defer></script>
-<script>if(/[?&]edit=1(&|$)/.test(location.search)){const s=document.createElement("script");s.src="edit.js?v=8";document.head.append(s)}</script>
+<script>if(/[?&]edit=1(&|$)/.test(location.search)){const s=document.createElement("script");s.src="edit.js?v=8";/* بعد ملفات defer: محتاج catalog.js */addEventListener("DOMContentLoaded",()=>document.head.append(s))}
+/* المدير فاتح الموقع من الكاشير: زرار "تعديل". غير المدير بيتفتح له من غير opener فمابيظهرش */
+else if(window.opener)try{if(document.referrer.startsWith("https://beit-elhana-pos.vercel.app/")||document.referrer.startsWith(location.origin+"/pos/"))sessionStorage.setItem("bh-from-pos","1");
+if(sessionStorage.getItem("bh-from-pos")&&!/[?&]preview=1/.test(location.search))addEventListener("DOMContentLoaded",()=>{const b=document.createElement("button");b.type="button";b.className="bh-edit-open";b.textContent="تعديل الموقع";b.onclick=()=>{location.href=location.pathname+"?edit=1"+location.hash};document.body.append(b)})}catch(e){}</script>
 <script src="bh-db.js?v=3" defer></script>
 <script src="account.js?v=10" defer></script>
 <script src="invoice.js?v=4" defer></script>
@@ -343,7 +346,7 @@
     <div class="ck-field"><label for="ck-name">الاسم</label><input id="ck-name" name="name" autocomplete="name" maxlength="60" aria-describedby="ck-name-err" required><p class="ck-err" id="ck-name-err"></p></div>
     <div class="ck-field"><label for="ck-phone">رقم الموبايل</label><input id="ck-phone" name="phone" type="tel" inputmode="numeric" autocomplete="tel" placeholder="01XXXXXXXXX" dir="ltr" maxlength="14" aria-describedby="ck-phone-err" required><p class="ck-err" id="ck-phone-err"></p></div>
     <div class="ck-field"><label for="ck-address">العنوان</label><textarea id="ck-address" name="address" rows="2" autocomplete="street-address" maxlength="240" placeholder="الشارع، رقم العمارة، الدور، علامة مميزة" aria-describedby="ck-address-err" required></textarea><p class="ck-err" id="ck-address-err"></p></div>
-    <div class="ck-field"><label for="ck-code">كود الخصم <small>(اختياري)</small></label><input id="ck-code" name="code" dir="ltr" maxlength="12" autocomplete="off" placeholder="مثال: A1B2C3" aria-describedby="ck-code-msg"><p class="ck-code-msg" id="ck-code-msg" aria-live="polite"></p><p class="ck-err" id="ck-code-err"></p></div>
+    <div class="ck-field"><label for="ck-code">كود الخصم <small>(اختياري)</small></label><input id="ck-code" name="code" dir="ltr" maxlength="12" autocomplete="off" placeholder="مثال: M21K7P9A" aria-describedby="ck-code-msg"><p class="ck-code-msg" id="ck-code-msg" aria-live="polite"></p><p class="ck-err" id="ck-code-err"></p></div>
     <div class="cart-controls">
     <div class="ck-field"><label for="shipping-zone">المنطقة</label>
     <select id="shipping-zone" aria-describedby="ck-zone-err shipping-info" required><option value="">اختر منطقة التوصيل</option></select><p class="ck-err" id="ck-zone-err"></p></div>
