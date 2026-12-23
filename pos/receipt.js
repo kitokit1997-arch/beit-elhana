@@ -37,12 +37,15 @@ function receiptRows(x){
   if(x.cashback>0)cut.push(["من رصيد الكاش باك","− "+money2(x.cashback)]);
   return cut.length?[["المجموع",money2(x.sub)],...cut]:[];
 }
+/* هدايا الفاتورة بالاسم من غير سعر: هدية طلب الموقع (gift) وهدايا الكاشير (gifts) */
+const giftItems=l=>(l||[]).map(g=>{const p=S.byId.get(g.product_id);return {name:p?[p.name,p.size_label].filter(Boolean).join(" "):g.name||"هدية",qty:Number(g.qty)||1}});
+const giftNames=x=>[...(x.gift?[x.gift]:[]),...(x.gifts||[]).map(g=>g.name+(g.qty>1?" × "+num(g.qty):""))];
 const paidRows=x=>x.pay==="cash"&&x.paid>=x.total?[["المدفوع",money2(x.paid)],["الباقي",money2(r2(x.paid-x.total))]]:[];
 function receiptHtml(x){
   const rr=l=>l.map(([t,v])=>`<div class="rr"><span>${esc(t)}</span><span>${esc(v)}</span></div>`).join("");
   return `<div class="receipt"><img class="rlogo" src="brand.webp" alt="" width="76" height="70"><div class="rh">بيت الهنا</div><div>فرع ${esc(branchName(x.loc))}</div><div>${esc(saleWhen(x))}</div>
   ${x.id?`<div>فاتورة رقم <span dir="ltr">${esc(saleNo(x))}</span></div>`:""}${x.cust&&x.cust.name?`<div>العميل: ${esc(x.cust.name)}</div>`:""}
-  <table><tbody>${x.items.map(i=>`<tr><td>${esc([i.name,i.size].filter(Boolean).join(" "))}<br>${num(i.qty)} × ${money2(i.price)}</td><td>${money2(i.qty*i.price)}</td></tr>`).join("")}${x.gift?`<tr><td>هدية: ${esc(x.gift)}</td><td>مجانًا</td></tr>`:""}</tbody></table>
+  <table><tbody>${x.items.map(i=>`<tr><td>${esc([i.name,i.size].filter(Boolean).join(" "))}<br>${num(i.qty)} × ${money2(i.price)}</td><td>${money2(i.qty*i.price)}</td></tr>`).join("")}${giftNames(x).map(g=>`<tr class="rgift"><td>${esc(g)}</td><td>هدية</td></tr>`).join("")}</tbody></table>
   ${rr(receiptRows(x))}<div class="rr rt"><span>الإجمالي</span><span>${money2(x.total)}</span></div>${rr([["الدفع",PAY[x.pay]||"—"],...paidRows(x)])}
   <div class="rthx">شكرًا لزيارتك</div>
   <div class="rqr"><div><b>بيت الهنا</b><span dir="ltr">${siteParts().map(esc).join("<wbr>")}</span></div>${qrSvg(siteUrl())}</div></div>`;
@@ -68,7 +71,7 @@ async function receiptPng(x){
     if(x.cust&&x.cust.name)mid("العميل: "+x.cust.name,25);
     rule();
     x.items.forEach(i=>{pair([i.name,i.size].filter(Boolean).join(" "),money2(i.qty*i.price),27,700);if(live)c.fillStyle="#546E6B";pair(num(i.qty)+" × "+money2(i.price),"",23);c.fillStyle="#07292A";y+=6});
-    if(x.gift)pair("هدية: "+x.gift,"مجانًا",27,700);
+    giftNames(x).forEach(g=>{pair(g,"هدية",27,700);y+=6});
     rule();receiptRows(x).forEach(([a,b])=>pair(a,b,26));
     pair("الإجمالي",money2(x.total),36,800);pair("الدفع",PAY[x.pay]||"—",26);paidRows(x).forEach(([a,b])=>pair(a,b,26));
     mid("شكرًا لزيارتك",25);
@@ -115,7 +118,7 @@ function waLink(x){
   const L=["*بيت الهنا* 🌿",c.name?"مرحبًا "+c.name+"، شكرًا لتسوقك معنا.":"شكرًا لتسوقك معنا.","",
     ...(x.id?["فاتورة رقم "+saleNo(x)]:[]),"فرع "+branchName(x.loc),saleWhen(x),"",
     ...x.items.map(i=>"• "+[i.name,i.size].filter(Boolean).join(" ")+" × "+i.qty+" = "+m(i.qty*i.price)),
-    ...(x.gift?["🎁 هدية: "+x.gift]:[]),
+    ...giftNames(x).map(g=>"🎁 هدية: "+g.replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d))),
     ...discLines(x).map(([t,v])=>t.replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace("٫",".").replace("٪","%")+": "+m(v)),...(x.ship>0?["التوصيل: "+m(x.ship)]:[]),...(x.cashback>0?["من رصيد الكاش باك: "+m(x.cashback)]:[]),
     "*الإجمالي: "+m(x.total)+"*","الدفع: "+(PAY[x.pay]||"—"),""];
   if(c.earned_points>0)L.push("أضفنا إلى رصيدك "+new Intl.NumberFormat("en-US").format(Math.round(c.earned_points))+" نقطة"+(c.earned_cashback>0?" و"+m(c.earned_cashback)+" كاش باك":"")+" 🎁");
@@ -136,7 +139,7 @@ function receiptSheet(x,emp){
 function doneSheet(x,shown){
   if(shown!==undefined&&Math.abs(shown-x.total)>=.01){
     document.body.insertAdjacentHTML("beforeend",`<div class="sheet" id="sh"><div class="box donebox" role="alertdialog" aria-labelledby="dfh"><h2 id="dfh">استنى، الإجمالي اتغيّر</h2>
-      <div>السلة كانت مكتوب فيها ${money2(shown)}، والفاتورة اتسجلت بـ</div><div class="bigtotal bad">${money2(x.total)}</div>
+      <div>الفاتورة كانت مكتوب فيها ${money2(shown)}، والفاتورة اتسجلت بـ</div><div class="bigtotal bad">${money2(x.total)}</div>
       <div><b>حصّل من العميل ${money2(x.total)}</b>${x.pay==="cash"&&x.paid>0?` ${x.paid>=x.total?"الباقي له "+money2(r2(x.paid-x.total)):"لسه ناقص "+money2(r2(x.total-x.paid))}.`:""}</div>
       <button class="btn cta" id="dfok">تمام، افتح الفاتورة</button></div></div>`);
     $("#dfok").onclick=()=>{closeSheet();doneSheet(x)};$("#dfok").focus();return;
@@ -155,9 +158,10 @@ async function receiptFromSale(row){
     if(typeof row==="string")row=(await rows(sb.from("sales").select("*").eq("id",row)))[0];
     if(!row)throw new Error("الفاتورة مش موجودة");
     /* اسم العميل وهدية الطلب حسب صلاحية الموظف. لو مش مسموح الفاتورة بتطلع من غيرهم */
-    const [its,card,ord]=await Promise.all([rows(sb.from("sale_items").select("*").eq("sale_id",row.id)),
+    const [its,card,ord,gf]=await Promise.all([rows(sb.from("sale_items").select("*").eq("sale_id",row.id)),
       row.customer_id?sb.rpc("app_customer_card",{p_id:row.customer_id}).then(r=>r.data&&r.data.found?r.data:null):null,
       can("ord")?sb.from("orders").select("name,phone,subtotal,shipping,discount,cashback_used,gift_name").eq("sale_id",row.id).limit(1).then(r=>(r.data||[])[0]):null,
+      S.v6?sb.from("sale_gifts").select("product_id,name,qty").eq("sale_id",row.id).then(r=>r.data||[],()=>[]):[],
       need("settings").catch(()=>{}),loadDiscNotes([row])]);
     const miss=its.map(i=>i.product_id).filter(id=>!S.byId.has(id));
     const old=new Map(miss.length?(await rows(sb.from("products").select("id,name,size_label").in("id",miss))).map(p=>[p.id,p]):[]);
@@ -165,7 +169,7 @@ async function receiptFromSale(row){
     const sum=r2(items.reduce((a,i)=>a+i.qty*i.price,0)),n=v=>Number(v)||0;
     receiptSheet({id:row.id,loc:row.location_id,at:row.created_at,pay:row.pay_method,items,total:n(row.total),
       sub:ord?n(ord.subtotal)||sum:row.subtotal==null?sum:n(row.subtotal),disc:n(ord?ord.discount:row.discount_amount),
-      parts:ord?[]:saleParts(row),ship:n(ord&&ord.shipping),cashback:n(ord&&ord.cashback_used),gift:ord&&ord.gift_name||"",
+      parts:ord?[]:saleParts(row),ship:n(ord&&ord.shipping),cashback:n(ord&&ord.cashback_used),gift:ord&&ord.gift_name||"",gifts:giftItems(gf),
       cust:card?{name:card.name,phone:card.phone}:ord?{name:ord.name,phone:ord.phone}:null},can("rep")?row.employee:"");
   }catch(e){toast(e.message,true)}
 }
@@ -174,7 +178,7 @@ const discNotes=new Map(),pTxt=p=>num(Math.round((Number(p)||0)*100)/100)+"٪";
 function discT({source,percent,note,disc_id,code}){
   if(note&&disc_id)discNotes.set(disc_id,note);
   const n=note||discNotes.get(disc_id)||"",p=Number(percent)>0?" "+pTxt(percent):"";
-  return source==="manager"?`خصم${p} من المدير${n?": "+n:""}`:source==="level"?"خصم مستوى العميل":source==="code"?("خصم كود "+(code||"")).trim():"خصم إضافي"+p;
+  return source==="manager"?`خصم${p} من المدير${n?": "+n:""}`:source==="level"?"خصم مستوى العميل":source==="code"?("خصم كود "+(code||"")).trim():source==="manual_amount"?"خصم إضافي":"خصم إضافي"+p;
 }
 /* أجزاء خصم الفاتورة، من رد البيع أو من صف المبيعات. مجموعهم = الخصم كله */
 function saleDisc(s){
@@ -182,7 +186,7 @@ function saleDisc(s){
   /* فواتير قديمة: خصم الكود ما كانش متسجل لوحده */
   const code=s.code&&!s.disc_source&&!level&&!n(s.code_discount)&&s.subtotal!=null?Math.max(0,r2(all-r2(n(s.subtotal)*percent/100))):n(s.code_discount);
   return [{source:"manager",amount:mgr,percent,disc_id:s.disc_id,note:s.disc_note},{source:"level",amount:level},{source:"code",amount:code,code:s.code},
-    {source:"manual",amount:r2(all-mgr-level-code),percent:s.disc_source?percent:0}].filter(x=>x.amount>0);
+    {source:"manual",amount:r2(all-mgr-level-code),percent:s.disc_source&&s.disc_source!=="manual_amount"?percent:0}].filter(x=>x.amount>0);
 }
 const saleParts=s=>saleDisc(s).map(x=>[discT(x),x.amount]);
 /* أسماء خصومات المدير بتاعة فواتير قديمة. للي معاه التقرير، ولغيره الخصم بيتكتب من غير الاسم */
