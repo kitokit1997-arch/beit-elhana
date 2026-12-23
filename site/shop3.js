@@ -35,8 +35,18 @@ sentinel.className = "cat-sentinel";
 sentinel.setAttribute("aria-hidden", "true");
 bar.before(sentinel);
 if ("IntersectionObserver" in window) {
-  new IntersectionObserver(([entry]) => bar.classList.toggle("is-stuck", !entry.isIntersecting && entry.boundingClientRect.top < 200),
-    {rootMargin: `-${parseInt(getComputedStyle(document.documentElement).getPropertyValue("--hdr-h")) + 1 || 72}px 0px 0px 0px`}).observe(sentinel);
+  /* ارتفاع الهيدر بيتغيّر مع لفّ الشاشة، فالمراقب بيتعمل من جديد */
+  let io, seen = -1;
+  const watch = () => {
+    const h = headerBottom();
+    if (h === seen) return;
+    seen = h; io?.disconnect();
+    io = new IntersectionObserver(([entry]) => bar.classList.toggle("is-stuck", !entry.isIntersecting && entry.boundingClientRect.top < 200),
+      {rootMargin: `-${h + 1}px 0px 0px 0px`});
+    io.observe(sentinel);
+  };
+  watch();
+  window.addEventListener("resize", watch, {passive: true});
 }
 
 /* اختيار قسم وانت نازل في النتايج (من الشريط أو "عرض الكل" في صف القسم): نرجع لأول النتايج تحت الشريط */

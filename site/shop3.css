@@ -169,7 +169,7 @@
   #swap-meter .qs-emblem.hop .hanno,.qs-need.nope .qs-need-ic,.cx-card.tick{animation:none!important}
 }
 #shop #clear-filters{min-height:44px}
-.pc3-add{align-self:end}
+.pc3-add{align-self:end;grid-row:5}/* آخر صف دايمًا، حتى لو المنتج حجم واحد، فالزراير على خط واحد */
 #swap-meter #basket-lines .qs-item em,#swap-meter #basket-lines .qs-item b{grid-column:auto;grid-row:auto}
 #swap-meter #basket-lines .qs-item .qs-ph{grid-row:auto}
 @media (max-width:767px){

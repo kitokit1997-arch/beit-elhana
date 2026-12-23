@@ -50,4 +50,4 @@
 .nocam .schelp{display:block;padding:72px 18px 28px;line-height:1.7;font-size:15px}.nocam .schelp b{font-size:18px;color:var(--gold)}
 .schelp ol,.schelp p{margin:6px 0;padding-inline-start:0}.schelp ol{padding-inline-start:22px}.schelp .btn{margin-top:8px}
 .scan.nocam .scv{flex:0 0 auto;max-height:62%;overflow:auto}.nocam .scv video{display:none}
-@media(min-width:900px){.scan.nocam .scv{flex:1 1 55%;max-height:none}}
+@media(min-width:900px),(orientation:landscape) and (max-height:500px){.scan.nocam .scv{flex:1 1 55%;max-height:none}}

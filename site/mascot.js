@@ -37,6 +37,8 @@ let timer, open = false, lastSay = 0;
 
 /* ---------- المكان: سحب حر + تثبيت جوه الشاشة ---------- */
 const FACE_W = 66, FACE_H = 80, EDGE = 8;
+/* الموبايل بالعرض: هنّو صغير وثابت في العمود المحجوز (land.css بيحط مكانه)، ومكانه القديم محفوظ لما الشاشة ترجع بالطول */
+const SHORT = matchMedia("(orientation: landscape) and (max-height: 500px)");
 /* شريط التنقل اللي تحت (fixed، فـ offsetParent بتاعه دايمًا null) */
 const navH = () => {
   const n = document.querySelector(".bottom-nav");
@@ -55,13 +57,14 @@ pos = pos && typeof pos.x === "number" ? clamp(pos.x, pos.y) : home();
 function place() {
   root.style.left = pos.x + "px";
   root.style.top = pos.y + "px";
+  if (SHORT.matches) { root.dataset.sx = "l"; root.dataset.sy = "b"; bubble.style.setProperty("--shift", "0px"); return; }
   /* الفقاعة بتفتح ناحية المساحة الفاضية */
   root.dataset.sx = pos.x + FACE_W / 2 < innerWidth / 2 ? "l" : "r";
   root.dataset.sy = pos.y + FACE_H / 2 < innerHeight / 2 ? "t" : "b";
   fitBubble();
 }
 function fitBubble() {
-  if (bubble.hidden) return;
+  if (bubble.hidden || SHORT.matches) return;
   /* بنحسب من مقاس التخطيط (offsetWidth) مش من getBoundingClientRect، عشان أنيميشن الظهور بيصغّرها */
   const bw = bubble.offsetWidth;
   const left = root.dataset.sx === "l" ? pos.x : pos.x + FACE_W - bw;
@@ -70,12 +73,17 @@ function fitBubble() {
   bubble.style.setProperty("--shift", Math.round(dx) + "px");
 }
 place();
-let rz; addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => { pos = clamp(pos.x, pos.y); place(); }, 120); });
+/* لو كان لازق في الجنب اليمين بيفضل لازق فيه بعد تغيير المقاس، بدل ما يقف في نص الشاشة.
+   والارتفاع من المكان المحفوظ (أو البداية) مش من مكان الشاشة القصيرة، وإلا بيقف فوق شريط الهدايا */
+let rz, lastW = innerWidth; addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => {
+  if (!SHORT.matches) { const right = pos.x >= lastW - FACE_W - EDGE - 1; lastW = innerWidth; const saved = store.get(POS_KEY); pos = saved && typeof saved.y === "number" ? clamp(right ? innerWidth : pos.x, saved.y) : home(); }
+  place();
+}, 120); });
 
 let drag = null, justDragged = false;
 const reduceMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 btn.addEventListener("pointerdown", e => {
-  if (e.button > 0) return;
+  if (e.button > 0 || SHORT.matches) return;
   drag = {id: e.pointerId, sx: e.clientX, sy: e.clientY, ox: pos.x, oy: pos.y, moved: false, raf: 0};
   /* بنمسك المؤشر من أول لمسة، عشان الصباع ما يفلتش منه وهو بيتسحب */
   try { btn.setPointerCapture(e.pointerId); } catch {}
@@ -126,7 +134,7 @@ btn.addEventListener("lostpointercapture", endDrag);
 btn.addEventListener("keydown", e => {
   const step = e.shiftKey ? 48 : 16;
   const d = {ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step]}[e.key];
-  if (!d) return;
+  if (!d || SHORT.matches) return;
   e.preventDefault();
   pos = clamp(pos.x + d[0], pos.y + d[1]); place(); store.set(POS_KEY, pos);
 });
@@ -146,7 +154,8 @@ function show(html, {menu = false, ms = 4000} = {}) {
   btn.setAttribute("aria-expanded", String(menu));
   fitBubble();
   clearTimeout(timer);
-  if (!menu) timer = setTimeout(close, ms);
+  /* بالعرض الشاشة قصيرة: حتى "كسبت هدية" بيختفي لوحده وما يفضلش فوق الزراير */
+  if (!menu || (note && SHORT.matches)) timer = setTimeout(close, menu ? 6000 : ms);
   lastSay = Date.now();
   root.classList.add("talk"); setTimeout(() => root.classList.remove("talk"), 900);
   return true;
