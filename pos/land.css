@@ -1,0 +1,40 @@
+/* الموبايل بالعرض (شاشة قصيرة): الهيدر والأقسام في صف واحد فوق، والفاتورة في عمود جنب المنتجات.
+   الارتفاعات كلها من --hdr و--nav و--sub، فأي حاجة لاصقة بتترص لوحدها. */
+@media (orientation:landscape) and (max-height:500px){
+  :root{--hdr:52px;--nav:env(safe-area-inset-bottom,0px);--safe-s:env(safe-area-inset-right,0px);--safe-e:env(safe-area-inset-left,0px);--where:104px;--btns:112px}
+  .has-sub{--sub:50px}
+  .top{grid-template-columns:var(--where) 1fr auto;padding:3px calc(12px + var(--safe-s)) 3px calc(10px + var(--safe-e))}
+  .top .logo,.top .where small{display:none}
+  .top .where{justify-content:center}.top .where b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  header.top:not(:has(.where)) .logo{display:block;height:44px}
+  .top .tbtns button{width:44px;height:44px}
+  /* الأقسام: من تحت لجوّه الهيدر */
+  .tabs{top:0;bottom:auto;inset-inline:calc(var(--where) + 14px + var(--safe-s)) calc(var(--btns) + 8px + var(--safe-e));width:auto;margin:0;height:calc(var(--hdr) - 1px);border:0;border-radius:0;box-shadow:none;background:var(--bg);padding:0}
+  .tabs .hs{min-height:0;height:100%;padding:0}
+  .tabs button{flex:1 0 auto;min-width:44px;min-height:44px;padding:3px;gap:0;font-size:11px;line-height:1.35}
+  .tabs button span{font-size:11px}
+  .tabs .nic{height:25px;max-width:44px}.tabs .nic svg{width:21px;height:21px}
+  .tabs .nbadge{top:0}
+  .subnav .hs{gap:6px;padding:3px calc(14px + var(--safe-s)) 3px calc(14px + var(--safe-e))}
+  main{padding:8px calc(14px + var(--safe-s)) 20px calc(14px + var(--safe-e))}
+  .has-sub .cats{position:static;box-shadow:none}
+  .cats{padding-block:3px;margin-bottom:8px}.cat-chip{min-height:44px;padding-block:2px}
+  .login{margin-block:12px}.login-logo{width:72px}.login .card{margin-top:10px}
+  /* البيع: عمود الفاتورة */
+  .app:has(#bill){--billw:clamp(288px,36vw,340px)}
+  .app:has(#bill) main{padding-bottom:20px;padding-left:calc(var(--billw) + 28px + var(--safe-e))}
+  .app:has(#bill) .cats{margin-left:0}
+  .cartbar{left:calc(14px + var(--safe-e));top:calc(var(--hdr) + 8px);bottom:calc(var(--nav) + 8px);width:var(--billw)}
+  .bill,.bill:not(.empty){padding:2px 10px 8px}.bill .bltop{min-height:38px}.bill .bllines{margin-bottom:6px}
+  .bill .blfoot{gap:6px;flex-wrap:wrap}.bill .blgo,.bill:not(.empty) .scan-cta{min-height:46px;padding:0 12px;font-size:14px;gap:6px}.bill .blgo{flex:1 1 auto;min-width:max-content}.bill:not(.empty) .scan-cta svg{width:22px;height:22px}.bill .blgo b{font-size:15px}
+  .bill.empty .scan-cta{min-height:52px}
+  .bllines .line{flex-wrap:wrap;gap:4px 8px;padding:6px 2px}.bllines .line .nm{flex:1 1 120px;font-size:14px}.bllines .line img{width:40px;height:40px}.bllines .line .step{margin-inline-start:auto}
+  /* النوافذ والماسح */
+  .sheet{padding-inline:var(--safe-s) var(--safe-e);align-items:center}
+  .sheet .box{max-height:calc(100dvh - 12px);border-radius:24px}
+  .side{padding-block:10px;gap:0;overflow-y:auto;padding-left:calc(14px + var(--safe-e))}.side img{height:48px;width:auto;margin-bottom:4px}.sitelink{min-height:44px;flex:none}
+  .scan{padding-inline:var(--safe-s) var(--safe-e)}
+  .scv{flex:1 1 45%;min-width:0}.scp{flex:0 0 clamp(320px,48vw,420px)}
+  .scframe{width:min(52dvh,190px)}
+}
+@media (orientation:landscape) and (max-height:500px) and (max-width:700px){:root{--where:80px}.top .where b{font-size:13px}.tabs button,.tabs button span{font-size:10.5px}.bllines .line{flex-wrap:nowrap}.bllines .line img{display:none}.bllines .line .nm{flex:1 1 0;font-size:13px}}

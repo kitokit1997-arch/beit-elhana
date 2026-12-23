@@ -155,7 +155,7 @@ main{padding:14px 14px 96px;min-width:0}
 .subnav button.on{background:var(--green);color:#fff}.subnav .nbadge{position:absolute;top:-3px;left:0}
 /* قائمة الحساب */
 .side{position:fixed;top:0;bottom:0;left:0;right:auto;width:min(80vw,280px);height:100%;border:0;border-radius:0 28px 28px 0;background:#fff;padding:20px 14px;display:flex;flex-direction:column;gap:4px;transform:translateX(-110%);visibility:hidden;transition:transform .3s var(--ease),visibility .3s;box-shadow:8px 0 30px #07292A2e;z-index:60}
-.side.open{visibility:visible}.side img{align-self:center;margin-bottom:12px}
+.side.open{visibility:visible;transform:none}.side img{align-self:center;margin-bottom:12px}
 #scrim{position:fixed;inset:0;background:#07292A66;z-index:55;animation:fade .2s}
 .sitelink{border:0;background:none;width:100%;text-align:start;color:var(--ink);min-height:48px}.sitelink svg{stroke:var(--cta)}.sitelink.bad{color:var(--bad)}.sitelink.bad svg{stroke:var(--bad)}
 /* عناصر عامة */
@@ -215,7 +215,7 @@ main .card>.row input[type=date]{width:100%;min-width:0;max-width:100%!important
 .blgo{flex:1;min-width:0;min-height:52px;padding:0 16px;justify-content:space-between;white-space:nowrap}.blgo b{font-size:17px;color:var(--gold)}
 .app:has(#bill) main{padding-bottom:calc(var(--dock,76px) + 24px)}
 @media(max-width:379px){.blgo{padding:0 12px;font-size:14px}.blgo b{font-size:15px}.bill:not(.empty) .scan-cta{padding:0 12px;gap:6px}}
-@media(min-width:900px){
+@media(min-width:900px),(orientation:landscape) and (max-height:500px){
   .app:has(#bill) main{padding-bottom:40px;padding-left:368px}.app:has(#bill) .plist{grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr))}
   .cartbar{inset-inline:auto;left:max(14px,calc((100vw - 1240px)/2 + 14px));top:calc(var(--hdr) + 14px);bottom:calc(var(--nav) + 14px);width:340px;padding:0;align-items:stretch}
   .bill,.bill:not(.empty){flex:1;max-height:none;padding:8px 12px 12px;border:1px solid var(--line);border-radius:24px;background:#fff;box-shadow:0 10px 24px -20px #07292A80;pointer-events:auto}
@@ -253,7 +253,8 @@ main.enter{animation:rise .16s var(--ease)}.top .logo.hello{animation:hello .8s 
 @keyframes okf{0%,60%{border-color:#4FD08A;background:#4FD08A40}}@keyframes nof{0%,60%{border-color:#ff7b6b;background:#ff7b6b40}}@keyframes hot{0%{background:#F3E3C4}}
 @keyframes draw{from{stroke-dashoffset:183}}@keyframes draw2{from{stroke-dashoffset:44}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-@media(min-width:900px){main{max-width:1240px}.tabs{inset-inline:0;margin:0 auto;width:min(860px,100%)}.sheet{align-items:center}.sheet .box{border-radius:28px}.tabs button{font-size:13px}.scan{flex-direction:row}.scv{flex:1 1 55%}.scp{flex:0 0 420px;margin:0;border-radius:0 28px 28px 0;align-self:stretch}}
+@media(min-width:900px){main{max-width:1240px}.tabs{inset-inline:0;margin:0 auto;width:min(860px,100%)}.sheet{align-items:center}.sheet .box{border-radius:28px}.tabs button{font-size:13px}}
+@media(min-width:900px),(orientation:landscape) and (max-height:500px){.scan{flex-direction:row}.scv{flex:1 1 55%}.scp{flex:0 0 420px;margin:0;border-radius:0 28px 28px 0;align-self:stretch}}
 @media print{.top,.tabs,.subnav,.scan,.side{display:none!important}.sheet .box{animation:none}}
 
 </style>
@@ -262,6 +263,7 @@ main.enter{animation:rise .16s var(--ease)}.top .logo.hello{animation:hello .8s 
 <div id="root"><div class="app"><header class="top"><img class="logo" src="brand.webp" alt="بيت الهنا" width="54" height="50"></header><main class="muted">جاري التحميل...</main></div></div>
 <link rel="stylesheet" href="ui.css?v=6">
 <link rel="stylesheet" href="receipt.css?v=6">
+<link rel="stylesheet" href="land.css?v=1">
 <div class="toast" id="toast"></div>
 <script>
 const SUPABASE_URL="https://opbhdcrnmbrkdlioamen.supabase.co", SUPABASE_KEY="sb_publishable_Rv-hklO-afWz43uoWcFyRw_QMo1dIuZ";

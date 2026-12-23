@@ -1,0 +1,81 @@
+/* الموبايل بالعرض: الشاشة عريضة بس قصيرة. نقاط التوقف التانية كلها بالعرض، فكانت بتعامله كتابلت.
+   هنا حالة واحدة واضحة للارتفاع القصير: هيدر في صف واحد، شريط أقسام رفيع، وعمود محجوز على الحافة لشريط الهدايا وهنّو.
+   نفس الشرط مكتوب في mascot.js (SHORT). الملف ده لازم يفضل آخر ستايل. */
+
+/* الشاشات العريضة العادية: شريط الروابط المتدلّي ما يقصّش اللوجو */
+@media (min-width:761px) and (min-height:501px),(min-width:761px) and (orientation:portrait){.top>.brand{translate:0 -6px}}
+
+@media (orientation:landscape) and (max-height:500px){
+  :root{--bar-h:52px;--strip-h:50px;--safe-s:env(safe-area-inset-right,0px);--safe-e:env(safe-area-inset-left,0px);--gutter:calc(56px + var(--safe-e))}
+
+  /* ١) هيدر واحد: حساب، لوجو، روابط، سلة */
+  header{margin-bottom:0}
+  body>header>.wrap.top{display:flex;align-items:center;gap:8px;width:auto;min-height:var(--bar-h);margin-inline:0;padding-inline:calc(12px + var(--safe-s)) calc(8px + var(--safe-e))}
+  .top>.brand{position:static!important;flex:none;width:auto!important;margin:0!important;gap:6px;font-size:1rem;line-height:1.3}
+  .top>.brand .brand-logo{width:38px;height:38px}
+  .top>.brand>span{display:block}
+  .top>.brand small{display:none}
+  header .top>nav.top-links{display:flex!important;flex:1 1 auto;flex-flow:row nowrap;min-width:0;align-items:center;justify-content:center;gap:2px;position:static;width:auto;height:auto;transform:none;visibility:visible;padding:0;border:0;border-radius:0;background:none;box-shadow:none;overflow-x:auto;scrollbar-width:none}
+  header .top>nav.top-links::-webkit-scrollbar{display:none}
+  header .top>nav.top-links a{display:inline-flex;align-items:center;flex:none;min-height:44px;padding:0 clamp(9px,1.7vw,18px);border:0;border-radius:999px;color:var(--c-olive-deep);font-size:.86rem;font-weight:700;text-decoration:none;white-space:nowrap}
+  header .top>nav.top-links a[aria-current]{background:var(--c-olive);color:#fff}
+  /* الروابط بقت فوق، فالشريط السفلي مالوش لازمة */
+  nav.bottom-nav{display:none!important}
+  body{padding-bottom:0!important}
+
+  /* ٢) المحتوى بعيد عن العمود المحجوز وعن النوتش */
+  main.wrap,footer.foot3 .wrap,footer .wrap{width:auto;margin-inline:calc(14px + var(--safe-s)) var(--gutter)}
+  main.wrap{padding-bottom:8px}
+  footer.foot3,footer{padding-bottom:calc(10px + env(safe-area-inset-bottom,0px))!important}
+
+  /* ٣) شريط أقسام واحد رفيع، لازق في الهيدر من غير فراغ */
+  #shop #filters.cat-chips{margin:0 0 8px;padding:3px 0}
+  #shop .filters .cat-chip{min-height:44px;padding:3px!important;padding-inline-end:12px!important}
+  #shop .cat-chip .cc-ph{width:34px;height:34px}
+  .rx-cats{margin-inline:0;padding:4px 0}
+  .pc-row,#products,.rx-grid,.rx-row{scroll-margin-top:calc(var(--strip-h) + 4px)}
+
+  /* ٤) العمود المحجوز: شريط الهدايا، وتحته هنّو صغير ثابت */
+  .gift-rail{top:calc(var(--header-h,var(--bar-h)) + 6px);bottom:calc(66px + env(safe-area-inset-bottom,0px));inset-inline-end:calc(5px + var(--safe-e));width:44px}
+  .gr-track{inset-inline-end:16px}
+  .mascot{left:calc(5px + var(--safe-e))!important;top:auto!important;bottom:calc(6px + env(safe-area-inset-bottom,0px));width:44px;height:54px}
+  .mascot-face{width:44px;height:54px;cursor:pointer;touch-action:auto}
+  .mascot[data-sx=l][data-sy=b] .mascot-bubble{left:calc(100% + 8px);bottom:0;max-height:calc(100dvh - var(--bar-h) - 16px);overflow-y:auto}
+  /* كلام هنّو بيعدّي لوحده، واللمسة بتوصل للي تحته */
+  .mascot #mascot-bubble.is-note{left:calc(var(--gutter) + 4px);bottom:calc(6px + env(safe-area-inset-bottom,0px))!important;translate:none}
+  .mascot #mascot-bubble.is-note:not(.is-menu){pointer-events:none}
+
+  /* ٥) البداية والكروت على قد الارتفاع */
+  .swap-hero{margin-block:4px 14px}
+  .swap-hero .eyebrow{margin:0}
+  .swap-hero h1{font-size:1.5rem}
+  .hero-stage-host{margin-top:4px}
+  .stage{grid-template-columns:minmax(0,1fr) clamp(150px,46dvh,200px) minmax(0,1fr);gap:16px;min-height:0}
+  .stk-col{gap:6px}
+  .stk{display:flex;align-items:center;justify-content:center;gap:6px;max-width:170px;padding:4px 10px;font-size:.82rem}
+  .stk svg{width:28px;height:28px}
+  .kid-wrap{width:56px}
+  .caption{min-height:0}
+  main.wrap>.recipes-page,main.wrap>.offers-view,main.wrap>.about-view,main.wrap>.v-shop{margin-top:0;padding-top:6px}
+  .rx-track{margin-inline:0;padding-inline:2px;scroll-padding-inline:2px}
+  .rx-lead{max-width:none;margin:0 0 6px}
+  #products.product-grid:not(.pc-rows){grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+  .pc-track>.pc3{flex-basis:max(150px,21%)}
+  .pc3-photo,.pc-track>.pc3:only-child .pc3-photo,.pc-track>.pc3:first-child:nth-last-child(2) .pc3-photo,.pc-track>.pc3:first-child:nth-last-child(2)+.pc3 .pc3-photo{aspect-ratio:auto;height:clamp(110px,calc(100dvh - 250px),170px)}
+
+  /* ٦) النوافذ: الشاشة كلها تقريبًا، والأجزاء الثابتة جوّاها في صف واحد */
+  .cs-head{padding:4px 14px}
+  .cs-foot{padding-block:6px calc(6px + env(safe-area-inset-bottom,0px))}
+  #cart-dialog.cart-sheet{padding-left:var(--safe-e)}
+  .rx-dialog{width:min(860px,calc(100vw - 24px - var(--safe-s) - var(--safe-e)));margin:auto}
+  .rx-sheet,.rx-dialog.is-expanded .rx-sheet{height:calc(100dvh - 12px);border-radius:24px}
+  .rx-hero-wrap,.rx-dialog.is-expanded .rx-hero-wrap{height:46dvh}
+  .rx-bar{display:flex;align-items:center;gap:12px;padding:4px 14px calc(6px + env(safe-area-inset-bottom,0px))}
+  .rx-bar .st-row{flex:0 1 auto;min-width:0;max-width:56%}
+  .rx-bar .rx-addall{flex:1 1 220px;width:auto;min-width:0}
+  #product-dialog .pp4 .detail-photo{aspect-ratio:auto;height:max(150px,calc(100dvh - 170px))}
+  #product-dialog .pp4 .pp-dock{display:flex;align-items:center;gap:14px;padding-block:4px 0}
+  #product-dialog .pp4 .pp-dock>.pp-recs,#product-dialog .pp4 .pp-dock>.pp-parts{flex:0 1 auto;min-width:0;max-width:50%}
+  #product-dialog .pp4 .pp-dock>.pp-recs[hidden]{display:none}
+  #product-dialog .pp4 .pp-dock .pp-cta{flex:1 1 auto;padding-block:6px calc(6px + env(safe-area-inset-bottom,0px))}
+}
