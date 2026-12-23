@@ -83,20 +83,26 @@ async function draw(inv) {
     if (goods.length) { head("المنتجات"); rows(goods); y += 22; }
     if (offers.length) { head("العروض"); rows(offers); y += 22; }
     if (inv.gifts?.length) {
-      font(28, 700);
-      const list = inv.gifts.flatMap(g => wrap(g, R - LFT - 260));
-      const h = list.length * 42 + 36;
+      /* الهدية أكبر وأتقل من باقي الفاتورة */
+      font(38, 700);
+      const list = inv.gifts.flatMap(g => wrap(g, R - LFT - 330));
+      const h = list.length * 54 + 40;
       box(LFT, y, R - LFT, h, 20, C.cream);
-      list.forEach((g, k) => text(g, R - 150, y + 48 + k * 42, {weight: 700, color: C.honeyText}));
-      text("هديتك", R - 20, y + 48, {size: 26, weight: 600, color: C.honey});
-      text("مجانًا", LFT + 20, y + 48, {weight: 700, color: C.honeyText, align: "left"});
+      list.forEach((g, k) => text(g, R - 156, y + 60 + k * 54, {size: 38, weight: 700, color: C.honeyText}));
+      text("هديتك", R - 20, y + 60, {size: 36, weight: 700, color: C.honey});
+      text("مجانًا", LFT + 20, y + 60, {size: 38, weight: 700, color: C.honeyText, align: "left"});
       y += h + 22;
     }
 
     /* الحساب */
     const sum = (k, v, color = C.ink) => { text(k, R - 20, y + 40, {size: 28, color: C.muted}); text(v, LFT + 20, y + 40, {size: 28, weight: 600, color, align: "left"}); y += 50; };
     sum("إجمالي المشتريات", egp(inv.subtotal));
-    sum("التوصيل", inv.shipping === null ? "بيتحدد حسب المنطقة" : inv.shipping > 0 ? egp(inv.shipping) : "مجاني", inv.shipping === 0 ? C.honeyText : C.ink);
+    if (inv.shipping === 0) {
+      y += 10; box(LFT, y, R - LFT, 94, 20, C.cream);
+      text("توصيل مجاني", R - 20, y + 60, {size: 38, weight: 700, color: C.honeyText});
+      text("مجانًا", LFT + 20, y + 60, {size: 38, weight: 700, color: C.honeyText, align: "left"});
+      y += 104;
+    } else sum("التوصيل", inv.shipping === null ? "بيتحدد حسب المنطقة" : egp(inv.shipping));
     if (inv.discount > 0) sum("خصم الكود", "− " + egp(inv.discount), C.honeyText);
     if (inv.cashback > 0) sum("كاش باك مستخدم", "− " + egp(inv.cashback), C.honeyText);
     y += 16;

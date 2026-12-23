@@ -130,3 +130,12 @@
 .bh-order footer span { flex: 1; }
 .bh-order footer button { min-height: 44px; }
 .bh-order footer .bh-inv { background: #fff; color: var(--c-olive); box-shadow: inset 0 0 0 1.5px var(--c-olive); }
+
+/* تسجيل الدخول: اللوجو والاسم من أجزاء */
+.bh-logo{display:block;width:84px;height:84px;margin:-34px auto 0;object-fit:contain}
+.bh-two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.bh-form input{min-width:0;width:100%;box-sizing:border-box}
+.bh-form label small{font-weight:500;font-size:.82rem;color:var(--c-muted)}
+.bh-form .bh-radio{justify-content:flex-start;gap:28px}
+.bh-card .bh-radio input{flex:none;accent-color:var(--c-olive)}
+.bh-forgot{justify-self:start;min-height:44px;padding:0;border:0;background:none;color:var(--c-olive);font:inherit;font-size:.92rem;font-weight:700;text-decoration:underline;text-underline-offset:4px;cursor:pointer}

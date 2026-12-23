@@ -288,7 +288,10 @@ header .top>nav.top-links{display:none}
 /* منتجات ممكن تعجبك */
 .cu{margin-top:16px}
 .cu h3{margin:0 0 8px;font-size:1rem;color:var(--c-olive-deep)}
-.cu-row{display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:10px 6px;align-items:start}
+/* شريط واحد بيتسحب للشمال */
+.cu-row{display:flex;gap:8px;align-items:flex-start;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;scroll-padding-inline:16px;scrollbar-width:none;margin-inline:-16px;padding:4px 16px 8px}
+.cu-row::-webkit-scrollbar{display:none}
+.cu-row>.cu-card{flex:0 0 76px;scroll-snap-align:start}
 .cu-card{display:grid;justify-items:center;align-content:start;gap:1px;min-width:0;padding:2px 0;border:0;background:none;font:inherit;color:var(--c-olive-deep);text-align:center;cursor:pointer}
 .cu-card:active{transform:scale(.95)}
 .cu-ring{position:relative;display:grid;place-items:center;width:64px;height:64px;border-radius:50%;background:#fff;box-shadow:0 0 0 2.5px var(--c-honey)}

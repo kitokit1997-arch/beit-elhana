@@ -17,7 +17,7 @@ const STATUS = {
   returned: "مرتجع"
 };
 /* خطوات الطلب زي ما الكاشير بيحركها */
-const STEPS = [["new", "استلمنا طلبك"], ["confirmed", "اتأكد وبنجهّزه"], ["out_for_delivery", "في الطريق"], ["delivered", "وصلك"]];
+const STEPS = [["new", "تم استلام الطلب"], ["confirmed", "قيد التجهيز"], ["out_for_delivery", "في الطريق"], ["delivered", "تم التسليم"]];
 function track(status) {
   const at = STEPS.findIndex(s => s[0] === status);
   if (at < 0) return "";
@@ -57,67 +57,107 @@ function card(html) {
 }
 
 /* ---------- تسجيل الدخول ---------- */
+const LOGO = `<img class="bh-logo" src="assets/brand.webp" alt="بيت الهنا" width="84" height="84">`;
+const OPT = `<small>(اختياري)</small>`;
+const PASS_HINT = "6 أحرف على الأقل، وتشمل حروفًا وأرقامًا";
+/* الاسم: الأول والثاني مطلوبين، واللقب وتاريخ الميلاد اختياريين */
+const today = () => new Date().toLocaleDateString("en-CA");
+const personFields = (p = {}) => `
+      <div class="bh-two">
+        <label>الاسم الأول<input name="first" autocomplete="given-name" maxlength="40" value="${esc(p.first)}" required></label>
+        <label>الاسم الثاني<input name="second" autocomplete="additional-name" maxlength="40" value="${esc(p.second)}" required></label>
+      </div>
+      <label><span>اللقب ${OPT}</span><input name="last" autocomplete="family-name" maxlength="40" value="${esc(p.last)}"></label>
+      <div class="bh-radio" role="radiogroup" aria-label="الجنس">
+        <label><input type="radio" name="gender" value="male"${p.gender === "male" ? " checked" : ""}> ذكر</label>
+        <label><input type="radio" name="gender" value="female"${p.gender === "female" ? " checked" : ""}> أنثى</label>
+      </div>
+      <label><span>تاريخ الميلاد ${OPT}</span><input name="birth" type="date" autocomplete="bday" min="1900-01-01" max="${today()}" value="${esc(p.birth)}"></label>`;
+function readPerson(form) {
+  const f = name => form.querySelector(`[name=${name}]`).value.trim();
+  const p = {first: f("first"), second: f("second"), last: f("last"), birth: f("birth"), gender: form.querySelector("[name=gender]:checked")?.value || ""};
+  if (p.first.length < 2) throw new Error("اكتب الاسم الأول.");
+  if (p.second.length < 2) throw new Error("اكتب الاسم الثاني.");
+  if (!p.gender) throw new Error("اختر: ذكر أو أنثى.");
+  if (!form.querySelector("[name=birth]").validity.valid) throw new Error("تاريخ الميلاد غير صحيح.");
+  return {...p, name: [p.first, p.second, p.last].filter(Boolean).join(" ")};
+}
+function checkNewPass(pass, again) {
+  if (pass.length < 6) throw new Error("كلمة السر 6 أحرف على الأقل.");
+  if (!/[A-Za-z\u0600-\u06FF]/.test(pass) || !/\d/.test(pass)) throw new Error("يجب أن تشمل كلمة السر حروفًا وأرقامًا.");
+  if (pass !== again) throw new Error("كلمتا السر غير متطابقتين.");
+}
+
 function viewLogin(message) {
-  card(`
-    <h2 id="login-title">أهلًا بيك في بيت الهنا</h2>
-    <p class="lg-sub">ادخل بإيميلك وكلمة السر.</p>
+  card(`${LOGO}
+    <h2 id="login-title">مرحبًا بك في بيت الهنا</h2>
+    <p class="lg-sub">سجّل الدخول بالبريد الإلكتروني وكلمة السر.</p>
     <form class="bh-form" data-bh="login" novalidate>
-      <label>الإيميل<input name="who" type="email" autocomplete="username" dir="ltr" required></label>
+      <label>البريد الإلكتروني<input name="who" type="email" autocomplete="username" dir="ltr" required></label>
       <label>كلمة السر<input name="pass" type="password" autocomplete="current-password" dir="ltr" required></label>
+      <button type="button" class="bh-forgot" data-bh="to-reset">نسيت كلمة السر؟</button>
       <p class="lg-err" role="alert">${esc(message || "")}</p>
-      <button type="submit" class="cta-honey lg-go">دخول</button>
+      <button type="submit" class="cta-honey lg-go">تسجيل الدخول</button>
     </form>
-    <div class="bh-links">
-      <button type="button" data-bh="to-signup">حساب جديد</button>
-      <button type="button" data-bh="to-reset">نسيت كلمة السر</button>
-    </div>`);
+    <div class="bh-links"><button type="button" data-bh="to-signup">إنشاء حساب جديد</button></div>`);
 }
 
 function viewSignup(message) {
-  card(`
-    <h2 id="login-title">حساب جديد</h2>
-    <p class="lg-sub">كل الحقول مطلوبة.</p>
-    <form class="bh-form" data-bh="signup" novalidate>
-      <label>الاسم<input name="name" autocomplete="name" maxlength="60" required></label>
-      <label>النوع
-        <span class="bh-radio">
-          <label><input type="radio" name="gender" value="male" required> راجل</label>
-          <label><input type="radio" name="gender" value="female" required> ست</label>
-        </span>
-      </label>
-      <label>الإيميل<input name="email" type="email" autocomplete="email" dir="ltr" required></label>
-      <label>الموبايل<input name="phone" type="tel" inputmode="numeric" autocomplete="tel" placeholder="01XXXXXXXXX" dir="ltr" maxlength="14" required></label>
+  card(`${LOGO}
+    <h2 id="login-title">إنشاء حساب جديد</h2>
+    <form class="bh-form" data-bh="signup" novalidate>${personFields()}
+      <label>البريد الإلكتروني<input name="email" type="email" autocomplete="email" dir="ltr" required></label>
+      <label>رقم الهاتف<input name="phone" type="tel" inputmode="numeric" autocomplete="tel" placeholder="01XXXXXXXXX" dir="ltr" maxlength="14" required></label>
       <label>العنوان<input name="address" autocomplete="street-address" required></label>
-      <label>كلمة السر (6 حروف على الأقل، فيها حروف وأرقام)<input name="pass" type="password" autocomplete="new-password" dir="ltr" required></label>
-      <label>كلمة السر تاني<input name="pass2" type="password" autocomplete="new-password" dir="ltr" required></label>
+      <label><span>كلمة السر <small>(${PASS_HINT})</small></span><input name="pass" type="password" autocomplete="new-password" dir="ltr" required></label>
+      <label>تأكيد كلمة السر<input name="pass2" type="password" autocomplete="new-password" dir="ltr" required></label>
       <p class="lg-err" role="alert">${esc(message || "")}</p>
       <button type="submit" class="cta-honey lg-go">إنشاء الحساب</button>
     </form>
-    <div class="bh-links"><button type="button" data-bh="to-login">عندي حساب بالفعل</button></div>`);
+    <div class="bh-links"><button type="button" data-bh="to-login">لدي حساب بالفعل</button></div>`);
 }
 
 function viewReset(message) {
-  card(`
-    <h2 id="login-title">نسيت كلمة السر</h2>
-    <p class="lg-sub">اكتب إيميلك ونبعتلك رابط تغيير كلمة السر. الحسابات اللي على الموبايل بس محتاجة إيميل الأول.</p>
+  card(`${LOGO}
+    <h2 id="login-title">استعادة كلمة السر</h2>
+    <p class="lg-sub">اكتب بريدك الإلكتروني، وسنرسل إليك رابطًا لتغيير كلمة السر.</p>
     <form class="bh-form" data-bh="reset" novalidate>
-      <label>الإيميل<input name="who" autocomplete="email" dir="ltr" required></label>
+      <label>البريد الإلكتروني<input name="who" type="email" autocomplete="email" dir="ltr" required></label>
       <p class="lg-err" role="alert">${esc(message || "")}</p>
-      <button type="submit" class="cta-honey lg-go">ابعت الرابط</button>
+      <button type="submit" class="cta-honey lg-go">إرسال الرابط</button>
     </form>
-    <div class="bh-links"><button type="button" data-bh="to-login">رجوع للدخول</button></div>`);
+    <div class="bh-links"><button type="button" data-bh="to-login">العودة إلى تسجيل الدخول</button></div>`);
+}
+
+/* بتفتح لما العميل يدوس رابط "تغيير كلمة السر" اللي في الإيميل */
+function viewNewPass() {
+  card(`${LOGO}
+    <h2 id="login-title">كلمة سر جديدة</h2>
+    <form class="bh-form" data-bh="newpass" novalidate>
+      <label><span>كلمة السر الجديدة <small>(${PASS_HINT})</small></span><input name="pass" type="password" autocomplete="new-password" dir="ltr" required></label>
+      <label>تأكيد كلمة السر<input name="pass2" type="password" autocomplete="new-password" dir="ltr" required></label>
+      <p class="lg-err" role="alert"></p>
+      <button type="submit" class="cta-honey lg-go">حفظ كلمة السر</button>
+    </form>`);
+}
+
+/* بيانات التسجيل بتتكتب أول دخول بس، عشان ماترجّعش القديم فوق اللي العميل عدّله */
+async function firstSync() {
+  if (await db.account()) return;
+  const u = await db.user(), m = u?.user_metadata || {};
+  await db.syncProfile({name: m.name, first: m.first, second: m.second, last: m.last, birth: m.birth, phone: m.phone, gender: m.gender, address: m.address, governorate: m.governorate, email: u?.email});
 }
 
 /* ---------- الحساب ---------- */
 async function viewAccount() {
-  card(`<h2 id="login-title">حسابك</h2><p class="lg-sub">لحظة…</p>`);
+  card(`<h2 id="login-title">حسابك</h2><p class="lg-sub">جارٍ التحميل…</p>`);
   try {
     profile = await db.account();
   } catch (e) {
     profile = null;
   }
   if (!profile) {
-    viewLogin("مش لاقيين بيانات الحساب، جرّب تدخل تاني.");
+    viewLogin("تعذر العثور على بيانات الحساب، سجّل الدخول مرة أخرى.");
     return;
   }
   const points = Number(profile.points_lifetime) || 0;
@@ -127,15 +167,15 @@ async function viewAccount() {
   const commissionPending = Number(profile.commission_pending) || 0;
   const next = nextTier(points);
   card(`
-    <h2 id="login-title">أهلًا ${esc(profile.name || "")}</h2>
+    <h2 id="login-title">مرحبًا ${esc(profile.name || "")}</h2>
     <p class="lg-sub" dir="ltr">${esc(profile.phone || profile.email || "")}</p>
     <div class="bh-stats">
       <div><b>${money(balance)}</b><span>كاش باك متاح</span></div>
       <div><b>${new Intl.NumberFormat("en-US").format(points)}</b><span>نقطة (${esc(tierName(points))})</span></div>
       ${commission > 0 || commissionPending > 0 ? `<div><b>${money(commission)}</b><span>عمولة كودك</span></div>` : ""}
     </div>
-    ${commissionPending > 0 ? `<p class="bh-hint">قيد التحصيل: ${money(commissionPending)} — بتتحول لمتاح بعد تسليم الطلب.</p>` : ""}
-    ${next ? `<p class="bh-hint">باقي ${new Intl.NumberFormat("en-US").format(next.min - points)} نقطة وتوصل مستوى ${esc(next.name)}.</p>` : ""}
+    ${commissionPending > 0 ? `<p class="bh-hint">قيد التحصيل: ${money(commissionPending)} — تصبح متاحة بعد تسليم الطلب.</p>` : ""}
+    ${next ? `<p class="bh-hint">باقي ${new Intl.NumberFormat("en-US").format(next.min - points)} نقطة للوصول إلى مستوى ${esc(next.name)}.</p>` : ""}
     <div class="bh-actions">
       <button type="button" class="cta-honey" data-bh="orders">طلباتي</button>
       <button type="button" class="bh-ghost" data-bh="edit">تعديل بياناتي</button>
@@ -145,18 +185,13 @@ async function viewAccount() {
 }
 
 function viewEdit(message) {
+  const [first = "", second = "", ...rest] = String(profile?.name || "").split(/\s+/);
+  const p = profile?.first_name ? {first: profile.first_name, second: profile.second_name, last: profile.last_name} : {first, second, last: rest.join(" ")};
   card(`
     <h2 id="login-title">بياناتك</h2>
-    <form class="bh-form" data-bh="save" novalidate>
-      <label>الاسم<input name="name" value="${esc(profile?.name || "")}" required></label>
-      <label>الموبايل<input name="phone" dir="ltr" value="${esc(profile?.phone || "")}"></label>
-      <label>الإيميل (لازم لو عايز تغيّر كلمة السر بنفسك)<input name="email" type="email" dir="ltr" value="${esc(profile?.email || "")}"></label>
-      <label>النوع
-        <span class="bh-radio">
-          <label><input type="radio" name="gender" value="male" ${profile?.gender === "male" ? "checked" : ""}> راجل</label>
-          <label><input type="radio" name="gender" value="female" ${profile?.gender === "female" ? "checked" : ""}> ست</label>
-        </span>
-      </label>
+    <form class="bh-form" data-bh="save" novalidate>${personFields({...p, gender: profile?.gender, birth: profile?.birth_date})}
+      <label>رقم الهاتف<input name="phone" dir="ltr" value="${esc(profile?.phone || "")}"></label>
+      <label>البريد الإلكتروني<input name="email" type="email" dir="ltr" value="${esc(profile?.email || "")}"></label>
       <label>المحافظة<input name="governorate" value="${esc(profile?.governorate || "")}"></label>
       <label>العنوان<input name="address" value="${esc(profile?.address || "")}"></label>
       <p class="lg-err" role="alert">${esc(message || "")}</p>
@@ -176,7 +211,7 @@ function watchOrders() {
 }
 
 async function viewOrders(quiet) {
-  if (!quiet) card(`<h2 id="login-title">طلباتي</h2><p class="lg-sub">بنحمّل طلباتك…</p>`);
+  if (!quiet) card(`<h2 id="login-title">طلباتي</h2><p class="lg-sub">جارٍ تحميل طلباتك…</p>`);
   let rows = [];
   try {
     rows = await db.select("orders", "select=*,order_items(code,name,size_label,qty,unit_price)&order=placed_at.desc&limit=40") || [];
@@ -192,7 +227,7 @@ async function viewOrders(quiet) {
   const scroll = quiet ? dlg.querySelector(".bh-card")?.scrollTop || 0 : 0;
   ordersCache = rows;
   if (!rows.length) {
-    card(`<h2 id="login-title">طلباتي</h2><p class="lg-sub">مفيش طلبات لسه. أول طلب هيظهر هنا.</p><div class="bh-links"><button type="button" data-bh="account">رجوع</button></div>`);
+    card(`<h2 id="login-title">طلباتي</h2><p class="lg-sub">لا توجد طلبات حتى الآن. سيظهر طلبك الأول هنا.</p><div class="bh-links"><button type="button" data-bh="account">رجوع</button></div>`);
     return;
   }
   const list = rows.map(o => {
@@ -203,10 +238,10 @@ async function viewOrders(quiet) {
       <p class="bh-status s-${esc(o.status)}">${esc(STATUS[o.status] || o.status)}</p>
       ${track(o.status)}
       <ul>${items}${o.gift_name ? `<li>🎁 هدية: ${esc(o.gift_name)}</li>` : ""}</ul>
-      <footer><span>${money(o.total)}</span><button type="button" class="bh-inv" data-invoice="view" data-order="${esc(o.order_no)}">الفاتورة</button><button type="button" data-bh="reorder" data-order="${esc(o.order_no)}">اطلب تاني</button></footer>
+      <footer><span>${money(o.total)}</span><button type="button" class="bh-inv" data-invoice="view" data-order="${esc(o.order_no)}">الفاتورة</button><button type="button" data-bh="reorder" data-order="${esc(o.order_no)}">إعادة الطلب</button></footer>
     </article>`;
   }).join("");
-  card(`<h2 id="login-title">طلباتي</h2><p class="bh-hint">الحالة بتتحدّث لوحدها.</p><div class="bh-orders" data-orders-view aria-live="polite">${list}</div>
+  card(`<h2 id="login-title">طلباتي</h2><p class="bh-hint">تتحدّث الحالة تلقائيًا.</p><div class="bh-orders" data-orders-view aria-live="polite">${list}</div>
     <div class="bh-links"><button type="button" data-bh="account">رجوع</button></div>`);
   dlg.querySelector(".bh-card").scrollTop = scroll;
   watchOrders();
@@ -239,12 +274,12 @@ async function reorder(orderNo) {
     added += it.qty;
   }
   if (!added) {
-    card(`<h2 id="login-title">اطلب تاني</h2><p class="lg-sub">المنتجات اللي في الطلب مش متاحة دلوقتي.</p><div class="bh-links"><button type="button" data-bh="orders">رجوع</button></div>`);
+    card(`<h2 id="login-title">إعادة الطلب</h2><p class="lg-sub">منتجات هذا الطلب غير متاحة حاليًا.</p><div class="bh-links"><button type="button" data-bh="orders">رجوع</button></div>`);
     return;
   }
   try { localStorage.setItem(CART_KEY, JSON.stringify(cart)); } catch {}
-  const note = missing.length ? `<p class="bh-hint">مش متاح دلوقتي واتشال: ${esc(missing.join("، "))}</p>` : "";
-  card(`<h2 id="login-title">اطلب تاني</h2><p class="lg-sub">حطينا ${added} قطعة في سلتك.</p>${note}
+  const note = missing.length ? `<p class="bh-hint">غير متاح حاليًا ولم يُضف: ${esc(missing.join("، "))}</p>` : "";
+  card(`<h2 id="login-title">إعادة الطلب</h2><p class="lg-sub">أُضيفت ${added} قطعة إلى سلتك.</p>${note}
     <div class="bh-actions"><button type="button" class="cta-honey" data-bh="reload">افتح السلة</button></div>`);
 }
 
@@ -362,8 +397,8 @@ function syncCheckoutAccount() {
     box = document.createElement("div");
     box.id = "bh-ck-login";
     box.className = "bh-ck-login";
-    box.innerHTML = `<p><b>ادخل بحسابك</b> عشان تتابع الطلب لحد ما يوصلك.</p>
-      <button type="button" data-ck="login">دخول</button><button type="button" data-ck="signup">حساب جديد</button>`;
+    box.innerHTML = `<p><b>سجّل الدخول</b> لمتابعة طلبك حتى التسليم.</p>
+      <button type="button" data-ck="login">تسجيل الدخول</button><button type="button" data-ck="signup">حساب جديد</button>`;
     box.addEventListener("click", event => {
       const kind = event.target.closest("[data-ck]")?.dataset.ck;
       if (!kind) return;
@@ -571,6 +606,7 @@ dlg?.addEventListener("click", async event => {
   else if (action === "out") { await db.signOut(); profile = null; paintButton(); dlg.close(); }
 });
 
+const sent = (title, html) => card(`${LOGO}<h2 id="login-title">${title}</h2><p class="lg-sub" role="status">${html}</p><div class="bh-links"><button type="button" data-bh="to-login">العودة إلى تسجيل الدخول</button></div>`);
 dlg?.addEventListener("submit", async event => {
   event.preventDefault();
   const form = event.target.closest("form[data-bh]");
@@ -584,53 +620,44 @@ dlg?.addEventListener("submit", async event => {
   go.disabled = true;
   try {
     if (kind === "login") {
-      if (db.isPhone(who)) {
-        throw new Error("الدخول بقى بالإيميل اللي سجلت بيه. لو مش فاكره، كلمنا على واتساب.");
-      }
-      if (!db.isEmail(who)) throw new Error("اكتب إيميل صحيح.");
+      if (!db.isEmail(who)) throw new Error("اكتب بريدًا إلكترونيًا صحيحًا.");
       if (!pass) throw new Error("اكتب كلمة السر.");
       await db.signIn(who, pass);
-      /* بيانات التسجيل بتتكتب أول مرة بس، عشان ماترجّعش العنوان القديم فوق اللي العميل عدّله */
-      if (!await db.account()) {
-        const u = await db.user();
-        const meta = u?.user_metadata || {};
-        await db.syncProfile({
-          name: meta.name || "", phone: meta.phone || "", gender: meta.gender || "",
-          address: meta.address || "", governorate: meta.governorate || "", email: who
-        });
-      }
+      await firstSync();
       await afterLogin();
     } else if (kind === "signup") {
       const f = name => form.querySelector("[name=" + name + "]").value.trim();
-      const name = f("name"), email = f("email"), phone = db.norm(f("phone")), address = f("address");
-      const pass2 = form.querySelector("[name=pass2]").value;
-      const gender = form.querySelector("[name=gender]:checked")?.value || "";
-      if (name.length < 2) throw new Error("اكتب اسمك.");
-      if (!gender) throw new Error("اختار راجل ولا ست.");
-      if (!db.isEmail(email)) throw new Error("اكتب إيميل صحيح.");
-      if (!/^01[0125]\d{8}$/.test(phone)) throw new Error("رقم الموبايل لازم 11 رقم ويبدأ بـ 010 أو 011 أو 012 أو 015.");
+      const person = readPerson(form), email = f("email"), phone = db.norm(f("phone")), address = f("address");
+      if (!db.isEmail(email)) throw new Error("اكتب بريدًا إلكترونيًا صحيحًا.");
+      if (!/^01[0125]\d{8}$/.test(phone)) throw new Error("رقم الهاتف 11 رقمًا، ويبدأ بـ 010 أو 011 أو 012 أو 015.");
       if (address.length < 8) throw new Error("اكتب العنوان بالتفصيل.");
-      if (pass.length < 6) throw new Error("كلمة السر 6 حروف على الأقل.");
-      if (!/[A-Za-z\u0600-\u06FF]/.test(pass) || !/\d/.test(pass)) throw new Error("كلمة السر لازم فيها حروف وأرقام.");
-      if (pass !== pass2) throw new Error("كلمتين السر مش زي بعض.");
-      const res = await db.signUp(email, pass, {name, phone, gender, address});
+      checkNewPass(pass, form.querySelector("[name=pass2]").value);
+      const res = await db.signUp(email, pass, {...person, phone, email, address});
       if (res.confirmed) await afterLogin();
-      else { form.innerHTML = `<p class="lg-sub">بعتنالك رسالة تأكيد على ${esc(res.email)}. افتحها واضغط الرابط، وبعدها ادخل بإيميلك وكلمة السر.</p>`; }
+      else sent("تأكيد البريد الإلكتروني", `أرسلنا رسالة تأكيد إلى <bdi>${esc(res.email)}</bdi>. افتحها واضغط على الرابط لتفعيل حسابك.`);
     } else if (kind === "reset") {
       await db.recover(who);
-      form.innerHTML = `<p class="lg-sub">لو الإيميل ده على حساب عندنا، هتوصلك رسالة فيها رابط تغيير كلمة السر.</p>`;
+      sent("تحقق من بريدك", "إذا كان هذا البريد مسجلًا لدينا، فستصلك رسالة بها رابط لتغيير كلمة السر.");
+    } else if (kind === "newpass") {
+      checkNewPass(pass, form.querySelector("[name=pass2]").value);
+      await db.setPassword(pass);
+      await firstSync();
+      await viewAccount();
+      toast("تم تغيير كلمة السر");
     } else if (kind === "save") {
       const data = Object.fromEntries(new FormData(form).entries());
-      await db.syncProfile(data);
+      await db.syncProfile({...data, ...readPerson(form)});
       await viewAccount();
     }
   } catch (e) {
-    const msg = /already registered|exists/i.test(e.message) ? "الإيميل أو الرقم ده عليه حساب بالفعل، جرّب تدخل." :
-      /invalid login|invalid credentials/i.test(e.message) ? "الرقم أو كلمة السر غلط." :
-      /email not confirmed/i.test(e.message) ? "لازم تأكد إيميلك الأول من الرسالة اللي وصلك." :
-      /rate limit|too many/i.test(e.message) ? "بعتنا رسائل كتير دلوقتي. جرّب بعد شوية أو كلمنا على واتساب." :
-      e.message;
-    fail(msg);
+    const m = String(e.message);
+    fail(/already registered|exists/i.test(m) ? "هذا البريد مسجل بالفعل، سجّل الدخول أو استعد كلمة السر." :
+      /invalid login|invalid credentials/i.test(m) ? "البريد الإلكتروني أو كلمة السر غير صحيحة." :
+      /email not confirmed/i.test(m) ? "يجب تأكيد بريدك أولًا من الرسالة التي أرسلناها إليك." :
+      /rate limit|too many|security purposes/i.test(m) ? "أُرسلت رسائل كثيرة. حاول مرة أخرى بعد قليل." :
+      /not authorized|sending .*email/i.test(m) ? "تعذر إرسال الرسالة الآن. تواصل معنا عبر واتساب." :
+      /different from the old/i.test(m) ? "اختر كلمة سر مختلفة عن القديمة." :
+      /[\u0600-\u06FF]/.test(m) ? m : "حدث خطأ. حاول مرة أخرى.");
   } finally {
     if (go) go.disabled = false;
   }
@@ -732,6 +759,15 @@ window.bhConfig?.().then(cfg => {
 
 /* تحميل الحساب عند فتح الموقع */
 (async () => {
+  const link = db.emailLink();
+  if (link) {
+    /* الراوتر بيقفل النوافذ أول ما الصفحة تفتح، فبنستناه */
+    if (document.readyState !== "complete") await new Promise(done => window.addEventListener("load", done, {once: true}));
+    dlg.showModal();
+    if (link.type === "recovery") viewNewPass();
+    else if (link.type === "error") viewReset("انتهت صلاحية الرابط. اطلب رابطًا جديدًا.");
+    else { try { await firstSync(); } catch {} await viewAccount(); }
+  }
   try {
     if (db.signedIn()) profile = await db.account();
   } catch { profile = null; }

@@ -26,6 +26,21 @@ function setSession(next) {
   window.dispatchEvent(new CustomEvent("bh-session", {detail: session}));
 }
 
+/* الرجوع من رابط الإيميل (تأكيد الحساب أو تغيير كلمة السر): البيانات بتيجي في آخر الرابط، بناخدها ونمسحها منه */
+let emailLink = null;
+{
+  const q = new URLSearchParams(location.hash.slice(1));
+  if (q.get("access_token") && /^(recovery|signup)$/.test(q.get("type") || "")) {
+    emailLink = {type: q.get("type")};
+    setSession({access_token: q.get("access_token"), refresh_token: q.get("refresh_token"), expires_at: Date.now() + (Number(q.get("expires_in")) || 3600) * 1000, email: null, phone: null});
+  } else if (q.get("error_code") || q.get("error_description")) emailLink = {type: "error"};
+  if (emailLink) history.replaceState(null, "", location.pathname + location.search);
+}
+const backTo = () => "?redirect_to=" + encodeURIComponent(location.origin + "/");
+async function setPassword(password) {
+  return call("/auth/v1/user", {method: "PUT", token: await token(), body: {password}});
+}
+
 async function call(path, {method = "GET", body, token, headers = {}} = {}) {
   const h = {apikey: KEY, "Content-Type": "application/json", ...headers};
   if (token) h.Authorization = "Bearer " + token;
@@ -82,9 +97,9 @@ async function signIn(identifier, password) {
 async function signUp(identifier, password, profile) {
   const phone = isPhone(identifier) ? norm(identifier) : null;
   const email = authEmail(identifier);
-  const data = await call("/auth/v1/signup", {
+  const data = await call("/auth/v1/signup" + backTo(), {
     method: "POST",
-    body: {email, password, data: {kind: "customer", name: profile?.name || "", phone: phone || profile?.phone || "", gender: profile?.gender || "", address: profile?.address || "", governorate: profile?.governorate || ""}}
+    body: {email, password, data: {kind: "customer", first: profile?.first || "", second: profile?.second || "", last: profile?.last || "", birth: profile?.birth || "", name: profile?.name || "", phone: phone || profile?.phone || "", gender: profile?.gender || "", address: profile?.address || "", governorate: profile?.governorate || ""}}
   });
   if (data?.access_token) {
     setSession({
@@ -97,6 +112,8 @@ async function signUp(identifier, password, profile) {
     await syncProfile({...profile, phone: phone || profile?.phone});
     return {confirmed: true, session};
   }
+  /* إيميل متسجل قبل كده: القاعدة بترجّع مستخدم من غير هوية ومش بتبعت رسالة */
+  if (Array.isArray(data?.identities) && !data.identities.length) throw new Error("already registered");
   return {confirmed: false, email};
 }
 
@@ -108,11 +125,11 @@ async function signOut() {
 
 async function recover(identifier) {
   if (!isEmail(identifier)) {
-    const err = new Error("عشان نغيّر كلمة السر، محتاجين إيميل على حسابك.");
+    const err = new Error("اكتب بريدًا إلكترونيًا صحيحًا.");
     err.code = "no_email";
     throw err;
   }
-  await call("/auth/v1/recover", {method: "POST", body: {email: String(identifier).trim().toLowerCase()}});
+  await call("/auth/v1/recover" + backTo(), {method: "POST", body: {email: String(identifier).trim().toLowerCase()}});
 }
 
 async function rpc(name, args, {anon = false} = {}) {
@@ -135,7 +152,11 @@ async function syncProfile(profile) {
     p_governorate: profile?.governorate || null,
     p_address: profile?.address || null,
     p_marketing: !!profile?.marketing,
-    p_gender: profile?.gender || null
+    p_gender: profile?.gender || null,
+    p_first: profile?.first || null,
+    p_second: profile?.second || null,
+    p_last: profile?.last || null,
+    p_birth: profile?.birth || null
   });
 }
 
@@ -148,13 +169,13 @@ async function user() {
 async function account() {
   const t = await token();
   if (!t) return null;
-  const rows = await select("customers", "select=name,phone,email,governorate,address,gender,points_lifetime,cashback_balance,commission_balance,commission_pending&limit=1");
+  const rows = await select("customers", "select=name,first_name,second_name,last_name,birth_date,phone,email,governorate,address,gender,points_lifetime,cashback_balance,commission_balance,commission_pending&limit=1");
   return rows && rows[0] ? rows[0] : null;
 }
 
 window.bhDb = {
   url: URL, key: KEY, norm, isPhone, isEmail, authEmail,
-  signIn, signUp, signOut, recover, token, rpc, select, account, syncProfile, user,
+  signIn, signUp, signOut, recover, setPassword, emailLink: () => emailLink, token, rpc, select, account, syncProfile, user,
   session: () => session,
   signedIn: () => !!session,
   label: () => session ? (session.phone || session.email || "") : "",

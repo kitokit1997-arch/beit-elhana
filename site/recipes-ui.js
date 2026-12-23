@@ -139,6 +139,14 @@ dlg.className = "rx-dialog"; dlg.setAttribute("aria-labelledby", "rx-title");
 document.body.append(dlg);
 let skipHistory = false; /* نقفل من غير ما نرجع في الـhistory (لما نفتح منتج) */
 
+/* نفس أسلوب صفحة المنتج: كلمة بارزة في كل سطر. في المكونات بنبرز اسم المكوّن مش الكمية */
+const MEASURE = /^(نصف|نص|ربع|ثلث|تلت|كوب|كوبان|أكواب|ملعقة|ملعقتان|ملعقتين|ملاعق|كبيرة|صغيرة|رشة|حبة|حبات|كيلو|كجم|جم|جرام|مل|لتر|قطعة|قطع|شرائح|شريحة|فص|فصوص|عبوة|كمية|قليل|من|و|أو|إلى|[\d./–-]+)$/;
+const boldIng = text => {
+  const words = esc(text).split(" "), i = Math.max(0, words.findIndex(w => !MEASURE.test(w)));
+  words[i] = `<b class="em-a">${words[i]}</b>`;
+  return words.join(" ");
+};
+const steps = text => String(text).split(/(?<=[.؛])\s+/).filter(Boolean);
 function openRecipe(id, {push = true} = {}) {
   const r = byId.get(id); if (!r) return;
   const items = r.products.map(resolve).filter(Boolean);
@@ -155,13 +163,13 @@ function openRecipe(id, {push = true} = {}) {
       <p class="rx-kicker">${esc(catLabel.get(r.cat) || "")}</p>
       <h2 id="rx-title">${esc(r.title)}</h2>
       <p class="rx-meta">⏱ ${esc(cleanTime(r.time))} · <b>${prodCount(items.length)}</b> من بيت الهنا</p>
-      <h3>المكونات</h3>
+      <h3>مكونات <b>الوصفة</b></h3>
       <ul class="rx-ings">${r.ings.map(i => {
         const it = i.sku ? resolve(i.sku) : null;
-        return `<li>${esc(cleanTime(i.t))}${it ? ` <button type="button" class="rx-prod" data-rx-open="${it.key}">من بيت الهنا: ${esc(it.product.name)}</button>` : ""}</li>`;
+        return `<li>${boldIng(cleanTime(i.t))}${it ? ` <button type="button" class="rx-prod" data-rx-open="${it.key}">من بيت الهنا: ${esc(it.product.name)}</button>` : ""}</li>`;
       }).join("")}</ul>
-      <h3>الطريقة</h3>
-      <p class="rx-method">${esc(latin(r.method))}</p>
+      <h3>طريقة <b>التحضير</b></h3>
+      <ul class="rx-ings rx-method">${steps(latin(r.method)).map(t => `<li>${emph(esc(t), 2, "em-a")}</li>`).join("")}</ul>
     </div></div>
     ${items.length ? `<div class="rx-bar">
       <p class="rx-bar-h" id="rx-bar-h"><b>منتجات الوصفة</b> من عندنا</p>

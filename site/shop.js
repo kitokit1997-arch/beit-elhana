@@ -315,6 +315,11 @@ const cartIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2.5l
 /* صفحة المنتج: صورة بتلف (سحب يمين وشمال) ← الاسم وجنبه السعر ← الأحجام ← وصف ← أقسام مفتوحة بعناوين ← وصفات بتستخدمه ← آراء العملاء،
    وتحت شريط طلب لاصق فوقه ٣ منتجات مكمّلة صغيرة */
 let ppRerender = null;
+/* مكونات الباكدج: كل منتج لوحده، والعميل يزوّد أو يقلّل منه */
+const bundleParts = product => {
+  const list = (product.components ?? (product.id === "breakfast" ? [65, 21, 33, 80] : [])).map(sku => "sku-" + sku);
+  return list.length && list.every(key => variants.has(key)) ? list : [];
+};
 const spinIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3"/><path d="M18 3v4h-4M6 21v-4h4"/></svg>';
 /* إبراز الكلمة المهمة في كل سطر: بولد وأكبر ولونها مختلف (طلب المالك).
    بنختار كلمة من قايمة كلمات مهمة لو موجودة، وإلا أطول كلمة "معنى" في السطر (مش حروف جر وكلام عام) */
@@ -354,6 +359,11 @@ function showProduct(product, selectedOption) {
         <span class="pp-sizes-label" id="sizes-label">${many ? "الحجم" : "العبوة"}</span>
         <div class="pp-sizes" role="radiogroup" aria-labelledby="sizes-label">${product.options.map(option => `<button type="button" class="pp-size" role="radio" aria-checked="false" data-sku="${skuFor(product, option)}">${option[0]}</button>`).join("")}</div>
       </div>
+      ${bundleParts(product).length ? `<section class="pp-parts" aria-labelledby="pp-parts-t"><h3 id="pp-parts-t">مكونات <b>الباكدج</b></h3><ul>${bundleParts(product).map(key => {
+        const {product: item, option} = variants.get(key), image = option[4] ?? item.image ?? null;
+        return `<li data-part="${key}"><a data-product="${item.id}" href="${optionHash(item, option)}">${photo(image, "pp-part-ph")}<span><b>${item.name}</b><small>${option[0]} · ${money(option[1])}</small></span></a>
+          <div class="pp-part-q" role="group" aria-label="كمية ${attr(item.name)}"><button type="button" data-part-q="1" aria-label="زيادة ${attr(item.name)}">+</button><output>1</output><button type="button" data-part-q="-1" aria-label="تقليل ${attr(item.name)}">−</button></div></li>`;
+      }).join("")}</ul><p class="pp-parts-note" id="pp-parts-note" role="status"></p></section>` : ""}
       <div class="pp-rx-host pp-rx-top" id="pp-rx-host">${recipesRow(product)}</div>
       ${intro ? `<div class="pp-intro"><p class="product-intro">${emph(intro, 3, "em-a")}</p></div>` : ""}
     </div>
@@ -384,11 +394,32 @@ function showProduct(product, selectedOption) {
   let selectedSku = selectedOption ? skuFor(product, selectedOption) : skuFor(product, product.options[0]);
   let qty = 1;
   const qtyOut = get("pp-qty");
+  /* كل المكونات موجودة = سعر الباكدج + الزيادات بسعرها. لو مكوّن اتشال، الباقي بيتحسب بسعره العادي */
+  const parts = new Map(bundleParts(product).map(key => [key, 1]));
+  const order = () => {
+    if (!parts.size) return [[selectedSku, qty]];
+    const whole = [...parts.values()].every(n => n > 0);
+    return [...(whole ? [[selectedSku, qty]] : []), ...[...parts].map(([key, n]) => [key, (whole ? n - 1 : n) * qty])].filter(([, n]) => n > 0);
+  };
+  const syncParts = () => {
+    if (!parts.size) return;
+    const values = [...parts.values()], sum = values.reduce((a, b) => a + b, 0);
+    root.querySelectorAll("[data-part]").forEach(row => {
+      const n = parts.get(row.dataset.part);
+      row.classList.toggle("off", !n);
+      row.querySelector("output").textContent = number.format(n);
+      row.querySelector('[data-part-q="-1"]').disabled = !n || sum === 1;
+      row.querySelector('[data-part-q="1"]').disabled = n >= 10 || !!variants.get(row.dataset.part).option.hidden;
+    });
+    get("pp-parts-note").textContent = values.some(n => !n) ? "من غير كل المكونات، المنتجات بتتحسب بسعرها العادي مش بسعر الباكدج."
+      : sum > values.length ? "سعر الباكدج زي ما هو، والزيادة بتتحسب بسعرها." : "";
+  };
   const syncQty = () => {
     qtyOut.textContent = number.format(qty);
     root.querySelector('[data-pp-q="-1"]').disabled = qty <= 1;
     root.querySelector('[data-pp-q="1"]').disabled = qty >= 20;
-    get("pp-add-total").textContent = money(variants.get(selectedSku).option[1] * qty);
+    get("pp-add-total").textContent = money(order().reduce((sum, [key, n]) => sum + variants.get(key).option[1] * n, 0));
+    syncParts();
   };
   const updateVariant = () => {
     const option = variants.get(selectedSku).option;
@@ -447,8 +478,22 @@ function showProduct(product, selectedOption) {
     syncQty();
     qtyOut.classList.remove("bump"); void qtyOut.offsetWidth; qtyOut.classList.add("bump");
   }));
+  root.querySelectorAll("[data-part-q]").forEach(button => button.addEventListener("click", () => {
+    const key = button.closest("[data-part]").dataset.part;
+    parts.set(key, Math.max(0, parts.get(key) + Number(button.dataset.partQ)));
+    syncQty();
+  }));
   get("add-product").addEventListener("click", event => {
     const button = event.currentTarget;
+    if (parts.size) {
+      const list = order();
+      if (list.some(([key, n]) => (cart[key] ?? 0) + n > 99)) { toast("وصلت للحد الأقصى من المنتج ده في السلة"); return; }
+      addCartSelection(list.flatMap(([key, n]) => Array(n).fill(key)));
+      window.bhFlyToCart?.(root.querySelector(".detail-photo") ?? button);
+      toast("اتضاف للسلة: " + product.name);
+      setTimeout(() => { if (get("product-dialog").open && displayedProduct === product.id) get("product-dialog").close(); }, 650);
+      return;
+    }
     const have = cart[selectedSku] ?? 0;
     const add = Math.min(qty, 99 - have);
     if (add < 1) { toast("وصلت للحد الأقصى من المنتج ده في السلة"); return; }
@@ -589,7 +634,13 @@ function renderCart() {
   get("open-cart").setAttribute("aria-label", totalQty ? "السلة، فيها " + number.format(totalQty) + (totalQty === 1 ? " منتج" : " منتجات") : "السلة فاضية");
   updateFreeShip(subtotal);
   const upsell = get("cart-upsell");
-  if (upsell) upsell.innerHTML = window.cartUpsell ? window.cartUpsell(lines, base) : "";
+  if (upsell) {
+    /* شريط الترشيحات بيفضل واقف مكانه بعد الإضافة */
+    const at = upsell.querySelector(".cu-row")?.scrollLeft ?? 0;
+    upsell.innerHTML = window.cartUpsell ? window.cartUpsell(lines, base) : "";
+    const row = upsell.querySelector(".cu-row");
+    if (row && at) row.scrollLeft = at;
+  }
   const thumb = key => { const v = variants.get(key); return v ? (v.option[4] ?? v.product.image ?? null) : null; };
   const row = line => `
     <div class="cart-line">${photo(thumb(line.key), "cl-thumb")}

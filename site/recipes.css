@@ -129,3 +129,16 @@
 .rx-bchip .rx-bplus{position:absolute;top:-6px;inset-inline-end:-2px;width:30px;height:30px;box-shadow:0 0 0 3px #fff}
 .rx-bchip .rx-bplus::after{content:"";position:absolute;inset:-8px}
 .rx-bchip .rx-bplus svg{width:16px;height:16px}
+
+/* كلام الوصفة بنفس طريقة وألوان صفحة المنتج */
+.rx-in h2{color:var(--c-olive-deep)}
+.rx-in h3{margin:16px 0 6px;font-size:1.24rem;font-weight:700}
+.rx-in h3::before{content:"";display:inline-block;width:4px;height:1.1em;margin-inline-end:8px;border-radius:4px;background:var(--c-olive);vertical-align:-.12em}
+.rx-in h3 b{font-weight:800;color:var(--c-honey-text)}
+.rx-ings{list-style:none;padding:0;gap:8px;font-size:1.12rem;line-height:1.75;color:#2F4A48}
+.rx-ings li{position:relative;padding-inline-start:16px}
+.rx-ings li::before{content:"";position:absolute;inset-inline-start:2px;top:.75em;width:6px;height:6px;border-radius:50%;background:var(--c-honey)}
+.rx-ings .em-a{font-size:1em}
+.rx-meta b{color:var(--c-honey-text)}
+.rx-bar-h{font-size:.88rem}
+.rx-bar-h b{color:var(--c-honey-text)}
