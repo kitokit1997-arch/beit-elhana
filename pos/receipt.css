@@ -14,3 +14,4 @@
 .rcacts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.rcbox .rcacts{margin-top:14px}.rcacts .btn{padding-inline:10px}
 .bigtotal.bad{color:var(--bad)}
 @media print{.receipt{max-width:72mm;color:#000}.receipt .rqr{gap:2.5mm;margin-bottom:2mm}.receipt .rqr svg{width:22mm;height:22mm}.receipt .rqr span{font-size:11px}}
+.receipt .rgift td{font-weight:700}

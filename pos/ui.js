@@ -26,7 +26,7 @@ function listPainter(box,html,empty,after){
 }
 /* قايمة منتجات كاملة: بحث + ماسح + أقسام + صفوف.
    st:{q,cat} · pool:()=>منتجات · loc+showQty: المتاح في المكان · right/sub/cls:p=>نص · onPick:(p,el)=>false لو ما اتضافش
-   scan:true أو {خيارات openScan} · filter:p=>bool · sort:l=>l · extra:(host,redraw)=>فلاتر زيادة · onDraw:(el,list)=>ربط أزرار right، وبيتنده بعد كل دفعة */
+   scan:true أو {خيارات openScan} · filter:p=>bool · sort:l=>l · avail:p=>المتاح بدل رصيد المكان · extra:(host,redraw)=>فلاتر زيادة · onDraw:(el,list)=>ربط أزرار right، وبيتنده بعد كل دفعة */
 function prodList(host,o){
   const st=o.st;st.q=st.q||"";st.cat=st.cat||"";
   host.innerHTML=`<div class="plbar"><div class="search"><input type="search" placeholder="اكتب كود المنتج أو اسمه" aria-label="بحث بالكود أو الاسم" autocomplete="off" enterkeyhint="done" value="${esc(st.q)}"></div>${o.scan?`<button type="button" class="plscan" aria-label="امسح كيو آر">${ic.scan}</button>`:""}</div>
@@ -35,7 +35,7 @@ function prodList(host,o){
   const cs=[...new Set(o.pool().map(p=>p.category).filter(Boolean))],list=[["","الكل"],...(cs.includes(PROMO)?[[PROMO,"العروض"]]:[]),...cs.filter(c=>c!==PROMO).map(c=>[c,c])];
   const pick=(p,el)=>{const r=o.onPick(p,el);return r!==false};
   let hit=null;
-  const paint=listPainter(box,p=>{const q=o.showQty?availQty(o.loc,p.id):null,known=isBundle(p.id)?q!==null:hasRow(o.loc,p.id);
+  const paint=listPainter(box,p=>{const q=o.showQty?o.avail?o.avail(p):availQty(o.loc,p.id):null,known=isBundle(p.id)?q!==null:hasRow(o.loc,p.id);
     const av=o.showQty?`<span class="pav ${!known?"":q<=0?"z":q<=LOW_QTY?"low":""}">${!known?"الرصيد مش متسجل":q<=0?"خلص":"متاح "+num(q)}</span>`:"";
     return prodRow(p,{right:o.right?o.right(p):"",sub:av+(o.sub?o.sub(p):""),cls:(o.cls?o.cls(p):"")+(o.showQty&&known&&q<=0?" out":"")+(p===hit?" hit":""),act:o.onPick?"data-pick":""})},
     `<div class="muted plnone">مفيش منتج مطابق</div>`,l=>{if(o.onDraw)o.onDraw(box,l)});
@@ -93,18 +93,16 @@ const custToken=raw=>(String(raw).trim().match(/^https?:\/\/\S*[?&]m=([0-9a-f]{3
 /* من غير خيارات = كاشير البيع. onHit:p=>اتضاف ولا لأ · lines:()=>[{p,qty,sub}] · onPlus/onMinus:p · foot:()=>نص الزرار تحت · onFoot · onClose
    onCust:q=>نص رسالة أو false (كيو آر عميل، أو كوده مكتوب بالإيد. q بتتبعت لـ findCust زي ما هي) · custOnly:true الماسح للعملاء بس · head:()=>html فوق الأصناف · onHead:el=>ربط أزراره */
 const sellScan=()=>({title:"كاشير",onHit:p=>addCart(p.id),
-  onCust:async q=>{const c=await findCust(q);if(!c)return false;await setCust(c);S.cust.asked=false;return "العميل: "+c.name},
+  onCust:async q=>{const c=await findCust(q);if(!c)return false;await setCust(c);return "العميل: "+c.name},
   head:()=>{const c=S.cust,q=S.codeInfo;
     if(!c||!c.id)return q?`<div class="sccust"><div class="sp"><b>كود خصم ${esc(S.code)}</b><div class="muted">بتاع ${esc(q.owner_name||"عميل تاني")} ${q.pct>0?" · خصم "+pctTxt(q.pct):""}</div></div></div>`:"";
-    return `<div class="sccust"><div class="sp"><b>${esc(c.name||"عميل")}</b><div class="muted">${esc(custLine(c))}</div></div>${c.asked===false?`<button class="btn ghost" data-co>افتح صفحة العميل</button><button class="btn" data-cg>كمّل البيع</button>`:""}</div>`},
-  onHead:el=>{const o=el.querySelector("[data-co]"),g=el.querySelector("[data-cg]");
-    if(o)o.onclick=()=>goCustomer(S.cust.id);
-    if(g)g.onclick=()=>{S.cust.asked=true;if(S.cart.size){closeScan();openCart()}else{scMsg("امسح منتجات الفاتورة");drawScan()}}},
+    return `<div class="sccust">${ic.staff}<div class="sp"><b>${esc(c.name||"عميل")}</b><div class="muted">${esc(custLine(c))}</div></div><button type="button" class="chip" data-cx>شيل العميل</button></div>`},
+  onHead:el=>{const x=el.querySelector("[data-cx]");if(x)x.onclick=async()=>{await dropCust();if(scan)drawScan()}},
   lines:()=>[...S.cart].reverse().map(([id,qty])=>{const p=S.byId.get(id);return {p,qty,sub:money2(p.price)}}),
   onPlus:p=>addCart(p.id),onMinus:p=>cartMinus(p.id),
   foot:()=>{const {t,n}=cartTotal();return n?`<span>كمّل البيع (${num(n)})</span><b>${money2(t)}</b>`:""},onFoot:openCart,empty:"السلة فاضية. امسح أول منتج."});
 function openScan(opt){
-  if(scan)return;const o=opt||sellScan(),st=scan={o,stream:null,last:"",seen:0,run:0};
+  if(scan)return;const o=opt||sellScan(),st=scan={o,stream:null,seen:new Map(),run:0};
   document.body.insertAdjacentHTML("beforeend",`<div class="scan" id="scan" role="dialog" aria-modal="true" aria-label="${esc(o.title)}"><div class="scv"><video id="scvid" playsinline muted autoplay></video><div class="scframe" id="scfr"><i></i></div><div class="sctop"><b>${esc(o.title)}</b><span>${esc(locShort(S.loc))}</span><button id="scx" aria-label="إغلاق"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><div class="schelp" id="schelp" role="alert"></div><div class="scmsg" id="scmsg" role="status"></div></div>
   <div class="scp"><form class="scman" id="scman"><input type="text" id="sccode" inputmode="${o.custOnly?"text":"numeric"}" autocomplete="off" ${o.custOnly?`placeholder="أو اكتب كود العميل" aria-label="كود العميل"`:`placeholder="أو اكتب كود المنتج" aria-label="كود المنتج"`}><button class="btn">${o.custOnly?"هات العميل":"ضيف"}</button></form><div id="schead"></div><div id="sclines"></div><div id="scfoot"></div></div></div>`);
   document.body.classList.add("noscroll");
@@ -154,6 +152,49 @@ async function camAsk(){
     camAsked=true;if($("#camask"))$("#camask").innerHTML="";
   };
 }
+/* ---------- الرمز بيتحسب مرة واحدة لكل ظهور ----------
+   st.seen: الرموز اللي قدام الكاميرا دلوقتي. الرمز بيخرج منها بعد ما يغيب GONE مللي متواصلة، بعدد الفريمات اللي اتفحصت فعلًا
+   (فريم بطيء أو كاميرا وقفت مش غياب). لو ما اتقراش بس مكانه في الصورة لسه نفس الشكل (مهزوز أو فيه لمعة) يبقى لسه قدامها، إلا لو رمز تاني جه مكانه. */
+const GONE=800;
+function scanEye(js){
+  const cv=document.createElement("canvas"),cx=cv.getContext("2d",{willReadFrequently:true}),sm=document.createElement("canvas"),sx=sm.getContext("2d",{willReadFrequently:true}),N=24,M=16;sm.width=sm.height=N;
+  const grow=(b,k)=>({x:b.x-b.w*(k-1)/2,y:b.y-b.h*(k-1)/2,w:b.w*k,h:b.h*k});
+  /* شكل المكان: مربع ضعف الرمز على شبكة ٢٤×٢٤ رمادي، منعّم عشان الاهتزاز ما يفرقش */
+  const area=(v,b)=>{const g=grow(b,2);sx.imageSmoothingQuality="high";sx.fillStyle="#000";sx.fillRect(0,0,N,N);sx.drawImage(v,g.x,g.y,g.w,g.h,0,0,N,N);
+    const d=sx.getImageData(0,0,N,N).data,a=[];for(let i=0;i<d.length;i+=4)a.push(d[i]*.3+d[i+1]*.59+d[i+2]*.11);
+    return a.map((_,i)=>{const X=i%N,Y=(i-X)/N;let s=0,n=0;for(let y=Math.max(0,Y-1);y<=Math.min(N-1,Y+1);y++)for(let x=Math.max(0,X-1);x<=Math.min(N-1,X+1);x++){s+=a[y*N+x];n++}return s/n})};
+  /* نافذة ١٦×١٦ متظبطة على الإضاءة. null لو سادة */
+  const win=(a,ox,oy)=>{const w=[];for(let y=0;y<M;y++)for(let x=0;x<M;x++)w.push(a[(y+oy)*N+x+ox]);
+    const m=w.reduce((s,x)=>s+x,0)/w.length,q=Math.sqrt(w.reduce((s,x)=>s+(x-m)**2,0));return q/M<5?null:w.map(x=>(x-m)/q)};
+  /* قراية جزء من الصورة. mask: مربعات اتقرت خلاص */
+  const part=(v,b,max,mask=[])=>{const k=Math.min(1,max/Math.max(b.w,b.h));cv.width=Math.round(b.w*k);cv.height=Math.round(b.h*k);
+    cx.drawImage(v,b.x,b.y,b.w,b.h,0,0,cv.width,cv.height);cx.fillStyle="#fff";for(const o of mask){const m=grow(o,1.15);cx.fillRect((m.x-b.x)*k,(m.y-b.y)*k,m.w*k,m.h*k)}
+    const r=js(cx.getImageData(0,0,cv.width,cv.height).data,cv.width,cv.height,{inversionAttempts:"dontInvert"});if(!r||!r.data)return null;
+    const l=r.location,p=[l.topLeftCorner,l.topRightCorner,l.bottomLeftCorner,l.bottomRightCorner],X=p.map(c=>c.x),Y=p.map(c=>c.y),x=Math.min(...X),y=Math.min(...Y);
+    return {txt:r.data,box:{x:b.x+x/k,y:b.y+y/k,w:(Math.max(...X)-x)/k,h:(Math.max(...Y)-y)/k}}};
+  let turn=0;
+  return {look:(v,b)=>win(area(v,b),4,4),
+    /* لسه موجود حوالين مكانه؟ بنمشي معاه لو اتحرك */
+    still:(v,s)=>{if(!s.look)return false;const a=area(v,s.box);let top=0,at;
+      for(let y=0;y<=N-M;y++)for(let x=0;x<=N-M;x++){const w=win(a,x,y);if(!w)continue;const c=w.reduce((t,k,i)=>t+k*s.look[i],0);if(c>top){top=c;at=[x-4,y-4]}}
+      if(top<.8)return false;s.box={...s.box,x:s.box.x+at[0]*s.box.w/12,y:s.box.y+at[1]*s.box.h/12};return true},
+    /* jsQR بيرجّع رمز واحد. الرمز اللي متسجل وما اتقراش بندوّر عليه في مكانه بالدقة الكاملة، وجنب الرمز المتسجل بندوّر على الجديد */
+    read:(v,seen)=>{const all={x:0,y:0,w:v.width,h:v.height},f=part(v,all,720),out=f?[f]:[];
+      if(f&&seen.has(f.txt)&&++turn%2){const g=part(v,all,720,[f.box]);if(g&&g.txt!==f.txt)out.push(g)}
+      for(const [t,s] of seen)if(!out.some(o=>o.txt===t)){const g=grow(s.box,1.8),x=Math.max(0,g.x),y=Math.max(0,g.y),r=part(v,{x,y,w:Math.min(all.w,g.x+g.w)-x,h:Math.min(all.h,g.y+g.h)-y},480);if(r&&!out.some(o=>o.txt===r.txt))out.push(r)}
+      return out}};
+}
+/* found: اللي اتقرا في الفريم ده. ms: الوقت من الفريم اللي قبله */
+function scanFrame(st,v,eye,found,ms){
+  for(const [t,s] of st.seen){const f=found.find(o=>o.txt===t);
+    if(f){s.gone=0;s.box=f.box;s.look=eye.look(v,f.box);continue}
+    const over=found.some(o=>Math.abs(o.box.x+o.box.w/2-s.box.x-s.box.w/2)<s.box.w/2&&Math.abs(o.box.y+o.box.h/2-s.box.y-s.box.h/2)<s.box.h/2);
+    if(!over&&eye.still(v,s)){s.gone=0;continue}
+    s.gone+=Math.min(ms,300);if(s.gone>=GONE)st.seen.delete(t)}
+  /* أكتر من رمز في الصورة: الأقرب لنص الكاميرا بس هو اللي بيتسجل */
+  const far=o=>Math.hypot(o.box.x+o.box.w/2-v.width/2,o.box.y+o.box.h/2-v.height/2),n=found.sort((a,b)=>far(a)-far(b))[0];
+  if(n&&!st.seen.has(n.txt)&&scanHit(n.txt)!=="wait")st.seen.set(n.txt,{gone:0,box:n.box,look:eye.look(v,n.box)});
+}
 async function startCam(st){
   const run=++st.run,alive=()=>scan===st&&st.run===run,box=$("#scan"),help=$("#schelp");
   box.classList.remove("nocam");help.innerHTML="";scMsg("بنفتح الكاميرا...");
@@ -170,15 +211,17 @@ async function startCam(st){
     let js=det?null:await loadJsQR();
     if(!alive())return;
     scMsg(st.o.custOnly?"وجّه الكاميرا على كيو آر العميل":"وجّه الكاميرا على كيو آر المنتج");
-    const cv=document.createElement("canvas"),cx=cv.getContext("2d",{willReadFrequently:true});
+    let eye=scanEye(js),at=Date.now();
+    /* الفريم بيتنسخ مرة، والقراية وشكل المكان من نفس النسخة. الفيديو بيتغيّر بين رسمة والتانية */
+    const fr=document.createElement("canvas"),fx=fr.getContext("2d",{willReadFrequently:!det});
     while(alive()){
-      if(v.readyState>=2&&v.videoWidth){let txt="";
-        try{if(det){const r=await det.detect(v);txt=r[0]?r[0].rawValue:""}
-          else{const k=Math.min(1,720/Math.max(v.videoWidth,v.videoHeight));cv.width=v.videoWidth*k;cv.height=v.videoHeight*k;cx.drawImage(v,0,0,cv.width,cv.height);const d=cx.getImageData(0,0,cv.width,cv.height),r=js(d.data,cv.width,cv.height,{inversionAttempts:"dontInvert"});txt=r?r.data:""}
-        }catch(e){if(det){det=null;js=await loadJsQR()}}
+      if(v.readyState>=2&&v.videoWidth){let found=[];
+        if(fr.width!==v.videoWidth||fr.height!==v.videoHeight){fr.width=v.videoWidth;fr.height=v.videoHeight}
+        fx.drawImage(v,0,0);
+        try{found=det?(await det.detect(fr)).filter(r=>r.rawValue).map(r=>({txt:r.rawValue,box:{x:r.boundingBox.x,y:r.boundingBox.y,w:r.boundingBox.width,h:r.boundingBox.height}})):eye.read(fr,st.seen)}
+        catch(e){if(det){det=null;js=await loadJsQR();eye=scanEye(js)}found=null}
         if(!alive())return;
-        /* نفس الكود قدام الكاميرا بيتحسب مرة واحدة، ولازم يبعد ويرجع عشان يتضاف تاني */
-        const now=Date.now();if(txt){if(txt!==st.last||now-st.seen>1200)scanHit(txt);st.last=txt;st.seen=now}
+        const now=Date.now();if(found)scanFrame(st,fr,eye,found,now-at);at=now;
       }
       await new Promise(r=>setTimeout(r,110));
     }
@@ -196,17 +239,17 @@ function scanToCustomer(){
 }
 /* كيو آر العميل الأول، وبعده المنتجات. الكود المكتوب بالإيد ممكن يكون كود عميل كمان */
 async function custHit(q){
-  const st=scan;if(st.busy)return;st.busy=true;scMsg("بندوّر على العميل...");
+  const st=scan;if(st.busy)return "wait";st.busy=true;scMsg("بندوّر على العميل...");
   let m=false;try{m=await st.o.onCust(q)}catch(e){m=null;if(scan===st)scMsg(e.message)}
   st.busy=false;if(scan!==st)return;
   beep(!!m);if(m===false)scMsg(q.p_code?"الكود ده مش لعميل عندنا":"الكيو آر ده مش لعميل عندنا");
-  if(m){scMsg(m);flashScan(true);if(st.o.custOnly)closeScan();else drawScan()}
+  if(m){scMsg(m);flashScan(true);if(st.o.custOnly)closeScan();else{drawScan();scanPop(ic.staff,m,"",0,$("#schead"))}}
 }
 function flashScan(ok){const f=$("#scfr");f.classList.remove("ok","no");void f.offsetWidth;f.classList.add(ok?"ok":"no")}
 function scanHit(raw,typed){
   const t=norm(raw),link=custToken(raw),p=exactCode(t);
   if(link||typed&&(scan.o.custOnly||scan.o.onCust&&!p&&/^[a-z0-9]{5,12}$/.test(t))){
-    if(scan.o.onCust)return custHit(link?{p_token:link.toLowerCase()}:{p_code:t.toUpperCase()});
+    if(scan.o.onCust){if(scan.busy)return "wait";custHit(link?{p_token:link.toLowerCase()}:{p_code:t.toUpperCase()});return}
     beep(false);scMsg("ده كيو آر عميل، مش منتج");return}
   if(scan.o.custOnly){beep(false);scMsg("ده مش كيو آر عميل");return}
   if(!p){beep(false);scMsg("الكود ده مش لمنتج عندنا");return}
@@ -214,6 +257,19 @@ function scanHit(raw,typed){
   scMsg((ok?"اتضاف: ":"ما اتضافش: ")+p.name);
   flashScan(ok);
   drawScan(ok?p.id:null);
+  if(ok){const l=scan.o.lines&&scan.o.lines().find(x=>x.p===p);scanPop(picOf(p)?`<img src="${picUrl(p)}" alt="">`:ic.box,p.name,p.size_label,l&&l.qty,$("#scgo")||$("#scfoot"))}
+}
+/* اللي اتقرا بيظهر كبير في نص الكاميرا ويصغر ناحية السلة. مع "تقليل الحركة" بيظهر ثابت ويختفي */
+function scanPop(pic,t,sub,n,to){
+  const box=$("#scan"),old=$("#scpop");if(old)old.remove();
+  const el=document.createElement("div");el.id="scpop";el.className="scpop";el.setAttribute("aria-hidden","true");
+  el.innerHTML=`${pic}<b>${esc(t)}</b>${sub?`<small>${esc(sub)}</small>`:""}${n?`<em>×${num(n)}</em>`:""}`;box.append(el);
+  const v=box.querySelector(".scv").getBoundingClientRect(),x=v.left+v.width/2-el.offsetWidth/2,y=Math.max(8,v.top+v.height*.52-el.offsetHeight/2);
+  el.style.left=x+"px";el.style.top=y+"px";
+  if(calm()){setTimeout(()=>el.remove(),1100);return}
+  const b=to.getBoundingClientRect(),go=`translate(${b.left+b.width/2-x-el.offsetWidth/2}px,${b.top+b.height/2-y-el.offsetHeight/2}px) scale(.12)`;
+  el.animate([{transform:"scale(.5)",opacity:0,easing:"cubic-bezier(.16,1,.3,1)"},{transform:"scale(1.06)",opacity:1,offset:.2},{transform:"none",opacity:1,offset:.58,easing:"cubic-bezier(.5,0,.8,.4)"},{transform:go,opacity:.4}],{duration:1000,fill:"forwards"})
+    .onfinish=()=>{el.remove();const f=$("#scfoot");if(f){f.classList.remove("bump");void f.offsetWidth;f.classList.add("bump")}};
 }
 function drawScan(hot){
   const el=$("#sclines");if(!el)return;const o=scan.o,l=o.lines?o.lines():[],foot=o.foot?o.foot():"";
