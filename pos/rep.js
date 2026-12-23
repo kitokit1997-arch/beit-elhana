@@ -66,7 +66,7 @@ function rpStart(){
 }
 
 /* ---------- الشهر: كل دالة بترسم أجزاءها أول ما توصل، ولو وقعت الباقي بيفضل شغال ---------- */
-const RP_USES={dr:["hero","locs"],st:["hero","cmp","days","staff","locs"],mr:["hero","locs","prods"],ex:["hero","exp"],sp:["cmp"],wd:["exp"]};
+const RP_USES={dr:["hero","locs"],st:["hero","cmp","days","staff","locs"],mr:["hero","locs","prods"],ex:["hero","exp"],sp:["cmp"],wd:["exp"],db:["disc"]};
 function loadMonth(){
   const seq=++rp.seq,{y,m}=repState,cur={p_year:y,p_month:m},prev=m===1?{p_year:y-1,p_month:12}:{p_year:y,p_month:m-1};
   rp.d={};rp.pick=null;rp.all=false;
@@ -74,9 +74,10 @@ function loadMonth(){
     ${myLocs().length>1?`<section class="card"><h3>الفروع</h3><div id="rplocsb"></div></section>`:""}
     <section class="card rp-side"><h3>الأكتر مبيعًا</h3><div id="rpf"></div><div id="rpprods"></div></section>
     <section class="card"><h3>الموظفين</h3><div id="rpstaff"></div></section>
-    <section class="card"><h3>المصروفات والمسحوبات</h3><div id="rpexp"></div></section></div>`;
+    <section class="card"><h3>المصروفات والمسحوبات</h3><div id="rpexp"></div></section>
+    <section class="card rp-wide" hidden><h3>الخصومات</h3><div id="rpdisc"></div></section></div>`;
   fbar($("#rpf"),repF,[{k:"cat",opts:catOpts()}],()=>{rp.all=false;RP_DRAW.prods()});
-  const args={dr:["app_discount_report",cur],ex:["app_expense_report",cur],mr:["app_month_report",cur],st:["app_staff_report2",cur],sp:["app_staff_report2",prev],wd:["app_withdrawal_report",cur]};
+  const args={dr:["app_discount_report",cur],ex:["app_expense_report",cur],mr:["app_month_report",cur],st:["app_staff_report2",cur],sp:["app_staff_report2",prev],wd:["app_withdrawal_report",cur],db:["app_disc_report",cur]};
   rp.load=async k=>{
     delete rp.d[k];rpPaint(RP_USES[k]);
     let r;try{r=await sb.rpc(...args[k])}catch(e){r={error:e}}
@@ -93,7 +94,22 @@ function rpSales(){
   if(dr&&st)return st.error?{error:dr.error}:{rows:st.data||[]};
   return null;
 }
+/* الخصومات حسب المصدر: صفوف فيها source و disc_id و bills و amount */
+function rpDiscs(host,rows){
+  const by=new Map();
+  for(const r of rows){const k=r.source+"|"+(r.disc_id||""),o=by.get(k)||{t:discT({...r,code:""}),b:0,v:0};o.b+=rpN(r.bills);o.v+=rpN(r.amount);by.set(k,o)}
+  const l=[...by.values()].sort((a,b)=>b.v-a.v);
+  host.parentElement.hidden=!l.length;
+  host.innerHTML=l.map(o=>`<div class="rp-row"><span class="rp-nm"><b>${esc(o.t)}</b><span class="muted">${rpBills(o.b)}</span></span><b class="rp-v">${money2(o.v)}</b>${rpBar(o.v,l[0].v)}</div>`).join("");
+}
 const RP_DRAW={
+  /* قبل تحديث القاعدة الدالة مش موجودة، فالقسم بيفضل مخفي */
+  disc(){
+    const host=$("#rpdisc"),{db}=rp.d;if(!host)return;
+    if(!db||noFn(db.error)){host.parentElement.hidden=true;return}
+    if(db.error){host.parentElement.hidden=false;return rpErr(host,"تقرير الخصومات",db.error,()=>rp.load("db"))}
+    rpDiscs(host,rpScope(db.data));
+  },
   hero(){
     const host=$("#rphero"),s=rpSales(),{ex,mr}=rp.d;
     if(!s){host.innerHTML=rpSk(190);return}
@@ -211,13 +227,14 @@ async function loadDay(){
   try{
     r=await sb.rpc("app_day_sales2",{p_location:loc,p_date:dayState.d});
     if(!alive())return;
-    if(!r.error&&(r.data||[]).length)pr=await sb.from("sales").select("id,pay_method").in("id",r.data.map(x=>x.sale_id));
+    if(!r.error&&(r.data||[]).length)pr=await sb.from("sales").select("*").in("id",r.data.map(x=>x.sale_id));
+    await loadDiscNotes(pr.data||[]);
   }catch(e){if(r&&!r.error)pr={error:e};else r={error:e}}
   if(!alive())return;
   host.classList.remove("rp-dim");
   if(r.error){host.innerHTML=`<div class="card" id="rper"></div>`;return rpErr($("#rper"),"مبيعات اليوم",r.error,loadDay)}
-  const pm=new Map((pr.data||[]).map(x=>[x.id,PAY[x.pay_method]?x.pay_method:"none"]));
-  rp.day={payErr:pr.error,rows:rpMine(r.data,"loc").map(x=>({...x,pay:pm.get(x.sale_id)||"none"}))};
+  const pm=new Map((pr.data||[]).map(x=>[x.id,x]));
+  rp.day={payErr:pr.error,rows:rpMine(r.data,"loc").map(x=>{const s=pm.get(x.sale_id)||{};return {...x,pay:PAY[s.pay_method]?s.pay_method:"none",cuts:saleDisc(s)}})};
   drawDay();
 }
 function drawDay(){
@@ -227,8 +244,10 @@ function drawDay(){
       <div class="muted">${fday(dayState.d)} · قبل الخصم <b>${money2(gross)}</b></div>
       ${rpKpis([["الفواتير",num(l.length)],["متوسط الفاتورة",l.length?money2(net/l.length):"—"],["الخصم",money2(disc)],["القطع",num(rpSum(l,"qty"))]])}</div><div id="rppay"></div></section>
     ${multi&&l.length?`<section class="card rp-wide"><h3>الفروع</h3><div id="rpdl"></div></section>`:""}
+    <section class="card rp-wide" hidden><h3>الخصومات</h3><div id="rpdisc"></div></section>
     <section class="rp-wide"><h3>الفواتير</h3><div id="df"></div><div id="db"></div></section></div>`;
   if($("#rpdl"))rpLocRows($("#rpdl"),myLocs().map(({id})=>{const b=l.filter(r=>r.loc===id);return {id,net:rpSum(b,"total"),sub:rpDot([rpBills(b.length),rpPcs(rpSum(b,"qty"))])}}).filter(o=>o.net||l.some(r=>r.loc===o.id)).sort((a,b)=>b.net-a.net));
+  rpDiscs($("#rpdisc"),l.flatMap(r=>r.cuts.map(c=>({...c,bills:1}))));
   const em=[...new Set(l.map(r=>r.employee).filter(Boolean))];
   if(!em.includes(dayState.emp))dayState.emp="";
   if(l.length)fbar($("#df"),dayState,[...(payErr?[]:[{k:"pay",opts:[["","كل طرق الدفع"],...Object.entries(PAY),["none","مش مسجلة"]]}]),{k:"emp",opts:[["","كل الموظفين"],...em.map(e=>[e,e])]}],drawBills);
@@ -246,7 +265,7 @@ function drawBills(){
   $("#db").innerHTML=(all.length?`<div class="muted rp-note">${rpDot([rpBills(l.length),rpPcs(rpSum(l,"qty")),money2(tot)])}</div>`:"")
     +(l.map(r=>`<article class="rp-bill"><div class="rp-bt"><b>${esc(new Date(r.at).toLocaleTimeString("ar-EG",{hour:"2-digit",minute:"2-digit",timeZone:"Africa/Cairo"}))}</b>${payErr?"":`<span class="tag">${r.pay==="none"?"دفع مش مسجل":PAY[r.pay]}</span>`}<b class="rp-v">${money2(r.total)}</b></div>
       <div class="rp-it">${esc(r.items||"—")}</div>
-      <div class="muted">${esc(rpDot([r.employee||"من غير اسم",multi&&locShort(r.loc),rpPcs(rpN(r.qty)),rpN(r.discount)>0&&"خصم "+money2(r.discount)]))}</div>
+      <div class="muted">${esc(rpDot([r.employee||"من غير اسم",multi&&locShort(r.loc),rpPcs(rpN(r.qty)),...(r.cuts.length?r.cuts.map(c=>discT(c)+" "+money2(c.amount)):[rpN(r.discount)>0&&"خصم "+money2(r.discount)])]))}</div>
       <div class="rp-acts"><button type="button" class="chip" data-rc="${esc(r.sale_id)}">الفاتورة</button>${ed?`<button type="button" class="chip" data-edit="${esc(r.sale_id)}">تعديل</button>`:""}</div></article>`).join("")
     ||`<div class="card muted">${all.length?"مفيش فواتير مطابقة للفلتر":"مفيش فواتير في اليوم ده"}</div>`);
   const busy=(b,fn)=>b.onclick=async()=>{b.disabled=true;try{await fn()}catch(e){toast(e.message,true)}b.disabled=false};

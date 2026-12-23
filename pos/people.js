@@ -4,9 +4,9 @@ const PERM_SECTIONS=[
   ["المخزون",["move_recv","move_issue","move_ret","stock","all","prod","sup","review"]],
   ["العملاء",["cust","revs","fb"]],
   ["الحسابات",["exp","wd","rep","log"]],
-  ["الإدارة",["people","jobs","zones","set","notif"]]
+  ["الإدارة",["people","jobs","disc","zones","set","notif"]]
 ];
-const PERM_T={sell:"بيع",ord:"طلبات الموقع",move_recv:"استلام",move_issue:"صرف",move_ret:"مرتجع",stock:"مخزوني",all:"كل المخازن",prod:"الأصناف",sup:"الموردين",review:"عكس إذن",cust:"العملاء",revs:"آراء العملاء",fb:"الشكاوى والاقتراحات",exp:"المصروفات",wd:"المسحوبات",rep:"التقارير",log:"سجل الحركة",people:"الموظفين",jobs:"الوظايف والصلاحيات",zones:"أسعار الشحن",set:"الإعدادات",notif:"الإشعارات"};
+const PERM_T={sell:"بيع",ord:"طلبات الموقع",move_recv:"استلام",move_issue:"صرف",move_ret:"مرتجع",stock:"مخزوني",all:"كل المخازن",prod:"الأصناف",sup:"الموردين",review:"عكس إذن",cust:"العملاء",revs:"آراء العملاء",fb:"الشكاوى والاقتراحات",exp:"المصروفات",wd:"المسحوبات",rep:"التقارير",log:"سجل الحركة",people:"الموظفين",jobs:"الوظايف والصلاحيات",disc:"الخصومات",zones:"أسعار الشحن",set:"الإعدادات",notif:"الإشعارات"};
 const PERM_LV=["مخفية","يشوف بس","يشوف ويعدّل","يشوف ويعدّل ويحذف"];
 const pplF={q:"",job:"",loc:"",st:""};
 let ppList=[],ppJobs=[],ppSeq=0;
@@ -49,9 +49,11 @@ function ppBusy(btn,fn){
 }
 
 /* ---------- محرر الصلاحيات ---------- */
+/* قبل تحديث القاعدة مفيش صلاحية خصومات، ولو اتبعتت الحفظ كله بيترفض */
+const permKeys=()=>Object.keys(PERM_T).filter(k=>k!=="disc"||hasDisc());
 function ppPermEditor(host,perms){
-  host.innerHTML=PERM_SECTIONS.map(([t,keys])=>`<div class="pp-sec">${esc(t)}</div>`+keys.map(k=>`<fieldset class="pp-perm"><legend>${esc(PERM_T[k])}</legend><div>${PERM_LV.map((l,i)=>`<label><input type="radio" name="pm_${k}" value="${i}" ${Number(perms[k]||0)===i?"checked":""}><span>${l}</span></label>`).join("")}</div></fieldset>`).join("")).join("");
-  return ()=>Object.fromEntries(Object.keys(PERM_T).map(k=>[k,Number(host.querySelector(`[name="pm_${k}"]:checked`).value)]));
+  host.innerHTML=PERM_SECTIONS.map(([t,keys])=>`<div class="pp-sec">${esc(t)}</div>`+keys.filter(k=>permKeys().includes(k)).map(k=>`<fieldset class="pp-perm"><legend>${esc(PERM_T[k])}</legend><div>${PERM_LV.map((l,i)=>`<label><input type="radio" name="pm_${k}" value="${i}" ${Number(perms[k]||0)===i?"checked":""}><span>${l}</span></label>`).join("")}</div></fieldset>`).join("")).join("");
+  return ()=>Object.fromEntries(permKeys().map(k=>[k,Number(host.querySelector(`[name="pm_${k}"]:checked`).value)]));
 }
 
 /* ---------- قائمة الموظفين ---------- */
@@ -404,7 +406,7 @@ async function vJobs(){
 function ppMatrix(perms){
   const hidden=[];
   const body=PERM_SECTIONS.map(([t,keys])=>{
-    const rows=keys.filter(k=>{const on=Number(perms[k])>0;if(!on)hidden.push(PERM_T[k]);return on});
+    const rows=keys.filter(k=>permKeys().includes(k)).filter(k=>{const on=Number(perms[k])>0;if(!on)hidden.push(PERM_T[k]);return on});
     return rows.length?`<div class="pp-sec">${esc(t)}</div><dl class="pp-mx">${rows.map(k=>`<div><dt>${esc(PERM_T[k])}</dt><dd class="lv${Number(perms[k])}">${PERM_LV[perms[k]]||""}</dd></div>`).join("")}</dl>`:"";
   }).join("");
   if(!body)return `<div class="pp-full">مفيش صفحات ظاهرة</div>`;

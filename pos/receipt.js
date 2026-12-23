@@ -106,7 +106,7 @@ function waLink(x){
     ...(x.id?["فاتورة رقم "+saleNo(x)]:[]),"فرع "+branchName(x.loc),saleWhen(x),"",
     ...x.items.map(i=>"• "+[i.name,i.size].filter(Boolean).join(" ")+" × "+i.qty+" = "+m(i.qty*i.price)),
     ...(x.gift?["🎁 هدية: "+x.gift]:[]),
-    ...discLines(x).map(([t,v])=>t+": "+m(v)),...(x.ship>0?["التوصيل: "+m(x.ship)]:[]),...(x.cashback>0?["من رصيد الكاش باك: "+m(x.cashback)]:[]),
+    ...discLines(x).map(([t,v])=>t.replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace("٫",".").replace("٪","%")+": "+m(v)),...(x.ship>0?["التوصيل: "+m(x.ship)]:[]),...(x.cashback>0?["من رصيد الكاش باك: "+m(x.cashback)]:[]),
     "*الإجمالي: "+m(x.total)+"*","الدفع: "+(PAY[x.pay]||"—"),""];
   if(c.earned_points>0)L.push("أضفنا إلى رصيدك "+new Intl.NumberFormat("en-US").format(Math.round(c.earned_points))+" نقطة"+(c.earned_cashback>0?" و"+m(c.earned_cashback)+" كاش باك":"")+" 🎁");
   L.push(c.token?"أكمل تسجيل حسابك من هنا لتحتفظ بنقاطك وتستفيد من هداياك:":c.name?"تابع نقاطك وهداياك من حسابك:":"موقعنا:",joinLink(c));
@@ -148,7 +148,7 @@ async function receiptFromSale(row){
     const [its,card,ord]=await Promise.all([rows(sb.from("sale_items").select("*").eq("sale_id",row.id)),
       row.customer_id?sb.rpc("app_customer_card",{p_id:row.customer_id}).then(r=>r.data&&r.data.found?r.data:null):null,
       can("ord")?sb.from("orders").select("name,phone,subtotal,shipping,discount,cashback_used,gift_name").eq("sale_id",row.id).limit(1).then(r=>(r.data||[])[0]):null,
-      need("settings").catch(()=>{})]);
+      need("settings").catch(()=>{}),loadDiscNotes([row])]);
     const miss=its.map(i=>i.product_id).filter(id=>!S.byId.has(id));
     const old=new Map(miss.length?(await rows(sb.from("products").select("id,name,size_label").in("id",miss))).map(p=>[p.id,p]):[]);
     const items=its.map(i=>{const p=S.byId.get(i.product_id)||old.get(i.product_id)||{};return {name:p.name||"صنف",size:p.size_label||"",qty:i.qty,price:Number(i.price)||0}});
@@ -159,4 +159,26 @@ async function receiptFromSale(row){
       cust:card?{name:card.name,phone:card.phone}:ord?{name:ord.name,phone:ord.phone}:null},can("rep")?row.employee:"");
   }catch(e){toast(e.message,true)}
 }
-const saleParts=s=>[["خصم مستوى العميل",Number(s.level_discount)||0],["خصم كود "+(s.code||""),Number(s.code_discount)||0]];
+/* اسم الخصم من مصدره: manual يدوي · manager خصم المدير · level مستوى العميل · code كود. الاسم اللي المدير كتبه بيتسجل برقم الخصم */
+const discNotes=new Map(),pTxt=p=>num(Math.round((Number(p)||0)*100)/100)+"٪";
+function discT({source,percent,note,disc_id,code}){
+  if(note&&disc_id)discNotes.set(disc_id,note);
+  const n=note||discNotes.get(disc_id)||"",p=Number(percent)>0?" "+pTxt(percent):"";
+  return source==="manager"?`خصم${p} من المدير${n?": "+n:""}`:source==="level"?"خصم مستوى العميل":source==="code"?("خصم كود "+(code||"")).trim():"خصم إضافي"+p;
+}
+/* أجزاء خصم الفاتورة، من رد البيع أو من صف المبيعات. مجموعهم = الخصم كله */
+function saleDisc(s){
+  const n=v=>Number(v)||0,all=n(s.discount_amount??s.discount),percent=n(s.discount_pct??s.disc_percent),mgr=n(s.mgr_discount),level=n(s.level_discount);
+  /* فواتير قديمة: خصم الكود ما كانش متسجل لوحده */
+  const code=s.code&&!s.disc_source&&!level&&!n(s.code_discount)&&s.subtotal!=null?Math.max(0,r2(all-r2(n(s.subtotal)*percent/100))):n(s.code_discount);
+  return [{source:"manager",amount:mgr,percent,disc_id:s.disc_id,note:s.disc_note},{source:"level",amount:level},{source:"code",amount:code,code:s.code},
+    {source:"manual",amount:r2(all-mgr-level-code),percent:s.disc_source?percent:0}].filter(x=>x.amount>0);
+}
+const saleParts=s=>saleDisc(s).map(x=>[discT(x),x.amount]);
+/* أسماء خصومات المدير بتاعة فواتير قديمة. للي معاه التقرير، ولغيره الخصم بيتكتب من غير الاسم */
+async function loadDiscNotes(sales){
+  const need=sales.filter(s=>s.disc_id&&!discNotes.has(s.disc_id));if(!need.length||!can("rep"))return;
+  const months=[...new Set(need.map(s=>cairoInput(s.created_at).slice(0,7)))];
+  await Promise.all(months.map(async m=>{const {data}=await sb.rpc("app_disc_report",{p_year:+m.slice(0,4),p_month:+m.slice(5)});(data||[]).forEach(discT)})).catch(()=>{});
+  need.forEach(s=>{if(!discNotes.has(s.disc_id))discNotes.set(s.disc_id,"")});
+}

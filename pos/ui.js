@@ -88,17 +88,16 @@ const loadJsQR=()=>loadJsQR.p??=new Promise((ok,no)=>{const s=document.createEle
 let beepCtx=null;
 function beep(ok){try{beepCtx??=new (window.AudioContext||window.webkitAudioContext)();beepCtx.resume();const o=beepCtx.createOscillator(),g=beepCtx.createGain();o.frequency.value=ok?1150:260;g.gain.setValueAtTime(.16,beepCtx.currentTime);g.gain.exponentialRampToValueAtTime(.001,beepCtx.currentTime+(ok?.14:.3));o.connect(g).connect(beepCtx.destination);o.start();o.stop(beepCtx.currentTime+.32)}catch(e){}
   if(navigator.vibrate)navigator.vibrate(ok?60:[60,60,60])}
-/* كود العميل من الكيو آر بتاعه: لينك الموقع وفيه c= */
-function custCode(raw){const m=String(raw).trim().match(/^https?:\/\/\S*[?&]c=([^&#\s]+)/i);if(!m)return "";try{return decodeURIComponent(m[1]).toUpperCase()}catch(e){return ""}}
+/* رمز العميل من الكيو آر بتاعه: لينك الموقع وفيه m=. الرمز مش كود الخصم */
+const custToken=raw=>(String(raw).trim().match(/^https?:\/\/\S*[?&]m=([0-9a-f]{32})(?=[&#]|$)/i)||[])[1]||"";
 /* من غير خيارات = كاشير البيع. onHit:p=>اتضاف ولا لأ · lines:()=>[{p,qty,sub}] · onPlus/onMinus:p · foot:()=>نص الزرار تحت · onFoot · onClose
-   onCust:code=>نص رسالة أو false (كيو آر عميل) · custOnly:true الماسح للعملاء بس · head:()=>html فوق الأصناف · onHead:el=>ربط أزراره */
+   onCust:q=>نص رسالة أو false (كيو آر عميل، أو كوده مكتوب بالإيد. q بتتبعت لـ findCust زي ما هي) · custOnly:true الماسح للعملاء بس · head:()=>html فوق الأصناف · onHead:el=>ربط أزراره */
 const sellScan=()=>({title:"كاشير",onHit:p=>addCart(p.id),
-  onCust:async code=>{const c=await findCust({p_code:code});if(!c)return false;await setCust(c,true);S.cust.asked=false;return "العميل: "+c.name},
+  onCust:async q=>{const c=await findCust(q);if(!c)return false;await setCust(c);S.cust.asked=false;return "العميل: "+c.name},
   head:()=>{const c=S.cust,q=S.codeInfo;
-    if(!c||!c.id)return q?`<div class="sccust"><div class="sp"><b>كود خصم ${esc(S.code)}</b><div class="muted">بتاع ${esc(q.owner_name||"عميل تاني")} · خصم ${pctTxt(q.pct)}</div></div></div>`:"";
-    return `<div class="sccust"><div class="sp"><b>${esc(c.name||"عميل")}</b><div class="muted">${esc(custLine(c))}</div></div>${c.asked===false?`<button class="btn ghost" data-co>افتح صفحة العميل</button><button class="btn" data-cg>كمّل البيع</button>`:""}${c.scanned?`<button class="btn ghost" data-cf>${FRIEND}</button>`:""}</div>`},
-  onHead:el=>{const o=el.querySelector("[data-co]"),g=el.querySelector("[data-cg]"),f=el.querySelector("[data-cf]");
-    if(f)f.onclick=async()=>{f.disabled=true;const ok=await friendCode();if(!scan)return;scMsg(ok?"اتحسب كود خصم. رقم المشتري بيتكتب في السلة":"وجّه الكاميرا على كيو آر المنتج");drawScan()};
+    if(!c||!c.id)return q?`<div class="sccust"><div class="sp"><b>كود خصم ${esc(S.code)}</b><div class="muted">بتاع ${esc(q.owner_name||"عميل تاني")} ${q.pct>0?" · خصم "+pctTxt(q.pct):""}</div></div></div>`:"";
+    return `<div class="sccust"><div class="sp"><b>${esc(c.name||"عميل")}</b><div class="muted">${esc(custLine(c))}</div></div>${c.asked===false?`<button class="btn ghost" data-co>افتح صفحة العميل</button><button class="btn" data-cg>كمّل البيع</button>`:""}</div>`},
+  onHead:el=>{const o=el.querySelector("[data-co]"),g=el.querySelector("[data-cg]");
     if(o)o.onclick=()=>goCustomer(S.cust.id);
     if(g)g.onclick=()=>{S.cust.asked=true;if(S.cart.size){closeScan();openCart()}else{scMsg("امسح منتجات الفاتورة");drawScan()}}},
   lines:()=>[...S.cart].reverse().map(([id,qty])=>{const p=S.byId.get(id);return {p,qty,sub:money2(p.price)}}),
@@ -190,19 +189,24 @@ async function startCam(st){
     if(h.retry)$("#scre").onclick=()=>startCam(st);
     if(h.copy)$("#sccp").onclick=async()=>{await copyText(location.href)?toast("اللينك اتنسخ. الصقه في كروم"):toast("النسخ ما اشتغلش. افتح "+location.host+" من كروم",true)}}
 }
+/* من صفحة العملاء: المسح بيفتح صفحة العميل */
+function scanToCustomer(){
+  let id="";
+  openScan({title:"كيو آر العميل",custOnly:true,onCust:async q=>{const c=await findCust(q);if(!c)return false;id=c.user_id;return "العميل: "+(c.name||"من غير اسم")},onClose:()=>{if(id)goCustomer(id)}});
+}
 /* كيو آر العميل الأول، وبعده المنتجات. الكود المكتوب بالإيد ممكن يكون كود عميل كمان */
-async function custHit(code){
+async function custHit(q){
   const st=scan;if(st.busy)return;st.busy=true;scMsg("بندوّر على العميل...");
-  let m=false;try{m=await st.o.onCust(code)}catch(e){m=null;if(scan===st)scMsg(e.message)}
+  let m=false;try{m=await st.o.onCust(q)}catch(e){m=null;if(scan===st)scMsg(e.message)}
   st.busy=false;if(scan!==st)return;
-  beep(!!m);if(m===false)scMsg("الكود ده مش لعميل عندنا");
+  beep(!!m);if(m===false)scMsg(q.p_code?"الكود ده مش لعميل عندنا":"الكيو آر ده مش لعميل عندنا");
   if(m){scMsg(m);flashScan(true);if(st.o.custOnly)closeScan();else drawScan()}
 }
 function flashScan(ok){const f=$("#scfr");f.classList.remove("ok","no");void f.offsetWidth;f.classList.add(ok?"ok":"no")}
 function scanHit(raw,typed){
-  const t=norm(raw),link=custCode(raw),p=exactCode(t);
+  const t=norm(raw),link=custToken(raw),p=exactCode(t);
   if(link||typed&&(scan.o.custOnly||scan.o.onCust&&!p&&/^[a-z0-9]{5,12}$/.test(t))){
-    if(scan.o.onCust)return custHit(link||t.toUpperCase());
+    if(scan.o.onCust)return custHit(link?{p_token:link.toLowerCase()}:{p_code:t.toUpperCase()});
     beep(false);scMsg("ده كيو آر عميل، مش منتج");return}
   if(scan.o.custOnly){beep(false);scMsg("ده مش كيو آر عميل");return}
   if(!p){beep(false);scMsg("الكود ده مش لمنتج عندنا");return}

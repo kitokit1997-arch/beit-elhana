@@ -59,6 +59,8 @@ const czRow=(label,value,cls="")=>`<div class="cz-row ${cls}"><span>${label}</sp
 function czProduct(x,price){
   return S.byId.get(x.product_id)||{id:x.product_id,code:x.code||"",name:x.name,size_label:x.size,price};
 }
+/* كل خصم باسمه ومصدره. قبل تحديث القاعدة القايمة فاضية */
+const czDisc=d=>(d.discount_by||[]).map(r=>[discT(r),num(czN(r.bills))+" فاتورة",r.amount]);
 function czBranch(d){
   if(czEmpty(d))return `<div class="card cz-empty">مفيش أي حركة في اليوم ده</div>`;
   const pay=d.pay||{},ret=d.returns||{},sold=d.sold||[],cats=d.by_category||[],stock=d.stock||[],moves=d.moves||[],exps=d.expenses||[];
@@ -66,7 +68,7 @@ function czBranch(d){
   return `<div class="card cz-cash"><span>الكاش المفروض يكون في الدرج</span><b class="cz-big">${money2(d.expected_cash)}</b>
     ${czRow("مبيعات كاش",money2(pay.cash))}${czRow("− مرتجعات كاش",money2(ret.cash))}${czRow("− مصروفات",money2(d.expenses_total))}
     <div class="muted">من غير أي فكة كانت في الدرج أول اليوم.</div></div>`
-  +czSec("المبيعات حسب طريقة الدفع",money2(czSales(d)),CZ_PAY.map(([k,t])=>czRow(t,money2(pay[k]))).join("")+czRow("عدد الفواتير",num(czN(d.bills)))+czRow("الخصومات",money2(d.discount)),true)
+  +czSec("المبيعات حسب طريقة الدفع",money2(czSales(d)),CZ_PAY.map(([k,t])=>czRow(t,money2(pay[k]))).join("")+czRow("عدد الفواتير",num(czN(d.bills)))+czRow("الخصومات",money2(d.discount))+czDisc(d).map(([t,n,v])=>czRow(`${esc(t)} <span class="muted">${esc(n)}</span>`,money2(v),"cz-sub")).join(""),true)
   +czSec("المباع من كل قسم",num(qty)+" قطعة",cats.map(c=>czRow(`${esc(c.category||"من غير قسم")} <span class="muted">× ${num(czN(c.qty))}</span>`,money2(c.total))).join("")||`<div class="muted">مفيش مبيعات</div>`,true)
   +czSec("المباع من كل صنف",num(sold.length)+" صنف",sold.map(x=>prodRow(czProduct(x,czN(x.qty)?czN(x.total)/czN(x.qty):null),{right:`<span class="cz-qty"><b>× ${num(czN(x.qty))}</b><span>${money2(x.total)}</span></span>`})).join("")||`<div class="muted">مفيش مبيعات</div>`)
   +czSec("تغييرات المخزون",num(stock.length)+" صنف",(stock.map(x=>prodRow(czProduct(x,null),{
@@ -112,7 +114,7 @@ function czTextBranch(d){
   return [head,
     `الكاش المفروض يكون في الدرج: ${money2(d.expected_cash)}`,
     `مبيعات كاش ${money2(pay.cash)} − مرتجعات كاش ${money2(ret.cash)} − مصروفات ${money2(d.expenses_total)}`,
-    ...part("المبيعات:",[...CZ_PAY.map(([k,t])=>`${t}: ${money2(pay[k])}`),`الإجمالي: ${money2(czSales(d))}`,`عدد الفواتير: ${num(czN(d.bills))}`,`الخصومات: ${money2(d.discount)}`]),
+    ...part("المبيعات:",[...CZ_PAY.map(([k,t])=>`${t}: ${money2(pay[k])}`),`الإجمالي: ${money2(czSales(d))}`,`عدد الفواتير: ${num(czN(d.bills))}`,`الخصومات: ${money2(d.discount)}`,...czDisc(d).map(([t,n,v])=>`- ${t} (${n}): ${money2(v)}`)]),
     ...part("المباع من كل قسم:",(d.by_category||[]).map(c=>`${c.category||"من غير قسم"}: ${num(czN(c.qty))} (${money2(c.total)})`)),
     ...part("المباع من كل صنف:",(d.sold||[]).map(x=>`${czName(x)} × ${num(czN(x.qty))} = ${money2(x.total)}`)),
     ...part("تغييرات المخزون:",(d.stock||[]).map(x=>`${czName(x)}: ${czChanges(x).map(([t,n])=>`${t} \u200e${czSigned(n)}`).join("، ")} (الباقي ${num(czN(x.balance))})`)),

@@ -47,3 +47,4 @@ details[open].cz-sec>summary::before,details[open].cz-branch>summary::before,det
   #czprint .pnm{display:block;overflow:visible}
   #czprint .prow,#czprint .cz-row,#czprint tr{break-inside:avoid}
 }
+.cz-row.cz-sub{padding-inline-start:14px;font-size:14px}.cz-row.cz-sub b{font-weight:600}

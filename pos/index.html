@@ -209,6 +209,7 @@ main .card>.row input[type=date]{width:100%;min-width:0;max-width:100%!important
 .blnm{flex:1;min-width:0;line-height:1.45}.blnm b{font-size:15px;color:var(--green)}.blnm small{display:block;font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bltop>svg{width:22px;height:22px;color:var(--cta-d);transition:transform .24s var(--ease)}.bill.open .bltop>svg{transform:rotate(180deg)}
 .bllines{display:none;flex:0 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;border-top:1px solid var(--line);margin-bottom:8px}.bill.open .bllines{display:block}
+.blcut{margin:0 4px 6px;font-size:14px;line-height:1.45;color:var(--ok)}.blcut span{min-width:0;overflow-wrap:anywhere}.blcut b{white-space:nowrap}.cartnote{margin-top:12px;padding:10px 14px;border-radius:14px;background:#F3E3C4;color:var(--cta-d);font-weight:700}
 .bllines .line{padding:8px 2px}.bllines .nm{min-width:0;overflow-wrap:anywhere}.bllines .step button{width:44px;height:44px}
 .blfoot{display:flex;gap:8px;align-items:center;justify-content:center}.bill:not(.empty) .scan-cta{min-height:52px;padding:0 16px;border:0;font-size:17px;animation:none;box-shadow:none}
 .blgo{flex:1;min-width:0;min-height:52px;padding:0 16px;justify-content:space-between;white-space:nowrap}.blgo b{font-size:17px;color:var(--gold)}
@@ -224,7 +225,7 @@ main .card>.row input[type=date]{width:100%;min-width:0;max-width:100%!important
 /* النوافذ */
 .sheet{animation:fade .12s}.sheet .box{border-radius:28px 28px 0 0;animation:up .2s var(--ease);padding-bottom:calc(16px + env(safe-area-inset-bottom))}
 .step button{border-radius:50%;background:var(--green);border:0;color:#fff;width:40px;height:40px}.step button:first-child{background:var(--sand);color:var(--cta-d)}.step b{min-width:24px;text-align:center}
-.custbox{margin-top:14px;padding:14px;border-radius:22px 22px 22px 8px;background:var(--sand)}.custbox label{display:block;margin-top:8px;font-weight:600;font-size:14px}.custbox .cutop{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.cutags{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.sumrow{display:flex;justify-content:space-between;gap:10px;padding:3px 0}.cartsum{margin-top:14px;padding-top:10px;border-top:1px solid var(--line)}.cartsum .muted{line-height:1.6}
+.custbox{margin-top:14px;padding:14px;border-radius:22px 22px 22px 8px;background:var(--sand)}.custbox label{display:block;margin-top:8px;font-weight:600;font-size:14px}.custbox .cutop{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.cutags{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.sumrow{display:flex;justify-content:space-between;gap:10px;padding:3px 0}.cartsum{margin-top:14px;padding-top:10px;border-top:1px solid var(--line)}.cartsum .muted{line-height:1.6}.cartsum .sumrow{gap:10px}.cartsum .sumrow b{white-space:nowrap}
 .cuinfo{min-height:22px;margin-top:6px;font-weight:700;font-size:14px;color:var(--ok)}
 .donebox{text-align:center;display:flex;flex-direction:column;gap:12px}.donebox h2{margin:0}.bigtotal{font-size:30px;font-weight:800}.ptsline{background:var(--sand);border-radius:20px;padding:12px}
 .tick{width:84px;height:84px;margin:4px auto 0;fill:none;stroke:var(--ok);stroke-width:4;stroke-linecap:round;stroke-linejoin:round}.tick circle{stroke-dasharray:183;animation:draw .6s var(--ease) both}.tick path{stroke-dasharray:44;animation:draw2 .4s .35s var(--ease) both}
@@ -378,7 +379,7 @@ const PAGE_NEEDS={move:["sups"],sup:["sups"],log:["names"],ord:["settings"],zone
 let needs={};
 function need(k){const n=needs;return n[k]??=LOADERS[k]().then(()=>{n[k].done=true},e=>{delete n[k];throw e})}
 /* ملفات باقي الصفحات: بتتحمّل بالترتيب بعد ما الشاشة الأولى تظهر، أو قبلها لو الصفحة المفتوحة محتاجاها */
-const EXTRA=["move","money","people","cust","close","notif","rep"],extraDone={};
+const EXTRA=["move","money","people","cust","close","notif","rep","disc"],extraDone={};
 function extras(){return extras.p??=Promise.all(EXTRA.map(n=>extraDone[n]||new Promise((ok,no)=>{
   document.body.insertAdjacentHTML("beforeend",`<link rel="stylesheet" href="${n}.css?v=5">`);
   const s=document.createElement("script");s.src=n+".js?v=5";s.async=false;
@@ -415,7 +416,7 @@ async function boot(){
 function clearLocal(){
   try{localStorage.removeItem(CAT_KEY)}catch(e){}
   needs={};ordSeen=null;ordNew=0;fbNew=0;S.cart.clear();
-  Object.assign(S,{me:null,view:null,lastView:null,tab:{},billOpen:false,q:"",cat:"",stock:new Map(),names:[],settings:new Map(),sups:[],supItems:[],custs:[],levels:[],prodAll:null,lastSale:null,paid:"",cust:null,code:null,codeInfo:null,saleReq:null,cartN:0});
+  Object.assign(S,{me:null,view:null,lastView:null,tab:{},billOpen:false,q:"",cat:"",stock:new Map(),names:[],settings:new Map(),sups:[],supItems:[],custs:[],levels:[],prodAll:null,lastSale:null,paid:"",cust:null,code:null,codeInfo:null,saleReq:null,saleLost:null,srvNum:null,oldDb:undefined,cartN:0});mgrDisc=null;clearTimeout(mgrT);discNotes.clear();
 }
 function renderLogin(msg){
   $("#root").innerHTML=`<div class="login"><img class="login-logo" src="brand.webp" alt="" width="130" height="120"><h1>بيت الهنا</h1><div class="muted">الكاشير والمخزون</div>
@@ -430,17 +431,19 @@ function renderLogin(msg){
     S.view=null;navCur={i:navCur.i};boot()};
 }
 /* ---------- shell ---------- */
-const PAGE_T={sell:"بيع",ord:"طلبات الموقع",move:"المخزون",stock:"مخزون الفرع",all:"المخزون",prod:"الأصناف",sup:"الموردين",review:"عكس الأذونات",cust:"العملاء",revs:"آراء العملاء",fb:"شكاوى ومقترحات",exp:"المصروفات",close:"تقفيلة اليوم",rep:"التقرير",log:"الحركة",people:"الموظفين",jobs:"الوظايف والصلاحيات",zones:"مناطق الشحن",set:"الإعدادات",me:"صفحتي"};
+const PAGE_T={sell:"بيع",ord:"طلبات الموقع",move:"المخزون",stock:"مخزون الفرع",all:"المخزون",prod:"الأصناف",sup:"الموردين",review:"عكس الأذونات",cust:"العملاء",revs:"آراء العملاء",fb:"شكاوى ومقترحات",exp:"المصروفات",close:"تقفيلة اليوم",rep:"التقرير",log:"الحركة",people:"الموظفين",jobs:"الوظايف والصلاحيات",disc:"الخصومات",zones:"مناطق الشحن",set:"الإعدادات",me:"صفحتي"};
 const PAGE_SHORT={stock:"الرصيد",all:"الأرصدة",review:"عكس إذن",revs:"الآراء",fb:"الشكاوى",close:"التقفيلة",log:"السجل",jobs:"الوظايف",zones:"الشحن"};
 /* الصفحات موزعة على ملفات بتتحمّل بعد ده، فبنوصلها بالاسم */
-const PAGE_FN={sell:"vSell",ord:"vOrders",move:"vMove",stock:"vStock",all:"vAll",prod:"vProd",sup:"vSup",review:"vReview",cust:"vCust",revs:"vRevs",fb:"vFb",exp:"vExp",close:"vClose",rep:"vRep",log:"vLog",people:"vPeople",jobs:"vJobs",zones:"vZones",set:"vSet",me:"vMe"};
-const GROUPS=[["sell","بيع","sell",["sell"]],["ord","الطلبات","bag",["ord"]],["inv","المخزون","box",["move","stock","all","prod","sup","review"]],["cust","العملاء","cust",["cust","revs","fb"]],["exp","المصروفات","exp",["exp"]],["money","الحسابات","rep",["rep","close","log"]],["admin","الإدارة","gear",["people","jobs","zones","set"]],["me","صفحتي","staff",["me"]]];
+const PAGE_FN={sell:"vSell",ord:"vOrders",move:"vMove",stock:"vStock",all:"vAll",prod:"vProd",sup:"vSup",review:"vReview",cust:"vCust",revs:"vRevs",fb:"vFb",exp:"vExp",close:"vClose",rep:"vRep",log:"vLog",people:"vPeople",jobs:"vJobs",disc:"vDisc",zones:"vZones",set:"vSet",me:"vMe"};
+const GROUPS=[["sell","بيع","sell",["sell"]],["ord","الطلبات","bag",["ord"]],["inv","المخزون","box",["move","stock","all","prod","sup","review"]],["cust","العملاء","cust",["cust","revs","fb"]],["exp","المصروفات","exp",["exp"]],["money","الحسابات","rep",["rep","close","log"]],["admin","الإدارة","gear",["people","jobs","disc","zones","set"]],["me","صفحتي","staff",["me"]]];
 /* حركة المخزون 3 صفحات في نفس الشريط، وكل واحدة ليها صلاحيتها */
 const MV_TABS=[["receive","استلام","move_recv"],["issue","صرف","move_issue"],["ret","مرتجع","move_ret"]];
 const groupOf=v=>(GROUPS.find(g=>g[3].includes(v))||GROUPS[0])[0];
 /* ---------- الصلاحيات: 0 مفيش، 1 قراءة، 2 وتعديل، 3 وحذف ---------- */
 const isMgr=()=>!!S.me&&S.me.role==="manager";
-function permLv(p){if(!S.me)return 0;if(isMgr()||p==="me")return 3;
+/* صلاحية الخصومات بتوصل مع تحديث القاعدة. قبله الصفحة مخفية عن الكل */
+const hasDisc=()=>!!S.me&&"disc" in (S.me.perms||{});
+function permLv(p){if(!S.me||p==="disc"&&!hasDisc())return 0;if(isMgr()||p==="me")return 3;
   const v=k=>Number((S.me.perms||{})[k])||0;return p==="move"?Math.max(v("move_recv"),v("move_issue"),v("move_ret")):v(p)}
 const can=p=>permLv(p)>=1,canEdit=(p=S.view)=>permLv(p)>=2,canDel=(p=S.view)=>permLv(p)>=3;
 function myLocs(){const l=S.me&&S.me.locs||[];return isMgr()||l.includes("*")?S.locs:S.locs.filter(x=>l.includes(x.id)||x.id===S.me.location_id)}
@@ -649,7 +652,7 @@ let sellPl=null;
 function paintLastSale(){const el=$("#lrs");if(!el)return;const x=S.lastSale;el.innerHTML=x&&x.loc===S.loc?`<button class="chip">فاتورة آخر بيعة</button>`:"";if(el.firstChild)el.firstChild.onclick=()=>receiptSheet(S.lastSale)}
 function vSell(){
   $("#main").innerHTML=`<div class="row pghead"><h2 class="sp">بيع</h2><span id="lrs"></span><span id="lp"></span></div><div id="camask"></div><div id="pl"></div>`;
-  paintLastSale();camAsk();locPick($("#lp"),render);
+  paintLastSale();camAsk();loadDisc();locPick($("#lp"),render);
   const add=(p,el)=>{const ok=addCart(p.id);if(ok)flyToCart(el&&(el.closest(".prow")||el).querySelector(".ppic img")||el);return ok};
   sellPl=prodList($("#pl"),{st:S,pool:()=>S.prods,loc:S.loc,showQty:true,right:p=>`<div class="pstep" data-st="${esc(p.id)}"></div>`,
     sub:p=>isBundle(p.id)?" عرض: "+esc(bundleContents(p.id)):"",onPick:add,onDraw:paintSteps});
@@ -677,7 +680,7 @@ function drawCart(){
   const names=[...ids.filter(id=>id===S.lastAdd),...ids.filter(id=>id!==S.lastAdd)].map(id=>S.byId.get(id).name).join("، ");
   el.innerHTML=`<div class="cartbar"><section class="bill ${n?S.cartN?"":"pop":"empty"} ${S.billOpen?"open":""}" id="bill" aria-label="الفاتورة">
     <button type="button" class="bltop" id="bltop" aria-expanded="${!!S.billOpen}" aria-controls="bllines"><i>${ic.sell}${n?`<em class="${S.cartN!==n?"bump":""}">${num(n)}</em>`:""}</i><span class="blnm"><b>الفاتورة</b><small>${esc(names)}</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg></button>
-    <div class="bllines" id="bllines">${ids.map(id=>{const p=S.byId.get(id),q=S.cart.get(id);return `<div class="line">${picOf(p)?`<img src="${picUrl(p)}" alt="">`:""}<div class="nm">${esc(p.name)}<div class="muted">${esc(p.size_label||"")} · ${money2((Number(p.price)||0)*q)}</div></div><div class="step"><button type="button" data-bm="${esc(id)}" aria-label="نقص ${esc(p.name)}">−</button><b>${num(q)}</b><button type="button" data-bp="${esc(id)}" aria-label="زود ${esc(p.name)}">+</button></div></div>`}).join("")||`<div class="muted plnone">الفاتورة فاضية. دوس على منتج أو امسحه.</div>`}${c.sub!==c.total?`<div class="sumrow muted"><span>قبل الخصم</span><span>${money2(c.sub)}</span></div>`:""}</div>
+    <div class="bllines" id="bllines">${ids.map(id=>{const p=S.byId.get(id),q=S.cart.get(id);return `<div class="line">${picOf(p)?`<img src="${picUrl(p)}" alt="">`:""}<div class="nm">${esc(p.name)}<div class="muted">${esc(p.size_label||"")} · ${money2((Number(p.price)||0)*q)}</div></div><div class="step"><button type="button" data-bm="${esc(id)}" aria-label="نقص ${esc(p.name)}">−</button><b>${num(q)}</b><button type="button" data-bp="${esc(id)}" aria-label="زود ${esc(p.name)}">+</button></div></div>`}).join("")||`<div class="muted plnone">الفاتورة فاضية. دوس على منتج أو امسحه.</div>`}</div>${n?c.rows.map(r=>`<div class="sumrow blcut"><span>${esc(r.t)}</span><b>− ${money2(r.v)}</b></div>`).join(""):""}
     <div class="blfoot"><button type="button" class="scan-cta" id="scn">${ic.scan}<span>كاشير</span></button>${n?`<button type="button" class="btn blgo" id="oc"><span>كمّل البيع</span><b>${money2(c.total)}</b></button>`:""}</div></section></div>`;
   S.cartN=n;
   $("#bllines").scrollTop=top;
@@ -692,28 +695,65 @@ function drawCart(){
 const DISCOUNT={};  /* نسبة الخصم الإضافي لكل مكان، للمدير بس */
 function discPct(){return isMgr()?(DISCOUNT[S.loc]||0):0}
 const pctTxt=f=>num(Math.round((Number(f)||0)*10000)/100)+"٪";
-/* الخصم اللي هيتحسب: كود واحد للفاتورة. من غير كود، العميل المسجل بياخد خصم مستواه */
+/* خصم المستوى أو الكود: كود واحد للفاتورة. من غير كود، العميل المسجل بياخد خصم مستواه */
 function cartRule(){
   const q=S.codeInfo,c=S.cust&&S.cust.card,lv=x=>x&&x!=="—"?" ("+x+")":"";
-  if(q)return q.own?{pct:Number(q.pct)||0,own:true,t:"خصم مستوى العميل"+lv(q.owner_level),why:"الكود ده بتاع العميل نفسه، فبياخد خصم مستواه."}
-    :{pct:Number(q.pct)||0,t:"خصم كود "+S.code,why:"الكود بتاع "+(q.owner_name||"عميل تاني")+"، وهياخد عمولة "+pctTxt(q.commission_pct)+"."+(c&&c.own_pct>q.pct?" خصم مستوى العميل أعلى ("+pctTxt(c.own_pct)+")، امسح الكود لو عايز تستخدمه.":"")};
-  return c&&c.own_pct>0?{pct:Number(c.own_pct),own:true,t:"خصم مستوى العميل"+lv(c.level),why:"عشان هو عميل مسجل، من غير ما تكتب كود."}:{pct:0,t:"",why:""};
+  if(q)return q.own?{pct:Number(q.pct)||0,src:"level",t:"خصم مستوى العميل"+lv(q.owner_level),why:"الكود ده بتاع العميل نفسه"+(q.pct>0?"، فبياخد خصم مستواه.":".")}
+    :{pct:Number(q.pct)||0,src:"code",t:"خصم كود "+S.code,why:"الكود بتاع "+(q.owner_name||"عميل تاني")+(q.commission_pct>0?"، وهياخد عمولة "+pctTxt(q.commission_pct):"")+"."+(c&&c.own_pct>q.pct?" خصم مستوى العميل أعلى ("+pctTxt(c.own_pct)+")، امسح الكود لو عايز تستخدمه.":"")};
+  return c&&c.own_pct>0?{pct:Number(c.own_pct),src:"level",t:"خصم مستوى العميل"+lv(c.level),why:"عشان هو عميل مسجل، من غير ما تكتب كود."}:{pct:0,src:"level",t:"",why:""};
 }
-/* نفس ترتيب السيرفر: الخصم الإضافي الأول، وبعده خصم المستوى أو الكود على الباقي، وكل خطوة لأقرب قرش */
-function cartNums(){const pct=discPct(),rule=cartRule();let sub=0;
-  /* الحساب بالقرش الصحيح عشان ما يفرقش عن السيرفر */
+/* ---------- خصم المدير ----------
+   الساري للبايع ده في الفرع ده. بيتجدد مع فتح البيع والسلة، وقبل التسجيل، وكل دقيقة، ولحظة ما مدته تخلص.
+   S.oldDb = القاعدة لسه ما اتحدثتش: مفيش خصم مدير، والبيع بـ v4 وبحسابه القديم */
+let mgrDisc=null,mgrT=0,mgrSkew=0,mgrRun=0;
+const noFn=e=>!!e&&e.code==="PGRST202";
+const mgrNow=()=>mgrDisc&&mgrDisc.loc===S.loc&&!S.oldDb&&Date.now()+mgrSkew<Date.parse(mgrDisc.ends_at)?mgrDisc:null;
+async function loadDisc(){
+  const loc=S.loc,me=S.me;if(!me||!loc||!canEdit("sell"))return;
+  const run=++mgrRun,key=()=>{const m=mgrNow();return [m&&m.id,m&&m.percent,m&&m.note,!!S.oldDb].join("|")},old=mgrKey;
+  let r;try{r=await sb.rpc("app_disc_now",{p_location:loc})}catch(e){r={error:e}}
+  if(S.me!==me||S.loc!==loc||run!==mgrRun)return;
+  if(r.error&&!noFn(r.error))return;  /* النت وقع: آخر خصم معروف بيفضل، والسيرفر بيراجع الإجمالي ساعة التسجيل */
+  const d=r.data;S.oldDb=!!r.error;mgrDisc=d&&d.found?{...d,loc}:null;
+  clearTimeout(mgrT);
+  if(d&&d.now)mgrSkew=Date.parse(d.now)-Date.now();
+  if(mgrDisc){discNotes.set(d.id,d.note||"");mgrT=setTimeout(loadDisc,Math.min(Math.max(Date.parse(d.ends_at)-Date.now()-mgrSkew,0)+400,864e5))}
+  mgrKey=key();if(mgrKey===old)return;
+  drawCart();
+  if(cartDraw&&!saleBusy)cartDraw(null);
+}
+let mgrKey="||false";
+setInterval(()=>{if(S.me&&S.view==="sell"&&!document.hidden)loadDisc()},60000);
+document.addEventListener("visibilitychange",()=>{if(S.me&&S.view==="sell"&&!document.hidden)loadDisc()});
+/* نفس حساب السيرفر، بالقرش الصحيح. الخصومات ما بتتجمعش: الأكبر بس، ولو اتساووا فالترتيب يدوي ثم المدير ثم المستوى أو الكود */
+function cartNums(){
+  const pct=discPct(),rule=cartRule(),m=mgrNow();let sub=0;
   for(const [id,q] of S.cart)sub+=Math.round((Number(S.byId.get(id).price)||0)*100)*q;
-  const part=(v,f)=>Math.floor((v*Math.round(f*1e6)+5e5)/1e6),disc=part(sub,pct/100),net=sub-disc,ruleDisc=part(net,rule.pct);
-  return {sub:sub/100,disc:disc/100,pct,rule,ruleDisc:ruleDisc/100,total:(net-ruleDisc)/100}}
+  const part=(v,ppm)=>Math.floor((v*ppm+5e5)/1e6),man=Math.round(pct*1e4),rp=Math.round(rule.pct*1e6);
+  const out=(cut,l,src)=>({sub:sub/100,total:(sub-cut)/100,pct,rule,src,rows:l.filter(x=>x.v>0).map(x=>({...x,v:x.v/100}))});
+  const manT="خصم إضافي "+pTxt(pct),ruleT=rule.t+" "+pctTxt(rule.pct);
+  if(S.oldDb){  /* v4: الخصم الإضافي الأول، وبعده المستوى أو الكود على الباقي */
+    const a=part(sub,man),b=part(sub-a,rp);return out(a+b,[{t:manT,v:a},{t:ruleT,v:b,why:rule.why}],a?"manual":b?rule.src:null);
+  }
+  /* السيرفر قال إجمالي مختلف لنفس السلة بالظبط: كلامه هو اللي بيتعرض */
+  const f=S.srvNum;
+  if(f&&f.sig===cartSig()){sub=Math.round(f.subtotal*100);const v=Math.round(f.discount*100);return out(v,[{t:discT({source:f.disc_source,percent:f.disc_percent,note:m&&m.note,code:S.code}),v}],f.disc_source)}
+  const l=[{src:"manual",p:man,t:manT},{src:"manager",p:m?Math.round(m.percent*1e4):0,t:m?discT({source:"manager",percent:m.percent,note:m.note,disc_id:m.id}):""},{src:rule.src,p:rp,t:ruleT,why:rule.why}];
+  const top=l.reduce((a,x)=>x.p>a.p?x:a),v=part(sub,top.p);
+  return out(v,[{...top,v}],top.p?top.src:null);
+}
+const cartSig=()=>JSON.stringify([S.loc,...S.cart,S.code,S.cust&&(S.cust.id||S.cust.phone),S.cust&&S.cust.card&&S.cust.card.own_pct,S.codeInfo&&S.codeInfo.pct,discPct(),mgrKey,[...S.cart.keys()].map(id=>S.byId.get(id).price)]);
 function changeHtml(){
   const paid=Number(S.paid);if(!(paid>0))return "";
   const d=r2(paid-cartNums().total);
   return d<0?`<span class="bad">ناقص ${money2(-d)}</span>`:`الباقي للعميل <b>${money2(d)}</b>`;
 }
 /* ---------- عميل الفاتورة ---------- */
-let cartDraw=null;  /* إعادة رسم السلة المفتوحة، لو مفتوحة */
+let cartDraw=null;  /* إعادة رسم السلة المفتوحة، لو مفتوحة. القيمة رسالة بتظهر فوق الإجمالي، وnull = الخصم اتغيّر من برة */
+let saleBusy=false;  /* بيعة بتتسجل دلوقتي */
 const redrawCart=()=>{if(cartDraw)cartDraw()};
-async function findCust(q){const {data,error}=await sb.rpc("app_customer_card",q);if(error)throw error;return data&&data.found?data:null}
+/* q: {p_id} أو {p_code} أو {p_token} من الكيو آر */
+async function findCust(q){const {data,error}=await sb.rpc(q.p_token?"app_customer_by_token":"app_customer_card",q);if(error&&!(q.p_token&&noFn(error)))throw error;return data&&data.found?data:null}
 const custLine=c=>{const k=c.card;return k?[k.level&&k.level!=="—"?"مستوى "+k.level:"لسه من غير مستوى",Number(k.own_pct)>0?"خصمه "+pctTxt(k.own_pct):"",num(Math.round(k.points||0))+" نقطة"].filter(Boolean).join(" · "):c.info||""};
 async function quoteCode(v,c=S.cust||{}){
   const ph=phoneOf(c.phone);
@@ -722,21 +762,11 @@ async function quoteCode(v,c=S.cust||{}){
 }
 /* العميل اتغيّر والكود مكتوب: الكود ممكن يبقى بتاعه هو، فبنسأل عنه تاني */
 async function requote(){if(!S.code)return;const v=S.code,q=await quoteCode(v).catch(e=>{toast(e.message,true);return null});if(S.code===v){S.codeInfo=q;if(!q)S.code=null}}
-async function setCust(k,scanned){
-  const c=S.cust={id:k.user_id,name:k.name||"",phone:k.phone||"",code:k.code||"",card:k,info:"",scanned};
+async function setCust(k){
+  const c=S.cust={id:k.user_id,name:k.name||"",phone:k.phone||"",code:k.code||"",card:k,info:""};
   await requote();if(S.cust===c)redrawCart();
 }
 async function dropCust(){S.cust={name:"",phone:"",info:""};await requote();redrawCart()}
-/* الكيو آر طلع بتاع صاحب المشتري: العميل بيتشال، وكوده بيتحسب كود خصم (نسبة المشتري، والعمولة لصاحب الكود) */
-const FRIEND="ده كود صاحبه، مش حسابه";
-async function friendCode(){
-  const c=S.cust,v=c.code;
-  try{
-    const q=await quoteCode(v,{});if(S.cust!==c)return false;
-    if(!q){toast("الكود مش موجود",true);return false}
-    S.cust={name:"",phone:"",info:""};S.code=v;S.codeInfo=q;return true;
-  }catch(e){toast(e.message,true);return false}
-}
 /* عميل جاي من صفحته من غير البطاقة: بنجيب مستواه وخصمه قبل البيع */
 function loadCard(c){
   c.err=false;
@@ -755,44 +785,80 @@ function lookupPhone(c,ph){
 function custBox(){
   const c=S.cust;
   if(c.id)return `<div class="custbox"><div class="cutop"><div class="sp"><b>${esc(c.name||"عميل من غير اسم")}</b><div class="muted" dir="ltr" style="text-align:right">${esc(c.phone)}</div></div><button class="chip" id="cuopen">صفحته</button><button class="chip" id="cux">شيل العميل</button></div>
-    ${c.card?`<div class="cutags"><span class="tag">${c.card.level&&c.card.level!=="—"?"مستوى "+esc(c.card.level):"لسه من غير مستوى"}</span><span class="tag in">خصمه ${pctTxt(c.card.own_pct)}</span><span class="tag">${num(Math.round(c.card.points||0))} نقطة</span>${Number(c.card.cashback)>0?`<span class="tag">كاش باك ${money2(c.card.cashback)}</span>`:""}</div>`
-      :c.err?`<div class="err">مقدرناش نجيب خصم العميل</div><button class="chip" id="cure">جرّب تاني</button>`:`<div class="muted">بنجيب مستوى العميل وخصمه...</div>`}${c.scanned?`<button class="btn ghost" id="cufr" style="width:100%;margin-top:8px">${FRIEND}</button>`:""}</div>`;
+    ${c.card?`<div class="cutags"><span class="tag">${c.card.level&&c.card.level!=="—"?"مستوى "+esc(c.card.level):"لسه من غير مستوى"}</span>${Number(c.card.own_pct)>0?`<span class="tag in">خصمه ${pctTxt(c.card.own_pct)}</span>`:""}<span class="tag">${num(Math.round(c.card.points||0))} نقطة</span>${Number(c.card.cashback)>0?`<span class="tag">كاش باك ${money2(c.card.cashback)}</span>`:""}</div>`
+      :c.err?`<div class="err">مقدرناش نجيب خصم العميل</div><button class="chip" id="cure">جرّب تاني</button>`:`<div class="muted">بنجيب مستوى العميل وخصمه...</div>`}</div>`;
   return `<div class="custbox"><div class="cutop"><b class="sp">بيانات العميل</b><button class="btn" id="cuqr">${ic.qr} كيو آر العميل</button></div><div class="muted">عشان خصمه ونقاطه والفاتورة على الواتساب. سيبها فاضية لو مش عايز.</div>
     <label>رقم الموبايل<input type="tel" id="cuph" dir="ltr" inputmode="numeric" autocomplete="off" maxlength="16" placeholder="01XXXXXXXXX" value="${esc(c.phone)}"></label>
     <label>الاسم<input type="text" id="cunm" autocomplete="off" maxlength="80" value="${esc(c.name)}"></label><div class="cuinfo" id="cuinf" aria-live="polite">${esc(c.info)}</div></div>`;
+}
+/* ---------- تسجيل البيع ---------- */
+/* بترجّع null لو الوقت خلص */
+const within=(p,ms)=>Promise.race([Promise.resolve(p).catch(e=>({error:e})),new Promise(ok=>setTimeout(()=>ok(null),ms))]);
+/* v5 بالإجمالي اللي الكاشير شايفه. PGRST202 معناها إن الدالة مش موجودة أصلًا وما اتنفذش حاجة، فالرجوع لـ v4 بنفس رقم العملية آمن.
+   رقم العملية واحد في كل المحاولات، فالإعادة بعد ما النت يقع بترجّع نفس الفاتورة. خطأ من غير code = مش عارفين وصلت ولا لأ */
+async function sellCall(args,shown){
+  const send=async()=>{
+    if(!S.oldDb){
+      const r=await within(sb.rpc("app_sell_pay_v5",{...args,p_expected:shown}),30000);
+      if(!r||!noFn(r.error))return r;
+      S.oldDb=true;mgrDisc=null;
+      if(cartNums().total!==shown)return {error:{changed:true}};
+    }
+    return within(sb.rpc("app_sell_pay_v4",args),30000);
+  };
+  let r=await send();
+  if(r&&r.error&&!r.error.code&&!r.error.changed){await new Promise(ok=>setTimeout(ok,900));r=await send()}
+  return r||{error:{message:""}};
+}
+/* السيرفر رفض عشان الإجمالي اتغيّر: نجيب الخصم والأسعار وخصم العميل من جديد. البيع محتاج تأكيد تاني */
+async function afterChange(e){
+  const c=S.cust,quiet=p=>Promise.resolve(p).catch(()=>{});
+  await within(Promise.all([loadDisc(),quiet(loadData()),c&&c.id?quiet(findCust({p_id:c.id}).then(k=>{if(k&&S.cust===c)c.card=k})):0,S.code?quiet(quoteCode(S.code).then(q=>{S.codeInfo=q;if(!q)S.code=null})):0]),10000);
+  for(const id of [...S.cart.keys()])if(!S.byId.has(id)){S.cart.delete(id);S.saleReq=null}
+  let srv=null;try{srv=JSON.parse(e.details)}catch(x){}
+  S.srvNum=null;if(srv&&S.saleReq&&cartNums().total!==Number(srv.total))S.srvNum={...srv,sig:cartSig()};
+  if(S.view==="sell"&&sellPl)sellPl.redraw();
+  drawCart();
 }
 /* ---------- السلة ---------- */
 function openCart(){
   if(!S.cart.size){closeSheet();drawCart();return}
   S.cust=S.cust||{name:"",phone:"",info:""};
   if(S.cust.id&&!S.cust.card&&!S.cust.wait)loadCard(S.cust);
-  closeSheet();
+  closeSheet();loadDisc();
   document.body.insertAdjacentHTML("beforeend",`<div class="sheet" id="sh"><div class="box" id="cartbox"></div></div>`);
-  const sh=$("#sh"),bx=sh.firstElementChild,close=()=>{closeSheet();drawCart()};
-  let more=discPct()>0,typed=S.code||"";
-  const draw=cartDraw=()=>{
+  const sh=$("#sh"),bx=sh.firstElementChild,close=()=>{if(saleBusy){toast("استنى، البيعة بتتسجل");return}closeSheet();drawCart()};
+  /* drawn: الإجمالي المكتوب على الشاشة، وهو اللي الكاشير بيوافق عليه */
+  let more=discPct()>0,typed=S.code||"",drawn=0;
+  const draw=cartDraw=(note="")=>{
     if(!bx.isConnected){cartDraw=null;return}
     if(!S.cart.size){close();return}
-    const n=cartNums(),R=n.rule,row=(t,v)=>`<div class="sumrow"><span>${t}</span><b>${v}</b></div>`;
+    const n=cartNums(),R=n.rule,row=(t,v)=>`<div class="sumrow"><span>${t}</span><b>${v}</b></div>`,f=bx.contains(document.activeElement)?document.activeElement:{};
+    const at=f.id&&f.type!=="number"&&f.selectionStart!=null?[f.selectionStart,f.selectionEnd]:null,ruleRow=n.rows.some(r=>r.why);
+    if(note===null)note=drawn!==n.total?"الخصم اتغيّر. الإجمالي بقى "+money2(n.total):"";
+    drawn=n.total;
     bx.innerHTML=`<div class="row"><h2 class="sp">السلة</h2><button class="chip" id="more">${ic.scan} امسح منتج</button></div>${[...S.cart].map(([id,q])=>{const p=S.byId.get(id);return `<div class="line">${picOf(p)?`<img src="${picUrl(p)}" alt="">`:""}<div class="nm">${esc(p.name)}<div class="muted">${esc(p.size_label||"")} · ${p.price==null?"بدون سعر":money2(p.price)}</div>${isBundle(id)?`<div class="muted">${esc(bundleContents(id))}</div>`:""}</div><div class="step"><button data-m="${esc(id)}" aria-label="نقص">−</button><b>${num(q)}</b><button data-p="${esc(id)}" aria-label="زود">+</button></div></div>`}).join("")}
     ${custBox()}
     <div class="row" style="margin-top:12px;flex-wrap:wrap"><label for="dcode" class="muted sp" style="flex:1 1 150px">كود خصم من عميل تاني</label><input type="text" id="dcode" dir="ltr" autocomplete="off" value="${esc(typed)}" placeholder="A1B2C3" style="max-width:130px;text-align:center;letter-spacing:1px"><button class="chip" id="dchk">تحقق</button>${S.codeInfo?`<button class="chip" id="dclr">مسح</button>`:""}</div>
     <div class="row" style="margin-top:12px;flex-wrap:wrap"><span class="muted sp">طريقة الدفع</span>${Object.entries(PAY).map(([k,t])=>`<button class="chip ${S.pay===k?"on":""}" data-pm="${k}">${t}</button>`).join("")}</div>
     ${S.pay==="cash"?`<div class="row" style="margin-top:10px;flex-wrap:wrap;gap:8px"><label for="paid" class="muted sp">العميل دفع كام؟ (اختياري)</label><input type="number" id="paid" min="0" step="any" inputmode="decimal" value="${esc(S.paid||"")}" placeholder="0" style="max-width:130px;text-align:center"></div><div class="change" id="chg" aria-live="polite">${changeHtml()}</div>`:""}
     ${isMgr()?more?`<div class="row" style="margin-top:12px;flex-wrap:wrap"><span class="muted" style="flex:1 1 100%">خصم إضافي على الفاتورة (للمدير بس)</span><button class="chip" data-ds="${Math.max(0,n.pct-1)}" aria-label="نقص">−</button><b style="min-width:44px;text-align:center">${num(n.pct)}٪</b><button class="chip" data-ds="${Math.min(100,n.pct+1)}" aria-label="زود">+</button>${[0,5,10].map(v=>`<button class="chip ${n.pct===v?"on":""}" data-ds="${v}">${num(v)}٪</button>`).join("")}</div>`:`<button class="chip" id="mdisc" style="margin-top:12px">خصم إضافي على الفاتورة (للمدير بس)</button>`:""}
-    <div class="cartsum" aria-live="polite">${n.disc||R.t?row("المجموع",money2(n.sub)):""}${n.disc?row("خصم إضافي "+num(n.pct)+"٪","− "+money2(n.disc)):""}${R.t?row(esc(R.t)+" "+pctTxt(R.pct),"− "+money2(n.ruleDisc))+`<div class="muted" id="dwhy">${esc(R.why)}</div>`:""}</div>
-    <div class="row" style="margin-top:10px;flex-wrap:wrap"><b class="sp" style="font-size:20px">الإجمالي ${money2(n.total)}</b><button class="btn ghost" id="cc">رجوع</button><button class="btn cta" id="ok">تأكيد البيع</button></div>`;
+    <div class="cartsum" aria-live="polite">${n.rows.length?row("المجموع",money2(n.sub)):""}${n.rows.map(r=>row(esc(r.t),"− "+money2(r.v))).join("")}${ruleRow||S.codeInfo?`<div class="muted" id="dwhy">${esc(R.why)}</div>`:""}${n.rows.length&&!S.oldDb&&[n.pct,mgrNow()?1:0,R.pct].filter(x=>x>0).length>1?`<div class="muted" id="dmax">الخصومات ما بتتجمعش. الأكبر بس هو اللي اتحسب.</div>`:""}</div>
+    ${note?`<div class="cartnote" role="alert">${esc(note)}</div>`:""}
+    <div class="row" style="margin-top:10px;flex-wrap:wrap"><b class="sp" style="font-size:20px">الإجمالي <span style="white-space:nowrap">${money2(n.total)}</span></b><button class="btn ghost" id="cc">رجوع</button><button class="btn cta" id="ok" ${saleBusy?"disabled":""}>تأكيد البيع</button></div>`;
     wire();
+    /* الرسم من غير ما الكاشير يدوس: يكمّل كتابة من مكانه */
+    const g=f.id&&f.id!=="ok"&&$("#"+f.id);if(g){g.focus({preventScroll:true});if(at)g.setSelectionRange(...at)}
   };
   const checkCode=async v=>{
     try{const q=v?await quoteCode(v):null;S.code=q?v:null;S.codeInfo=q;if(q||!v)typed=v;else toast("الكود مش موجود",true);draw();return !!q||!v}
     catch(e){toast(e.message,true);return false}
   };
-  const scanCust=()=>{closeSheet();openScan({title:"كيو آر العميل",custOnly:true,onCust:async code=>{const k=await findCust({p_code:code});if(!k)return false;await setCust(k,true);return "العميل: "+k.name},onClose:openCart})};
+  const scanCust=()=>{closeSheet();openScan({title:"كيو آر العميل",custOnly:true,onCust:async q=>{const k=await findCust(q);if(!k)return false;await setCust(k);return "العميل: "+k.name},onClose:openCart})};
   const wire=()=>{
     const on=(id,f)=>{const e=$("#"+id);if(e)e.onclick=f};
     on("more",()=>{closeSheet();openScan()});on("cc",close);
-    on("cuqr",scanCust);on("cux",()=>dropCust());on("cufr",async()=>{$("#cufr").disabled=$("#ok").disabled=true;const ok=await friendCode();if(!bx.isConnected)return;typed=S.code||"";draw();if(ok)$("#cuph").focus()});on("cuopen",()=>goCustomer(S.cust.id));on("cure",()=>{loadCard(S.cust);draw()});
+    on("cuqr",scanCust);on("cux",()=>dropCust());on("cuopen",()=>goCustomer(S.cust.id));on("cure",()=>{loadCard(S.cust);draw()});
     on("dchk",()=>checkCode($("#dcode").value.trim().toUpperCase()));on("dclr",()=>checkCode(""));on("mdisc",()=>{more=true;draw()});
     $("#dcode").oninput=e=>{typed=e.target.value};
     if($("#cunm"))$("#cunm").oninput=e=>{S.cust.name=e.target.value};
@@ -803,32 +869,57 @@ function openCart(){
     bx.querySelectorAll("[data-ds]").forEach(b=>b.onclick=()=>{S.saleReq=null;DISCOUNT[S.loc]=Number(b.dataset.ds);draw()});
     bx.querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>{S.saleReq=null;const id=b.dataset.p;if((availQty(S.loc,id)||0)>(S.cart.get(id)||0))S.cart.set(id,S.cart.get(id)+1);else toast("ده كل الرصيد",true);draw()});
     bx.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{cartMinus(b.dataset.m);draw()});
-    $("#ok").onclick=e=>confirmSale(e.currentTarget);
+    $("#ok").onclick=confirmSale;
   };
-  const confirmSale=async ok=>{
-    ok.disabled=true;
-    const stop=(m,id)=>{toast(m,true);if(ok.isConnected)ok.disabled=false;const f=id&&$("#"+id);if(f)f.focus()};
+  /* ضغطة واحدة = محاولة واحدة، حتى لو السلة اترسمت تاني في النص */
+  const confirmSale=async()=>{
+    if(saleBusy)return;
+    saleBusy=true;$("#ok").disabled=true;bx.inert=true;let r;
+    try{r=await sellNow()}catch(e){r={m:e.message}}
+    saleBusy=false;if(!bx.isConnected)return;
+    bx.inert=false;$("#ok").disabled=false;
+    if(!r)return;
+    toast(r.m,true);if(r.redraw)draw(r.m);
+    const f=r.id&&$("#"+r.id);if(f)f.focus();
+  };
+  /* بترجّع {m رسالة, id خانة, redraw} لو ما اتباعش */
+  const sellNow=async()=>{
+    const changed=t=>({m:"الإجمالي اتغيّر: كان "+money2(t)+" وبقى "+money2(cartNums().total)+" راجعه وأكّد تاني.",redraw:true});
     /* أي بحث أو كود لسه ما اتحسبش بيتحسب الأول، والكاشير يشوف الإجمالي الجديد قبل ما يأكد */
-    const shown=cartNums().total,v=typed.trim().toUpperCase();
+    const shown=drawn,v=typed.trim().toUpperCase();
     if(S.cust.wait)await S.cust.wait;
-    if(v!==(S.code||"")&&!await checkCode(v)){stop("راجع كود الخصم أو امسحه","dcode");return}
-    if(!bx.isConnected)return;
-    if(cartNums().total!==shown){draw();toast("الإجمالي اتغيّر بعد الخصم. راجعه وأكّد تاني.",true);return}
+    if(v!==(S.code||"")&&!await checkCode(v))return {m:"راجع كود الخصم أو امسحه",id:"dcode"};
+    /* إعادة محاولة بعد ما النت وقع: ممكن تكون اتسجلت، فالسيرفر هو اللي بيقول من غير مراجعة هنا */
+    const retry=S.saleLost&&S.saleReq===S.saleLost;
+    if(!retry){await within(loadDisc(),4000);if(cartNums().total!==shown)return changed(shown)}
     const c=S.cust,ph=phoneOf(c.phone),nm=c.name.trim();
     if(!c.id){
-      if(ph&&!isPhone(ph)){stop("رقم الموبايل لازم 11 رقم ويبدأ بـ 010 أو 011 أو 012 أو 015","cuph");return}
-      if(ph&&nm.length<2){stop("اكتب اسم العميل","cunm");return}
-      if(!ph&&nm){stop("اكتب رقم موبايل العميل، أو امسح الاسم","cuph");return}
+      if(ph&&!isPhone(ph))return {m:"رقم الموبايل لازم 11 رقم ويبدأ بـ 010 أو 011 أو 012 أو 015",id:"cuph"};
+      if(ph&&nm.length<2)return {m:"اكتب اسم العميل",id:"cunm"};
+      if(!ph&&nm)return {m:"اكتب رقم موبايل العميل، أو امسح الاسم",id:"cuph"};
+    }
+    /* السلة اتغيّرت بعد بيعة ما عرفناش اتسجلت ولا لأ: نتأكد منها الأول */
+    if(S.saleLost&&!retry){
+      const q=await within(sb.from("sales").select("id,total").eq("request_id",S.saleLost).maybeSingle(),15000);
+      if(!q||q.error)return {m:"النت لسه واقع، ومحتاجين نتأكد من البيعة اللي قبلها. جرّب تاني."};
+      S.saleLost=null;
+      if(q.data)return {m:"البيعة اللي قبلها اتسجلت فعلًا بـ "+money2(q.data.total)+" سيب في السلة الأصناف الجديدة بس وأكّد.",redraw:true};
     }
     S.saleReq=S.saleReq||uid();
     const items=[...S.cart].map(([product_id,qty])=>({product_id,qty})),paid=S.pay==="cash"?Number(S.paid)||0:0;
     const snap={loc:S.loc,pay:S.pay,paid,items:[...S.cart].map(([id,qty])=>{const p=S.byId.get(id);return {name:p.name,size:p.size_label||"",qty,price:Number(p.price)||0}})};
-    const {data:d,error}=await sb.rpc("app_sell_pay_v4",{p_location:S.loc,p_items:items,p_request:S.saleReq,p_discount_pct:discPct(),p_pay_method:S.pay,p_code:S.codeInfo?S.code:null,p_customer:c.id||null,p_cust_name:c.id?null:nm||null,p_cust_phone:c.id?null:ph||null});
-    if(error){stop(error.message);return}
+    const args={p_location:S.loc,p_items:items,p_request:S.saleReq,p_discount_pct:discPct(),p_pay_method:S.pay,p_code:S.codeInfo?S.code:null,p_customer:c.id||null,p_cust_name:c.id?null:nm||null,p_cust_phone:c.id?null:ph||null};
+    const {data:d,error}=await sellCall(args,shown);
+    if(error){
+      if(error.changed)return changed(shown);
+      if(error.code==="BH409"){await afterChange(error);return S.cart.size?changed(shown):{m:"الأصناف دي اتوقفت من البيع",redraw:true}}
+      if(!error.code){S.saleLost=S.saleReq;return {m:"النت وقع قبل ما نتأكد إن البيعة اتسجلت. دوس «تأكيد البيع» تاني، ومش هتتسجل مرتين.",redraw:true}}
+      return {m:error.message};
+    }
     const code=S.code;
-    S.cart.clear();DISCOUNT[S.loc]=0;Object.assign(S,{saleReq:null,pay:"cash",paid:"",code:null,codeInfo:null,cust:null});
+    S.cart.clear();DISCOUNT[S.loc]=0;Object.assign(S,{saleReq:null,saleLost:null,srvNum:null,pay:"cash",paid:"",code:null,codeInfo:null,cust:null});
     /* الأرقام من السيرفر، والوقت كمان */
-    const [at]=await Promise.all([sb.from("sales").select("created_at").eq("id",d.sale_id).maybeSingle().then(r=>r.data&&r.data.created_at),refreshStock().catch(e=>toast("البيع اتسجل، بس الأرصدة ما اتحدثتش: "+e.message,true))]);
+    const [at]=await Promise.all([Promise.resolve(sb.from("sales").select("created_at").eq("id",d.sale_id).maybeSingle()).then(r=>r.data&&r.data.created_at).catch(()=>null),refreshStock().catch(e=>toast("البيع اتسجل، بس الأرصدة ما اتحدثتش: "+e.message,true))]);
     const x=S.lastSale={...snap,id:d.sale_id,at:at||new Date().toISOString(),sub:Number(d.subtotal),disc:Number(d.discount),total:Number(d.total),parts:saleParts({...d,code}),cust:d.name||d.phone?d:null};
     closeSheet();afterSale();doneSheet(x,shown);
   };
