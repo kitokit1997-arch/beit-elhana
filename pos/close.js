@@ -1,4 +1,4 @@
-/* ---------- تقفيلة اليوم. كل الأسماء بتبدأ بـ cz ---------- */
+/* ---------- التقفيلة. كل الأسماء بتبدأ بـ cz ---------- */
 /* day:null يعني النهارده · loc:null فرع الشاشة الحالي، و"" كل الفروع */
 const cz={day:null,loc:null};
 let czSeq=0,czData=[];
@@ -15,9 +15,139 @@ const czKind=k=>KIND[k]?KIND[k][0]:k==="return"?"مرتجع":k;
 const czTag=t=>EXP_TAG[t]||OLD_EXP_KIND[t]||t||"";
 const czDate=()=>ppDay(cz.day||cairoDay(0),{weekday:"long",day:"numeric",month:"long",year:"numeric"});
 
-function vClose(){
+/* per: النهارده وامبارح وتاريخ معين · emp وbloc فاضي = الكل (للمدير) · الصفحة القديمة بتستخدم day وloc */
+Object.assign(cz,{per:"today",from:"",to:"",emp:"",bloc:"",tab:"bills"});
+let czNames=null,czMine=null;
+const CZ_TABS=[["bills","الفواتير","bills"],["custs","العملاء","customers"],["prods","المنتجات","products"]];
+function czRange(){
+  if(cz.per==="today")return [cairoDay(0),cairoDay(0)];
+  if(cz.per==="yday")return [cairoDay(1),cairoDay(1)];
+  const t=cairoDay(0),a=cz.from||t,b=cz.to&&cz.to>=a?cz.to:a;
+  return [a,b];
+}
+const czLong=d=>ppDay(d,{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+const czShort=d=>ppDay(d,{day:"numeric",month:"long"});
+const czWhen=()=>{const [a,b]=czRange();return a===b?czLong(a):`من ${czShort(a)} لـ ${czShort(b)}`};
+const czOk=()=>{if(can("rep")||canEdit("sell"))return true;toast("مش مسموح",true);return false};
+
+async function vClose(){
+  if(!czOk())return;
+  const mgr=isMgr(),ls=myLocs(),today=cairoDay(0),[a,b]=czRange();
+  if(cz.bloc&&!ls.some(l=>l.id===cz.bloc))cz.bloc="";
+  if(!mgr)cz.emp="";
+  $("#main").innerHTML=`<div id="czroot"><h2>التقفيلة</h2>
+  <div class="cz-days" role="group" aria-label="اليوم">${[["today","النهارده"],["yday","امبارح"],["custom","تاريخ معين"]].map(([v,t])=>`<button type="button" class="chip ${cz.per===v?"on":""}" aria-pressed="${cz.per===v}" data-per="${v}">${t}</button>`).join("")}</div>
+  ${cz.per==="custom"?`<div class="cz-range"><label>من<input type="date" id="czfrom" value="${a}" max="${today}"></label><label>إلى<input type="date" id="czto" value="${b}" min="${a}" max="${today}"></label></div>`:""}
+  ${mgr||ls.length>1?`<div class="cz-bar">${mgr?`<select id="czemp" aria-label="الموظف"><option value="">كل الموظفين</option></select>`:""}${ls.length>1?`<select id="czbloc" aria-label="الفرع"><option value="">كل الفروع</option>${ls.map(l=>`<option value="${esc(l.id)}" ${l.id===cz.bloc?"selected":""}>${esc(locShort(l.id))}</option>`).join("")}</select>`:""}</div>`:""}
+  <div class="muted">${esc(czWhen())}</div>
+  <div class="cz-acts"><button type="button" class="chip" id="czprintbtn" disabled>طباعة</button><button type="button" class="chip" id="czcopy" disabled>نسخ</button>${navigator.share?`<button type="button" class="chip" id="czshare" disabled>مشاركة</button>`:""}</div>
+  <div id="czbody" class="muted">جاري التحميل...</div></div>`;
+  const root=$("#czroot");
+  root.querySelectorAll("[data-per]").forEach(x=>x.onclick=()=>{cz.per=x.dataset.per;vClose()});
+  if($("#czfrom")){
+    $("#czfrom").onchange=e=>{cz.from=e.target.value;cz.to=b<cz.from?cz.from:b;vClose()};
+    $("#czto").onchange=e=>{cz.from=a;cz.to=e.target.value;vClose()};
+  }
+  if($("#czbloc"))$("#czbloc").onchange=e=>{cz.bloc=e.target.value;vClose()};
+  if(mgr)czEmpList();
+  return czMineLoad(root);
+}
+async function czEmpList(){
+  const el=$("#czemp");
+  el.onchange=e=>{cz.emp=e.target.value;vClose()};
+  try{
+    czNames??=await ppRpc("app_people_names")||[];
+    if(el.isConnected)el.insertAdjacentHTML("beforeend",czNames.map(n=>`<option value="${esc(n.user_id)}" ${n.user_id===cz.emp?"selected":""}>${esc(n.name)}</option>`).join(""));
+  }catch(e){/* القايمة بتفضل "كل الموظفين" */}
+}
+function czErr(body,msg){
+  body.className="";body.innerHTML=`<div class="card"><div>${esc(msg)}</div><button type="button" class="btn" id="czre">جرّب تاني</button></div>`;
+  $("#czre").onclick=vClose;
+}
+async function czMineLoad(root){
+  const seq=++czSeq,alive=()=>seq===czSeq&&root.isConnected,body=$("#czbody"),[from,to]=czRange();
+  if((Date.parse(to)-Date.parse(from))/864e5>91){body.className="card";body.textContent="أقصى مدة ٩٢ يوم. قرّب التاريخين من بعض.";return}
+  let d;
+  try{d=await ppRpc("app_my_close",{p_from:from,p_to:to,p_user:cz.emp||null,p_location:cz.bloc||null})}
+  catch(e){
+    if(!alive())return;
+    /* القاعدة لسه ما اتحدثتش: الصفحة القديمة */
+    if(noFn(e))return czOld();
+    return czErr(body,e.message);
+  }
+  if(!alive())return;
+  czMine=d||{};
+  body.className="";body.innerHTML=czSum(czMine)+czLists(czMine,from!==to);
+  subTabs(CZ_TABS.map(([k,t,f])=>[k,`${t} (${num((czMine[f]||[]).length)})`]),cz.tab,czTab,$("#cztabs"));
+  czTab(cz.tab);
+  body.querySelectorAll("[data-bill]").forEach(x=>x.onclick=async()=>{x.disabled=true;await receiptFromSale(x.dataset.bill);x.disabled=false});
+  body.querySelectorAll("[data-cust]").forEach(x=>x.onclick=()=>goCustomer(x.dataset.cust));
+  czBranchSec($("#czold"),from,to);
+  czWire(()=>czPrint(),czMineText);
+}
+function czWire(print,text){
+  document.querySelectorAll("#czroot .cz-acts button").forEach(b=>b.disabled=false);
+  $("#czprintbtn").onclick=print;
+  $("#czcopy").onclick=()=>czCopy(text);
+  if($("#czshare"))$("#czshare").onclick=()=>czShare(text);
+}
+function czTab(k){
+  cz.tab=k;
+  document.querySelectorAll("#czbody [data-panel]").forEach(p=>p.hidden=p.dataset.panel!==k);
+}
+function czSum(d){
+  return `<div class="card cz-cash"><span>المبيعات</span><b class="cz-big">${money2(d.total)}</b>
+    ${czRow("كاش",money2(d.cash))}${czRow("تحويل (إنستاباي ومحافظ)",money2(d.other))}${czRow("المصروفات",money2(d.expenses))}${czRow("المفروض في الدرج",money2(d.cash_due),"cz-due")}
+    <div class="muted">${num(czN(d.count))} فاتورة${czN(d.discount)?" · خصومات "+money2(d.discount):""}</div></div>`;
+}
+function czLists(d,range){
+  const bills=d.bills||[],custs=d.customers||[],prods=d.products||[],gifts=d.gifts||[];
+  const who=isMgr()&&!cz.emp,where=!cz.bloc&&myLocs().length>1,open=can("cust")||permLv("sell")>=2;
+  const at=t=>range?qDate(t):ppTime(t);
+  const none=t=>`<div class="card muted cz-none">${t}</div>`;
+  return `<div id="cztabs"></div>
+  <div class="cz-list" data-panel="bills">${bills.map(x=>`<button type="button" class="cz-item" data-bill="${esc(x.id)}"><span class="cz-main"><b>${esc(at(x.created_at))}${x.cust_name?" · "+esc(x.cust_name):""}</b>
+    <span class="muted">${[num(czN(x.items_count))+" قطعة",czN(x.gifts_count)?num(czN(x.gifts_count))+" هدية":"",PAY[x.pay_method]||x.pay_method,where&&x.location_name,who&&x.employee].filter(Boolean).map(esc).join(" · ")}</span></span><b class="cz-v">${money2(x.total)}</b></button>`).join("")||none("مفيش فواتير في المدة دي")}</div>
+  <div class="cz-list" data-panel="custs" hidden>${custs.map(x=>{const inner=`<span class="cz-main"><b>${esc(x.name||"عميل")}</b><span class="muted">${x.phone?`<bdi dir="ltr">${esc(x.phone)}</bdi> · `:""}${num(czN(x.bills))} فاتورة</span></span><b class="cz-v">${money2(x.total)}</b>`;
+    return open&&x.customer_id?`<button type="button" class="cz-item" data-cust="${esc(x.customer_id)}">${inner}</button>`:`<div class="cz-item">${inner}</div>`}).join("")||none("مفيش عملاء متسجلين على فواتير المدة دي")}</div>
+  <div class="cz-list" data-panel="prods" hidden>${prods.map(x=>czItem(x,`<span class="cz-qty"><b>× ${num(czN(x.qty))}</b><span>${money2(x.total)}</span></span>`)).join("")||none("مفيش منتجات اتباعت في المدة دي")}
+    ${gifts.length?`<h3 class="cz-h">الهدايا</h3>${gifts.map(x=>czItem(x,`<span class="cz-qty"><b>× ${num(czN(x.qty))}</b><span class="tag">هدية</span></span>`)).join("")}`:""}</div>
+  <div id="czold"></div>`;
+}
+function czItem(x,right){
+  const p=S.byId.get(x.product_id)||{code:"",image:x.image},pic=picOf(p)||x.image;
+  return `<div class="cz-item"><span class="cz-pic">${pic?`<img src="${thumb(pic)}" alt="" loading="lazy" decoding="async">`:ic.box}</span><span class="cz-main"><b>${esc(x.name)}</b><span class="muted">${esc(x.size_label||p.size_label||"")}</span></span>${right}</div>`;
+}
+/* تقفيلة الفرع كله بحركات المخزون والكاش: مطوية وبتتحمّل لما تتفتح. يوم واحد بس */
+function czBranchSec(host,from,to){
+  if(from!==to)return;
+  const rep=can("rep");
+  if(!rep&&from<cairoDay(1))return;
+  const loc=rep?cz.bloc||(myLocs().length>1?null:S.loc):cz.bloc||S.loc;
+  host.innerHTML=`<details class="card cz-sec cz-branchsec"><summary><b>الفرع كله: المخزون والكاش</b><span>${esc(loc?locShort(loc):"كل الفروع")}</span></summary><div class="cz-oldbody muted">جاري التحميل...</div></details>`;
+  const d=host.firstElementChild,el=d.querySelector(".cz-oldbody");
+  let loaded=false;
+  d.ontoggle=async()=>{
+    if(!d.open||loaded)return;loaded=true;
+    try{
+      const list=[].concat(await ppRpc("app_day_close",{p_location:loc,p_date:from})||[]);
+      el.className="cz-oldbody";el.innerHTML=!loc?czAll(list):list.length?czBranch(list[0]):`<div class="muted">مفيش بيانات</div>`;
+    }catch(e){loaded=false;el.textContent=e.message+" (اقفل وافتح تاني)"}
+  };
+}
+function czMineText(){
+  const d=czMine||{},who=cz.emp&&(czNames||[]).find(n=>n.user_id===cz.emp);
+  const part=(t,l)=>l.length?["",t,...l.map(x=>"• "+x)]:[];
+  return [`بيت الهنا · التقفيلة`,czWhen(),[who&&who.name,cz.bloc&&locShort(cz.bloc)].filter(Boolean).join(" · "),
+    `المبيعات: ${money2(d.total)} (${num(czN(d.count))} فاتورة)`,`كاش: ${money2(d.cash)}`,`تحويل: ${money2(d.other)}`,`الخصومات: ${money2(d.discount)}`,`المصروفات: ${money2(d.expenses)}`,`المفروض في الدرج: ${money2(d.cash_due)}`,
+    ...part("المنتجات المباعة:",(d.products||[]).map(x=>`${[x.name,x.size_label].filter(Boolean).join(" ")} × ${num(czN(x.qty))} = ${money2(x.total)}`)),
+    ...part("الهدايا:",(d.gifts||[]).map(x=>`${x.name} × ${num(czN(x.qty))}`))].filter((x,i)=>x!==""||i>2).join("\n");
+}
+
+/* ---------- الصفحة القديمة (قبل تحديث القاعدة) ---------- */
+function czOld(){
   const full=can("rep");
-  if(!full&&!canEdit("sell")){toast("مش مسموح",true);return}
+  if(!czOk())return;
   const ls=myLocs(),today=cairoDay(0),yday=cairoDay(1),all=full&&ls.length>1;
   /* من غير صلاحية التقارير: النهارده وامبارح بس */
   if(cz.day&&(cz.day>=today||(!full&&cz.day!==yday)))cz.day=null;
@@ -29,9 +159,9 @@ function vClose(){
   <div class="muted">${esc(czDate())}</div>
   <div class="cz-acts"><button type="button" class="chip" id="czprintbtn" disabled>طباعة</button><button type="button" class="chip" id="czcopy" disabled>نسخ</button>${navigator.share?`<button type="button" class="chip" id="czshare" disabled>مشاركة</button>`:""}</div>
   <div id="czbody" class="muted">جاري التحميل...</div></div>`;
-  if($("#czloc"))$("#czloc").onchange=e=>{cz.loc=e.target.value;vClose()};
-  if($("#czday"))$("#czday").onchange=e=>{cz.day=e.target.value||null;vClose()};
-  document.querySelectorAll("#czroot [data-d]").forEach(b=>b.onclick=()=>{cz.day=b.dataset.d||null;vClose()});
+  if($("#czloc"))$("#czloc").onchange=e=>{cz.loc=e.target.value;czOld()};
+  if($("#czday"))$("#czday").onchange=e=>{cz.day=e.target.value||null;czOld()};
+  document.querySelectorAll("#czroot [data-d]").forEach(b=>b.onclick=()=>{cz.day=b.dataset.d||null;czOld()});
   return czLoad($("#czroot"));
 }
 async function czLoad(root){
@@ -42,15 +172,11 @@ async function czLoad(root){
     czData=[].concat(data||[]);
   }catch(e){
     if(!alive())return;
-    body.className="";body.innerHTML=`<div class="card"><div>${esc(e.message)}</div><button type="button" class="btn" id="czre">جرّب تاني</button></div>`;
-    $("#czre").onclick=vClose;return;
+    return czErr(body,e.message);
   }
   body.className="";
   body.innerHTML=cz.loc===""?czAll(czData):czData.length?czBranch(czData[0]):`<div class="card muted">مفيش بيانات</div>`;
-  root.querySelectorAll(".cz-acts button").forEach(b=>b.disabled=false);
-  $("#czprintbtn").onclick=czPrint;
-  $("#czcopy").onclick=czCopy;
-  if($("#czshare"))$("#czshare").onclick=czShare;
+  czWire(()=>czPrint(`${cz.loc?locShort(cz.loc):"كل الفروع"} · ${czDate()}`),czText);
 }
 
 /* ---------- العرض ---------- */
@@ -93,11 +219,15 @@ function czAll(list){
 
 /* ---------- الطباعة والنص ---------- */
 /* الطباعة بتخفي الشاشة كلها، فبنطبع نسخة مفتوحة من التقرير برة #root */
-function czPrint(){
+function czPrint(sub=czWhen()){
   const drop=()=>$("#czprint")?.remove();
   drop();
   const el=document.createElement("div");el.id="czprint";
-  el.innerHTML=`<h2>بيت الهنا · تقفيلة اليوم</h2><div>${esc(cz.loc?locShort(cz.loc):"كل الفروع")} · ${esc(czDate())}</div>${$("#czbody").innerHTML}`;
+  el.innerHTML=`<h2>بيت الهنا · التقفيلة</h2><div>${esc(sub)}</div>${$("#czbody").innerHTML}`;
+  /* التلات قوايم بيتطبعوا، والقسم المطوي لو ما اتحمّلش بيتشال */
+  el.querySelector("#cztabs")?.remove();
+  el.querySelector(".cz-oldbody.muted")?.closest("details").remove();
+  el.querySelectorAll("[data-panel]").forEach(p=>{p.hidden=false;p.insertAdjacentHTML("afterbegin",`<h3>${{bills:"الفواتير",custs:"العملاء",prods:"المنتجات المباعة"}[p.dataset.panel]}</h3>`)});
   el.querySelectorAll("details").forEach(d=>d.open=true);
   el.querySelectorAll(".rv").forEach(x=>x.classList.remove("rv"));
   document.body.append(el);
@@ -123,11 +253,11 @@ function czTextBranch(d){
   ].join("\n");
 }
 const czText=()=>["بيت الهنا · تقفيلة اليوم",czDate(),"",czData.map(czTextBranch).join("\n\n────────\n\n")].join("\n");
-async function czCopy(){
-  try{await navigator.clipboard.writeText(czText());toast("اتنسخ")}
+async function czCopy(text){
+  try{await navigator.clipboard.writeText(text());toast("اتنسخ")}
   catch(e){toast("النسخ ما اشتغلش على المتصفح ده",true)}
 }
-async function czShare(){
-  try{await navigator.share({title:"تقفيلة اليوم",text:czText()})}
-  catch(e){if(e.name!=="AbortError")czCopy()}
+async function czShare(text){
+  try{await navigator.share({title:"التقفيلة",text:text()})}
+  catch(e){if(e.name!=="AbortError")czCopy(text)}
 }

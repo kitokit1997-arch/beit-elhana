@@ -1,0 +1,43 @@
+/* أوبن داي. كل الأسماء بتبدأ بـ od */
+#odroot{display:flex;flex-direction:column;gap:10px;min-width:0;overflow-wrap:anywhere}
+#odroot h2,#odroot h3{margin:0}
+#odroot h3{font-size:17px;color:var(--green);margin-top:4px}
+#odroot .chip{min-height:44px}
+#odl,#odd,#odm,#ode{display:flex;flex-direction:column;gap:10px}
+.od-back{align-self:flex-start}
+.od-card{display:flex;flex-direction:column;gap:4px;width:100%;text-align:start;padding:12px 14px;background:#fff;border:1px solid var(--line);border-radius:18px 18px 18px 8px;color:inherit;font:inherit}
+.od-empty{text-align:center}
+.od-form{display:flex;flex-direction:column;gap:10px}
+.od-form label{display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:700;min-width:0}
+.od-two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.od-two input{width:100%;min-width:0}
+.od-users{display:flex;flex-wrap:wrap;gap:8px}
+.od-users .chip{max-width:100%;text-align:start}
+/* الملصق مش مطلوب وإحنا بنختار، ولمسته بتغطي الاختيار */
+#odroot .pqr{display:none}
+#odroot .pmain{grid-template-columns:52px minmax(0,1fr)}
+.od-step input{width:58px;min-height:44px;padding:6px 4px;text-align:center}
+.od-step button{width:44px;height:44px;flex:none}
+.prow.od-on{border-color:var(--green);background:var(--wash)}
+.prow.od-short{border-color:var(--bad);background:#F7DAD6}
+.od-line{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.od-line>b{text-align:end;min-width:0}
+.od-err{color:var(--bad);font-weight:700;margin-top:8px;overflow-wrap:anywhere}
+.od-acts{margin-top:10px}
+.od-kpi{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.od-kpi>div{display:flex;flex-direction:column;align-items:center;padding:10px;background:var(--sand);border-radius:14px}
+.od-kpi span{font-size:13px;color:var(--muted)}
+.od-kpi b{font-size:19px;color:var(--green)}
+@media(min-width:600px){.od-kpi{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.od-btns{display:flex;flex-wrap:wrap;gap:8px}
+.od-btns .btn{flex:1 1 140px}
+.od-danger{color:var(--bad)}
+.od-item{display:flex;align-items:center;gap:10px;padding:8px 10px;background:#fff;border:1px solid var(--line);border-radius:14px}
+.od-pic{width:44px;height:48px;flex:none;border-radius:12px;background:var(--sand);display:grid;place-items:center;overflow:hidden}
+.od-pic img{width:100%;height:100%;object-fit:contain;padding:3px;mix-blend-mode:multiply}
+.od-pic svg{width:22px;height:22px;fill:none;stroke:var(--muted);stroke-width:1.6}
+.od-nm{flex:1;min-width:0;display:flex;flex-direction:column}
+.od-num{display:flex;flex-direction:column;align-items:center;min-width:44px;font-size:12px;color:var(--muted)}
+.od-num b{font-size:17px;color:var(--ink)}
+/* الموبايل بالعرض: زرار الحفظ في مكانه آخر الصفحة، عشان الثوابت ما تاكلش الشاشة */
+@media (orientation:landscape) and (max-height:500px){#odroot .mvbar{position:static}}
