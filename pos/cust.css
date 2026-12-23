@@ -9,23 +9,42 @@
 .cu-code{font-family:ui-monospace,monospace;letter-spacing:1px;color:var(--cta-d)}
 /* صفحة العميل */
 .cu-back{min-height:44px;margin-bottom:10px}
-#custpg .card{margin-bottom:12px;overflow-wrap:anywhere}
-.cu-head{display:flex;flex-direction:column;align-items:flex-start;gap:4px}.cu-head h2{margin:0}
-.cu-phone{display:inline-flex;align-items:center;min-height:44px;font-size:18px;font-weight:700;color:var(--green)}
-.cu-big{font-size:26px;font-weight:800;color:var(--green);letter-spacing:1px}
-.cu-bar{height:12px;border-radius:999px;background:var(--wash);overflow:hidden;margin:6px 0}.cu-bar i{display:block;height:100%;background:var(--cta)}
-.cu-qr{text-align:center}.cu-qr .qrbox svg{width:min(260px,70vw);height:auto;aspect-ratio:1}
-.cu-coderow{justify-content:center;flex-wrap:wrap}.cu-coderow .chip{min-height:44px}
-.cu-figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}.cu-two{grid-template-columns:repeat(2,minmax(0,1fr))}
-.cu-fig{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 6px;background:var(--sand);border-radius:18px;text-align:center;overflow-wrap:anywhere}
-.cu-fig b{font-size:20px;color:var(--green)}.cu-fig span{font-size:12.5px;line-height:1.45}
-.cu-acts{display:grid;gap:8px;margin-bottom:12px}
+#custpg .card{margin-bottom:10px;overflow-wrap:anywhere}
+.cu-hero{text-align:center;padding:12px}
+.cu-top{display:flex;align-items:flex-start;gap:8px;text-align:start}
+.cu-top h2{flex:1;min-width:0;margin:0;font-size:28px;line-height:1.4;align-self:center;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.cu-top h2.long{font-size:20px}
+.cu-edit{flex:none;display:inline-flex;align-items:center;gap:4px;min-height:44px;padding:0 12px;font-size:13px}
+.cu-edit svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.cu-sub{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 8px}
+.cu-phone{display:inline-flex;align-items:center;min-height:44px;font-size:15px;font-weight:700;color:var(--green)}
+.cu-ring{position:relative;width:min(220px,100%);aspect-ratio:1;margin:6px auto}
+.cu-ring>svg{width:100%;height:100%;transform:rotate(-90deg)}
+.cu-ring circle{fill:none;stroke-width:13}.cu-ring .trk{stroke:var(--wash)}
+.cu-ring .arc{stroke:var(--cta);stroke-linecap:round;stroke-dasharray:100 100;animation:cu-fill .9s var(--ease)}
+.cu-ring.full .arc{stroke:var(--ok);stroke-linecap:butt}
+@keyframes cu-fill{from{stroke-dashoffset:100}}
+@media(prefers-reduced-motion:reduce){.cu-ring .arc{animation:none}}
+.cu-in{position:absolute;inset:9%;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.35}
+.cu-av{width:64px;height:64px;flex:none;display:grid;place-items:center;border-radius:50%;background:var(--sand);color:var(--cta-d);font-size:24px;font-weight:800;margin-bottom:4px}
+.cu-amt{font-size:28px;font-weight:800;color:var(--green)}.cu-amt.sm{font-size:21px}
+.cu-in small{font-size:12px;color:var(--muted)}
+.cu-next{font-size:14.5px}
+.cu-acts{display:flex;justify-content:center;align-items:center;gap:14px;margin-bottom:10px}
+.cu-sq{width:54px;height:54px;display:grid;place-items:center;padding:0;border:0;border-radius:16px;background:var(--green);color:#fff}
+.cu-sq.wa{background:#1F7A45}
+.cu-sq svg{width:28px;height:28px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.cu-sell{width:100%;min-height:52px;margin-bottom:12px}
+.cu-figs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.cu-fig{flex:1 1 40%;min-width:0;display:flex;flex-direction:column;align-items:center;padding:8px 6px;background:var(--sand);border-radius:16px;text-align:center;overflow-wrap:anywhere;line-height:1.5}
+.cu-fig b{font-size:17px;color:var(--green)}.cu-fig span{font-size:12.5px}
+.cu-pcts .cu-fig{flex-basis:28%}
 .cu-buy .nm{min-width:0}.cu-buy:last-child{border-bottom:0}
 @media(min-width:900px){.cu-list{grid-template-columns:repeat(2,minmax(0,1fr))}.cu-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}}
 /* بطاقة الكيو آر */
-.cu-cardbox{text-align:center}.cu-card{display:block;width:100%;max-width:300px;margin:0 auto;border:1px solid var(--line);border-radius:14px}
-.cu-btns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
-@media print{.cu-card{max-width:90mm;border:0}}
+.cu-cardbox{text-align:center}.cu-card{display:block;width:auto;max-width:min(300px,100%);max-height:52vh;margin:0 auto;border:1px solid var(--line);border-radius:14px}
+.cu-btns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}.cu-btns .cu-wide,.cu-btns>:last-child:nth-child(4){grid-column:1/-1}
+@media print{.cu-card{max-width:90mm;max-height:none;border:0}}
 /* الإعدادات */
 .cu-set{display:grid;gap:12px;align-items:start}
 .cu-set .card>.muted{margin:6px 0}.cu-set label{display:block;font-size:14px;font-weight:600;min-width:0}

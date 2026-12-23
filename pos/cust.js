@@ -3,8 +3,8 @@ const custState={q:"",per:"",has:"",gov:"",sort:""};
 const CUST_HAS=[["","كل العملاء"],["points","عنده نقاط"],["cash","عنده كاش باك"],["comm","له عمولة"],["nocode","من غير كود خصم"],["nophone","من غير تليفون"],["mkt","موافق على العروض"]];
 const custHas=(c,k)=>!k||({points:c.points_lifetime>0,cash:c.cashback_balance>0,comm:c.commission_balance>0,nocode:!c.code,nophone:!c.phone,mkt:!!c.marketing_opt_in})[k];
 const custF=()=>[{k:"has",opts:CUST_HAS},{k:"per",opts:[["","اتسجل في أي وقت"],...PERIOD.slice(1)]},{k:"gov",opts:[["","كل المحافظات"],...[...new Set((S.custs||[]).map(c=>c.governorate).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"ar")).map(g=>[g,g])]},{k:"sort",opts:[["","الأحدث الأول"],["name","بالاسم"],["points","الأعلى نقاط"],["cash","الأعلى كاش باك"]]}];
-/* رابط صفحة العميل: هو نفسه اللي جوه الكيو آر بتاعه */
-const custLink=code=>"https://beit-elhana-live.vercel.app/?c="+encodeURIComponent(code);
+/* اللينك اللي جوه كيو آر العميل: رمز عشوائي من غير كود الخصم. من بره بيفتح الموقع بس */
+const custLink=token=>"https://beit-elhana-live.vercel.app/?m="+encodeURIComponent(token);
 const siteQr=()=>S.settings.get("site_qr_url")||"https://beit-elhana-live.vercel.app/";
 /* المستوى مش متخزن في جدول العملاء: بنعرفه لما صفحة العميل تتفتح */
 const custLv=new Map();
@@ -44,9 +44,12 @@ function paintCusts(){
 }
 
 /* ---------- صفحة العميل ---------- */
-let custBack=0;
+let custBack=0,custArg="";
 async function openCustomer(idOrCode){
   if(!(can("cust")||permLv("sell")>=2)){toast("مش مسموح لك تفتح صفحة العميل",true);return}
+  /* سجل الرجوع (لو الهيكل بيوفره) لازم يتسجل قبل ما الصفحة تتغير */
+  if(typeof navPush==="function")navPush("openCustomer",idOrCode);
+  custArg=idOrCode;
   if(window.closeScan)closeScan();
   closeSheet();
   if(!$("#custpg"))custBack=scrollY;
@@ -54,7 +57,7 @@ async function openCustomer(idOrCode){
   const title=$(".top .where b");if(title)title.textContent="صفحة العميل";
   $("#main").innerHTML=`<div id="custpg"><button type="button" class="chip cu-back" id="cback">→ رجوع</button><div id="cbody" class="muted">جاري التحميل...</div></div>`;
   scrollTo(0,0);
-  $("#cback").onclick=()=>{const y=custBack;render();scrollTo(0,y)};
+  $("#cback").onclick=()=>{if(typeof navBack==="function")return navBack();const y=custBack;render();scrollTo(0,y)};
   const body=$("#cbody"),v=String(idOrCode||"").trim(),byId=/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(v);
   let c,error;
   try{({data:c,error}=await sb.rpc("app_customer_card",byId?{p_id:v}:{p_code:v.toUpperCase()}))}catch(e){error=e}
@@ -64,40 +67,55 @@ async function openCustomer(idOrCode){
   if(lvName(c.level))custLv.set(c.user_id,c.level);
   paintCustomer(body,c);
 }
+/* الحرفين اللي مكان الصورة. مفيش صورة للعميل في القاعدة */
+/* «عبد الرحمن» و«أبو بكر» اسم واحد، و«ال» ما بتتحسبش حرف */
+const initials=n=>String(n||"").trim().replace(/(^|\s)(عبد|أبو|ابو|أم)\s+/g,"$1$2").split(/\s+/).map(w=>w.replace(/^ال(?=..)/,"")).filter(w=>/^[\p{L}\p{N}]/u.test(w)).slice(0,2).map(w=>[...w][0].toUpperCase()).join("\u200A");
+/* دايرة مشترياته: بتتملي لحد مبلغ المستوى اللي بعده */
+function custRing(c,name){
+  const span=spanT(Number(c.window_days)||180),spent=Number(c.spent)||0,n=c.next,top=!n&&!!lvName(c.level);
+  /* طول ما لسه فاضل حاجة الدايرة ما تبانش مقفولة */
+  const pct=n?Math.min(96,Math.max(0,spent/Number(n.min_total)*100||0)):top?100:0;
+  const amt=spent.toLocaleString("ar-EG",{minimumFractionDigits:2,maximumFractionDigits:2});
+  const next=n?`فاضل <b>${money2(n.left)}</b> ويوصل مستوى <b>${esc(n.name)}</b>`:top?`وصل لأعلى مستوى، مستوى <b>${esc(c.level)}</b>`:"لسه مفيش مستويات متسجلة";
+  const label="اشترى بـ "+money2(spent)+" في آخر "+span+(n?"، وفاضل "+money2(n.left)+" ويوصل مستوى "+n.name:top?"، ووصل لأعلى مستوى":"");
+  return `<div class="cu-ring${top?" full":""}" role="img" aria-label="${esc(label)}">
+    <svg viewBox="0 0 200 200" aria-hidden="true"><circle class="trk" cx="100" cy="100" r="92"/>${pct>0?`<circle class="arc" cx="100" cy="100" r="92" pathLength="100" style="stroke-dashoffset:${(100-pct).toFixed(2)}"/>`:""}</svg>
+    <div class="cu-in" aria-hidden="true"><span class="cu-av">${esc(initials(name))||"؟"}</span>
+      <b class="cu-amt${amt.length>9?" sm":""}">${amt}</b><small>ج.م. في آخر ${span}</small></div></div>
+  <div class="cu-next">${next}</div>`;
+}
 function paintCustomer(body,c){
-  const span=spanT(Number(c.window_days)||180),spent=Number(c.spent)||0,n=c.next,name=c.name||"عميل من غير اسم",link=c.code?custLink(c.code):"";
-  const fig=(t,f)=>`<div class="cu-fig"><b>${pctT(f)}</b><span>${t}</span></div>`;
-  const bal=(t,x)=>`<div class="cu-fig"><b>${x}</b><span>${t}</span></div>`;
+  const name=String(c.name||"").trim(),link=c.qr_token?custLink(c.qr_token):"";
+  const fig=(t,v)=>`<div class="cu-fig"><b>${v}</b><span>${t}</span></div>`;
+  const pcts=[["خصمه",c.own_pct],["خصم غيره بكوده",c.buyer_pct],["عمولته",c.commission_pct]].filter(x=>Number(x[1])>0);
   const buys=c.purchases||[];
   body.className="";
-  body.innerHTML=`
-  <div class="card cu-head"><h2>${esc(name)}</h2>${c.phone?`<a class="cu-phone" href="tel:${esc(c.phone)}" dir="ltr">${esc(c.phone)}</a>`:`<span class="muted">من غير رقم تليفون</span>`}
-    <span class="tag">${lvName(c.level)?"المستوى: "+esc(c.level):"لسه من غير مستوى"}</span></div>
-  <div class="cu-cols"><div>
-  <div class="card"><div class="muted">اشترى في آخر ${span}</div><div class="cu-big">${money2(spent)}</div>
-    ${n?`<div class="cu-bar" aria-hidden="true"><i style="width:${Math.min(100,Math.round(spent/Number(n.min_total)*100)||0)}%"></i></div><div>فاضل <b>${money2(n.left)}</b> ويوصل مستوى <b>${esc(n.name)}</b></div>`:lvName(c.level)?`<div>وصل لأعلى مستوى</div>`:""}</div>
-  <div class="card cu-qr">${c.code?`<div class="qrbox">${qrSvg(link)}</div><div class="row cu-coderow"><b class="cu-big" dir="ltr">${esc(c.code)}</b><button type="button" class="chip" id="ccopy">نسخ الكود</button></div><div class="muted">امسح الكيو آر تفتح صفحته على الموقع</div>`:`<div class="muted">العميل ده لسه ملوش كود خصم</div>`}</div>
-  <div class="cu-figs">${fig("خصمه لما يستخدم كوده",c.own_pct)}${fig("خصم أي حد تاني يستخدم الكود",c.buyer_pct)}${fig("عمولته لما حد يستخدمه",c.commission_pct)}</div>
+  body.innerHTML=`<div class="cu-cols"><div>
+  <div class="card cu-hero">
+    <div class="cu-top"><h2 class="${!name||name.length>24?"long":""}">${esc(name||"عميل من غير اسم")}</h2>${canEdit("cust")?`<button type="button" class="chip cu-edit" id="cedit" aria-label="تعديل البيانات">${ic.pen}<span>تعديل</span></button>`:""}</div>
+    <div class="cu-sub">${c.phone?`<a class="cu-phone" href="tel:${esc(c.phone)}" dir="ltr">${esc(c.phone)}</a>`:`<span class="muted">من غير رقم تليفون</span>`}<span class="tag">${lvName(c.level)?"المستوى: "+esc(c.level):"لسه من غير مستوى"}</span></div>
+    ${custRing(c,name)}
+  </div>
   <div class="cu-acts">
-    ${canEdit("sell")?`<button type="button" class="btn cta" id="csell">ابدأ فاتورة للعميل</button>`:""}
-    ${c.code?`<a class="btn wa" id="cwa" target="_blank" rel="noopener">${ic.wa} ابعت صفحته واتساب</a><button type="button" class="btn" id="ccard">${ic.qr} بطاقة الكيو آر</button>`:""}
-    ${canEdit("cust")?`<button type="button" class="btn ghost" id="cedit">${ic.pen} تعديل البيانات</button>`:""}
-  </div></div><div>
-  <div class="cu-figs cu-two">${bal("نقاط",num(Math.round(c.points||0)))}${bal("كاش باك",money2(c.cashback))}${bal("عمولة متاحة",money2(c.commission_balance))}${bal("عمولة لسه معلقة",money2(c.commission_pending))}</div>
+    ${link?`<button type="button" class="cu-sq" id="cqr" aria-label="الكيو آر بتاعه" title="الكيو آر">${ic.qr}</button><a class="cu-sq wa" id="cwa" target="_blank" rel="noopener" aria-label="ابعت صفحته واتساب" title="واتساب">${ic.wa}</a>`:`<span class="muted">لسه ملوش كيو آر</span>`}
+  </div>
+  ${canEdit("sell")?`<button type="button" class="btn cta cu-sell" id="csell">ابدأ فاتورة للعميل</button>`:""}
+  </div><div>
+  ${pcts.length?`<div class="cu-figs cu-pcts">${pcts.map(([t,v])=>fig(t,pctT(v))).join("")}</div>`:""}
+  <div class="cu-figs">${fig("نقاط",num(Math.round(c.points||0)))}${fig("كاش باك",money2(c.cashback))}${fig("عمولة متاحة",money2(c.commission_balance))}${fig("عمولة معلقة",money2(c.commission_pending))}</div>
   <div class="card"><b>آخر مشترياته</b>${buys.map(p=>`<div class="line cu-buy"><div class="nm">${p.kind==="order"?"طلب موقع":"فاتورة كاشير"} <span dir="ltr">#${esc(p.no??"")}</span><div class="muted">${esc([qDate(p.at),p.place&&(S.locs.some(l=>l.id===p.place)?locShort(p.place):p.place),p.kind==="order"&&(ORDST[p.status]||p.status)].filter(Boolean).join(" · "))}</div></div><b>${money2(p.total)}</b></div>`).join("")||`<div class="muted" style="margin-top:6px">لسه مفيش مشتريات</div>`}</div>
   </div></div>`;
-  if($("#ccopy"))$("#ccopy").onclick=async()=>{try{await navigator.clipboard.writeText(c.code);toast("الكود اتنسخ")}catch(e){toast("مقدرتش أنسخ. انسخ الكود بإيدك",true)}};
   if($("#cwa")){
     const ph=phoneOf(c.phone);
     /* رسالة العميل فصحى زي الموقع */
-    const msg=["*بيت الهنا* 🌿","مرحبًا"+(c.name?" "+c.name:"")+"،","هذه صفحتك لدينا، وفيها كود الخصم الخاص بك: "+c.code,link].join("\n");
+    const msg=["*بيت الهنا* 🌿","مرحبًا"+(c.name?" "+c.name:"")+"،","ادخل بحسابك على موقعنا لتشاهد صفحتك."+(c.code?" كود الخصم الخاص بك: "+c.code:""),link].join("\n");
     $("#cwa").href="https://wa.me/"+(isPhone(ph)?"2"+ph:"")+"?text="+encodeURIComponent(msg);
   }
-  if($("#ccard"))$("#ccard").onclick=()=>qrCard({title:c.name||"",code:c.code,url:link,note:"امسح الكود وافتح صفحتك",file:"beit-elhana-"+c.code});
+  if($("#cqr"))$("#cqr").onclick=()=>qrCard({title:c.name||"",code:c.code,url:link,note:"أظهر هذه البطاقة عند الشراء",file:"beit-elhana-"+(c.code||"card"),copy:!!c.code});
   if($("#cedit"))$("#cedit").onclick=()=>custEdit(c);
   if($("#csell"))$("#csell").onclick=()=>{
     S.cust={id:c.user_id,name:c.name||"",phone:c.phone||"",code:c.code||"",info:"عميل مسجل · "+num(Math.round(c.points||0))+" نقطة · كاش باك "+money2(c.cashback)};
-    S.saleReq=null;S.view="sell";S.q=S.cat="";render();scrollTo(0,0);toast("الفاتورة هتتسجل على "+name);
+    S.saleReq=null;S.view="sell";S.q=S.cat="";render();scrollTo(0,0);toast("الفاتورة هتتسجل على "+(name||"العميل"));
   };
 }
 /* إضافة عميل أو تعديله. c = بطاقة العميل، أو null لعميل جديد */
@@ -123,12 +141,13 @@ async function custEdit(c){
     if(error){toast(error.message,true);ok.disabled=false;return}
     const {data:code}=await sb.rpc("app_customer_code",{p_id:data});
     try{await refreshCusts()}catch(e){}
-    toast("اتحفظ"+(code?" · كود الخصم "+code:""));openCustomer(data);
+    toast("اتحفظ"+(code?" · كود الخصم "+code:""));/* نفس القيمة اللي اتفتحت بيها الصفحة، عشان ما يتعملش سجل رجوع تاني */
+    openCustomer(c?custArg:data);
   };
 }
 
 /* ---------- بطاقة كيو آر (للعميل أو للموقع): صورة تتطبع أو تتبعت ---------- */
-async function qrCard({title,code,url,note,file}){
+async function qrCard({title,code,url,note,file,copy}){
   const W=720,H=1000,cv=document.createElement("canvas");cv.width=W;cv.height=H;
   const x=cv.getContext("2d");
   const logo=await new Promise(ok=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>ok(null);i.src="brand.webp"});
@@ -153,8 +172,9 @@ async function qrCard({title,code,url,note,file}){
   const f=new File([blob],file+".png",{type:"image/png"}),share=!!(navigator.canShare&&navigator.canShare({files:[f]}));
   closeSheet();
   document.body.insertAdjacentHTML("beforeend",`<div class="sheet" id="sh"><div class="box cu-cardbox"><img class="cu-card" src="${src}" alt="${esc(note)}">
-  <div class="cu-btns noprint"><button class="btn" id="cpr">طباعة</button>${share?`<button class="btn cta" id="csh">مشاركة</button>`:""}<a class="btn ghost" id="cdl" href="${src}" download="${esc(file)}.png">تنزيل الصورة</a><button class="btn ghost" id="cc">إغلاق</button></div></div></div>`);
+  <div class="cu-btns noprint">${copy?`<button class="btn ghost cu-wide" id="ccopy">نسخ الكود <b dir="ltr">${esc(code)}</b></button>`:""}<button class="btn" id="cpr">طباعة</button>${share?`<button class="btn cta" id="csh">مشاركة</button>`:""}<a class="btn ghost" id="cdl" href="${src}" download="${esc(file)}.png">تنزيل الصورة</a><button class="btn ghost" id="cc">إغلاق</button></div></div></div>`);
   $("#cc").onclick=closeSheet;$("#cpr").onclick=()=>window.print();
+  if(copy)$("#ccopy").onclick=async()=>{try{await navigator.clipboard.writeText(code);toast("الكود اتنسخ")}catch(e){toast("مقدرتش أنسخ. انسخ الكود بإيدك",true)}};
   if(share)$("#csh").onclick=()=>navigator.share({files:[f]}).catch(e=>{if(e.name!=="AbortError")toast("المشاركة ما اشتغلتش. نزّل الصورة وابعتها",true)});
 }
 
@@ -172,7 +192,6 @@ function vSet(){
   <fieldset class="plain" ${off}><div class="card"><b>مستويات العملاء</b>
     <div class="muted">العميل بيطلع مستوى لوحده حسب اللي اشتراه في آخر <input type="number" id="win" min="1" max="60" step="1" inputmode="numeric" value="${months}" aria-label="عدد الشهور"> شهور.</div>
     <div id="lvlist"></div>
-    <button class="btn ghost cu-full" id="addlv">إضافة مستوى</button>
     <button class="btn cu-full" id="slv">حفظ المستويات</button></div></fieldset>
   <div class="card"><b>كيو آر الموقع</b>
     <div class="muted">بيظهر على كل فاتورة، والعميل لما يمسحه يدخل على الموقع.</div>
@@ -191,20 +210,11 @@ function vSet(){
       ${field(l,"lm","يوصله لما يشتري بـ (ج.م)",l.min_total)}
       ${field(l,"ld","خصمه هو ٪",p100(l.discount_pct),'step="0.5" max="100"')}
       ${field(l,"lb","خصم اللي يستخدم كوده ٪",p100(l.buyer_pct),'step="0.5" max="50" placeholder="العامة"')}
-      ${field(l,"lc","عمولته ٪",p100(l.commission_pct),'step="0.5" max="50" placeholder="العامة"')}
-      ${canDel("set")?`<button type="button" class="chip cu-wide" data-lx="${esc(l.id)}">حذف المستوى</button>`:""}</div>`).join("")||`<div class="muted">لسه مفيش مستويات</div>`;
-    $("#lvlist").querySelectorAll("[data-lx]").forEach(b=>b.onclick=async()=>{
-      const {error}=await sb.from("customer_levels").delete().eq("id",b.dataset.lx);
-      if(error){toast(error.message,true);return}
-      await loadLv();toast("اتشال")});
+      ${field(l,"lc","عمولته ٪",p100(l.commission_pct),'step="0.5" max="50" placeholder="العامة"')}</div>`).join("")||`<div class="muted">لسه مفيش مستويات</div>`;
   };
   const loadLv=async()=>{const {data,error}=await sb.from("customer_levels").select("*").order("sort");
     if(error){toast(error.message,true);return}S.levels=data||[];if($("#lvlist"))paintLv()};
   paintLv();
-  $("#addlv").onclick=async()=>{
-    const {error}=await sb.from("customer_levels").insert({name:"مستوى "+(S.levels.length+1),min_total:0,discount_pct:0,sort:(S.levels.length+1)});
-    if(error){toast(error.message,true);return}
-    await loadLv()};
   const save=async(k,v)=>{const {error}=await sb.rpc("app_setting_set",{p_key:k,p_value:v});
     if(error){toast(error.message,true);return false}S.settings.set(k,v);return true};
   $("#sc").onclick=async()=>{
