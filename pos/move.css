@@ -1,5 +1,4 @@
 /* المخزون: الأذونات والمرتجع */
-#mvloc:not(:empty){margin-bottom:10px}
 .mvform{display:flex;flex-direction:column;gap:10px;margin-bottom:12px}
 .mvform>.chip{align-self:flex-start;min-height:44px}
 .mvform .btn{min-height:48px}

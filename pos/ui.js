@@ -69,10 +69,16 @@ function linesBox(host,map,{onChange,price}={}){
   };
   redraw();return {redraw};
 }
-/* تبويبات فوق الصفحة: [[key,title]]. تبويب واحد مش محتاج شريط */
+/* تبويبات فوق الصفحة: [[key,title]]. تبويب واحد مش محتاج شريط. لو جوه الصفحة، كل تاب ليه سجل في الرجوع */
 function subTabs(tabs,cur,cb,host){
   host.innerHTML=tabs.length<2?"":`<div class="stabs" role="tablist">${tabs.map(([k,t])=>`<button type="button" role="tab" data-t="${esc(k)}" aria-selected="${k===cur}">${esc(t)}</button>`).join("")}</div>`;
-  host.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{host.querySelectorAll("[data-t]").forEach(x=>x.setAttribute("aria-selected",String(x===b)));cb(b.dataset.t)});
+  if(tabs.length<2)return;
+  const page=!!host.closest("#main"),want=page&&tabs.some(t=>t[0]===tabWant)?tabWant:"";
+  const pick=k=>{cur=k;host.querySelectorAll("[data-t]").forEach(x=>x.setAttribute("aria-selected",String(x.dataset.t===k)));cb(k)};
+  host.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{if(page)navTab(cur,b.dataset.t);pick(b.dataset.t)});
+  if(!page)return;
+  /* رجوع لتاب معين: الصفحة بتترسم الأول وبعدها التاب المطلوب */
+  if(want&&want!==cur){tabWant="";queueMicrotask(()=>pick(want))}else navTab(cur);
 }
 document.addEventListener("click",e=>{const b=e.target.closest("[data-label]");if(b)labelSheet(b.dataset.label)});
 
@@ -100,7 +106,7 @@ const sellScan=()=>({title:"كاشير",onHit:p=>addCart(p.id),
   foot:()=>{const {t,n}=cartTotal();return n?`<span>كمّل البيع (${num(n)})</span><b>${money2(t)}</b>`:""},onFoot:openCart,empty:"السلة فاضية. امسح أول منتج."});
 function openScan(opt){
   if(scan)return;const o=opt||sellScan(),st=scan={o,stream:null,last:"",seen:0,run:0};
-  document.body.insertAdjacentHTML("beforeend",`<div class="scan" id="scan" role="dialog" aria-modal="true" aria-label="${esc(o.title)}"><div class="scv"><video id="scvid" playsinline muted autoplay></video><div class="scframe" id="scfr"><i></i></div><div class="sctop"><b>${esc(o.title)}</b><span>${esc(locShort(S.loc))}</span><button id="scx" aria-label="إغلاق"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><div class="scmsg" id="scmsg" role="status">بنفتح الكاميرا...</div></div>
+  document.body.insertAdjacentHTML("beforeend",`<div class="scan" id="scan" role="dialog" aria-modal="true" aria-label="${esc(o.title)}"><div class="scv"><video id="scvid" playsinline muted autoplay></video><div class="scframe" id="scfr"><i></i></div><div class="sctop"><b>${esc(o.title)}</b><span>${esc(locShort(S.loc))}</span><button id="scx" aria-label="إغلاق"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><div class="schelp" id="schelp" role="alert"></div><div class="scmsg" id="scmsg" role="status"></div></div>
   <div class="scp"><form class="scman" id="scman"><input type="text" id="sccode" inputmode="${o.custOnly?"text":"numeric"}" autocomplete="off" ${o.custOnly?`placeholder="أو اكتب كود العميل" aria-label="كود العميل"`:`placeholder="أو اكتب كود المنتج" aria-label="كود المنتج"`}><button class="btn">${o.custOnly?"هات العميل":"ضيف"}</button></form><div id="schead"></div><div id="sclines"></div><div id="scfoot"></div></div></div>`);
   document.body.classList.add("noscroll");
   $("#scx").onclick=closeScan;
@@ -111,13 +117,53 @@ function closeScan(){if(!scan)return;const o=scan.o;stopCam(scan);scan=null;cons
 function stopCam(st){st.run++;if(st.stream)st.stream.getTracks().forEach(t=>t.stop());st.stream=null}
 document.addEventListener("visibilitychange",()=>{if(!scan)return;if(document.hidden)stopCam(scan);else if(!scan.stream)startCam(scan)});
 const scMsg=t=>{const e=$("#scmsg");if(e)e.textContent=t};
+/* حالة إذن الكاميرا: prompt أو granted أو denied، وفاضية لو المتصفح مش بيقول */
+async function camState(){try{return (await navigator.permissions.query({name:"camera"})).state}catch(e){return ""}}
+/* لو الجهاز رفض المواصفات بنطلب أي كاميرا */
+async function openCam(){
+  const md=navigator.mediaDevices;if(!md||!md.getUserMedia)throw Object.assign(new Error(),{name:"NoApi"});
+  try{return await md.getUserMedia({audio:false,video:{facingMode:{ideal:"environment"},width:{ideal:1280},height:{ideal:720}}})}
+  catch(e){if(/NotAllowed|Security/.test(e.name))throw e;return md.getUserMedia({audio:false,video:true})}
+}
+/* متصفح جوه تطبيق تاني (فيسبوك، إنستجرام، واتساب...) */
+const inApp=()=>/; wv\)|FBAN|FBAV|Instagram|\bLine\/|MicroMessenger|Snapchat|TikTok|musical_ly/i.test(navigator.userAgent);
+async function camHelp(e){
+  const state=await camState(),li=l=>`<ol>${l.map(x=>`<li>${x}</li>`).join("")}</ol>`,ios=/iPhone|iPad/.test(navigator.userAgent);
+  const no=/NotAllowed|Security/.test(e.name);
+  if(e.name==="NoApi"||no&&inApp())return {t:"المتصفح ده مش بيفتح الكاميرا",b:"<p>افتح اللينك من كروم، وهيطلب منك إذن الكاميرا.</p>",copy:true};
+  if(e.name==="NotFoundError")return {t:"مفيش كاميرا في الجهاز ده",b:"<p>اكتب كود المنتج تحت.</p>"};
+  if(!no)return {t:"الكاميرا ما فتحتش",b:"<p>اقفل أي برنامج بيستخدم الكاميرا وجرّب تاني.</p>",retry:true};
+  if(state==="granted"||/system/i.test(e.message))return {t:"الموبايل قافل الكاميرا على المتصفح",b:li(["افتح إعدادات الموبايل ← التطبيقات ← "+(ios?"المتصفح":"Chrome"),"الأذونات ← الكاميرا ← السماح","ارجع هنا ودوس «جرّب تاني»"]),retry:true};
+  if(state==="prompt")return {t:"الكاميرا محتاجة موافقتك",b:"<p>دوس «جرّب تاني» واختار «السماح».</p>",retry:true};
+  return {t:"الكاميرا مقفولة للموقع ده",b:ios?li(["دوس «أA» جنب عنوان الموقع","إعدادات الموقع ← الكاميرا ← السماح","ارجع هنا ودوس «جرّب تاني»"])
+    :li(["دوس على العلامة اللي جنب عنوان الموقع فوق","الأذونات ← الكاميرا ← السماح","ارجع هنا ودوس «جرّب تاني»"])+"<p>مش لاقي العلامة؟ دوس ⋮ فوق واختار «فتح في Chrome» الأول.</p>",retry:true};
+}
+async function copyText(t){
+  try{await navigator.clipboard.writeText(t);return true}catch(e){}
+  const i=document.createElement("textarea");i.value=t;i.style.cssText="position:fixed;opacity:0";document.body.append(i);i.select();let ok=false;try{ok=document.execCommand("copy")}catch(e){}i.remove();return ok;
+}
+/* شريط "فعّل الكاميرا" في صفحة البيع: بيظهر لو الموقع لسه ما طلبش الإذن، والطلب بالضغطة بس */
+let camAsked=false;
+async function camAsk(){
+  const el=$("#camask");if(!el||camAsked||!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia))return;
+  if(await camState()!=="prompt"||camAsked||!el.isConnected)return;
+  el.innerHTML=`<div class="camask">${ic.scan}<span class="sp">عشان تمسح المنتجات، اسمح بالكاميرا</span><button type="button" class="btn" id="camon">فعّل الكاميرا</button></div>`;
+  $("#camon").onclick=async e=>{
+    e.currentTarget.disabled=true;
+    try{(await openCam()).getTracks().forEach(t=>t.stop());toast("الكاميرا جاهزة. دوس «كاشير» وامسح")}
+    catch(x){toast((await camHelp(x)).t+". دوس «كاشير» وهتلاقي الحل",true)}
+    camAsked=true;if($("#camask"))$("#camask").innerHTML="";
+  };
+}
 async function startCam(st){
-  const run=++st.run,alive=()=>scan===st&&st.run===run;
+  const run=++st.run,alive=()=>scan===st&&st.run===run,box=$("#scan"),help=$("#schelp");
+  box.classList.remove("nocam");help.innerHTML="";scMsg("بنفتح الكاميرا...");
   /* قارئ الكيو آر بيتحمّل مع فتح الكاميرا، وللمتصفح اللي مفيهوش قارئ جاهز بس */
   if(!("BarcodeDetector" in window))loadJsQR().catch(()=>{});
   try{
-    if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw Object.assign(new Error(),{name:"NoApi"});
-    const s=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:"environment"},width:{ideal:1280},height:{ideal:720}}});
+    /* الطلب على طول من الضغطة، من غير انتظار قبله */
+    const ask=openCam();camState().then(s=>{if(s==="prompt"&&alive()&&!st.stream)scMsg("المتصفح هيسألك على الكاميرا. دوس «السماح»")});
+    const s=await ask;
     if(!alive()){s.getTracks().forEach(t=>t.stop());return}
     st.stream=s;const v=$("#scvid");v.srcObject=s;await v.play().catch(()=>{});
     let det=null;
@@ -138,8 +184,11 @@ async function startCam(st){
       await new Promise(r=>setTimeout(r,110));
     }
   }catch(e){if(!alive())return;
-    scMsg(e.name==="NotAllowedError"?"الكاميرا مقفولة. اسمح للموقع بالكاميرا من إعدادات المتصفح، أو اكتب الكود تحت.":e.name==="NotFoundError"||e.name==="NoApi"?"مفيش كاميرا متاحة هنا. اكتب الكود تحت.":"الكاميرا ما فتحتش. اقفل أي برنامج بيستخدمها، أو اكتب الكود تحت.");
-    $("#scan").classList.add("nocam")}
+    const h=await camHelp(e);if(!alive())return;
+    scMsg("");box.classList.add("nocam");camAsked=true;if($("#camask"))$("#camask").innerHTML="";
+    help.innerHTML=`<b>${h.t}</b>${h.b}${h.retry?`<button type="button" class="btn cta" id="scre">جرّب تاني</button>`:""}${h.copy?`<button type="button" class="btn cta" id="sccp">انسخ اللينك</button>`:""}`;
+    if(h.retry)$("#scre").onclick=()=>startCam(st);
+    if(h.copy)$("#sccp").onclick=async()=>{await copyText(location.href)?toast("اللينك اتنسخ. الصقه في كروم"):toast("النسخ ما اشتغلش. افتح "+location.host+" من كروم",true)}}
 }
 /* كيو آر العميل الأول، وبعده المنتجات. الكود المكتوب بالإيد ممكن يكون كود عميل كمان */
 async function custHit(code){

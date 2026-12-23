@@ -42,3 +42,12 @@
 .sccust{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px;padding:10px 12px;border-radius:18px 18px 18px 8px;background:var(--sand)}
 .sccust .sp{flex:1 1 100%;min-width:0;line-height:1.5}.sccust .btn{flex:1 1 130px;padding-inline:10px}
 .sheet .chip,.sheet .step button{min-height:44px;min-width:44px}
+/* إذن الكاميرا */
+.camask{display:flex;align-items:center;gap:10px;margin-bottom:10px;padding:8px 14px;border-radius:20px 20px 20px 8px;background:var(--sand);font-weight:700;font-size:14px}
+.camask svg{flex:none;width:24px;height:24px;stroke:var(--cta-d);fill:none;stroke-width:2;stroke-linecap:round}.camask .btn{flex:none;min-height:44px;padding:6px 16px}
+.schelp{display:none}.scmsg:empty{display:none}
+.nocam .scmsg{position:static;transform:none;margin:0 18px 34px;width:fit-content}
+.nocam .schelp{display:block;padding:72px 18px 28px;line-height:1.7;font-size:15px}.nocam .schelp b{font-size:18px;color:var(--gold)}
+.schelp ol,.schelp p{margin:6px 0;padding-inline-start:0}.schelp ol{padding-inline-start:22px}.schelp .btn{margin-top:8px}
+.scan.nocam .scv{flex:0 0 auto;max-height:62%;overflow:auto}.nocam .scv video{display:none}
+@media(min-width:900px){.scan.nocam .scv{flex:1 1 55%;max-height:none}}

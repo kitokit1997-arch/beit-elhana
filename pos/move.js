@@ -1,5 +1,4 @@
 /* ---------- المخزون: استلام / صرف / مرتجع، وعكس الأذونات ---------- */
-const MV_TABS=[["receive","استلام","move_recv"],["issue","صرف","move_issue"],["ret","مرتجع","move_ret"]];
 const mv={tab:"receive",
   receive:{lines:new Map(),q:"",cat:"",note:"",req:null,supId:"",sup:"",allItems:false},
   issue:{lines:new Map(),q:"",cat:"",note:"",req:null,other:""},
@@ -39,11 +38,11 @@ function pickFlow({box,list,bar,st,pool,loc,showQty,price}){
 }
 
 function vMove(){
-  const tabs=MV_TABS.filter(t=>can(t[2]));
-  if(!tabs.some(t=>t[0]===mv.tab))mv.tab=tabs.length?tabs[0][0]:"";
-  $("#main").innerHTML=`<h2>المخزون</h2><div id="mvtabs"></div><div id="mvloc"></div><div id="mvbody"></div>`;
-  if(!tabs.length){$("#mvbody").innerHTML=`<div class="card muted">مفيش صلاحية للصفحة دي.</div>`;return}
-  subTabs(tabs.map(([k,t])=>[k,t]),mv.tab,k=>{mv.tab=k;vMove()},$("#mvtabs"));
+  /* التابات في الشريط اللي فوق، والتاب المفتوح في S.tab */
+  const t=MV_TABS.find(x=>x[0]===S.tab.k&&can(x[2]));
+  if(!t){$("#main").innerHTML=`<div class="card muted">مفيش صلاحية للصفحة دي.</div>`;return}
+  mv.tab=t[0];
+  $("#main").innerHTML=`<div class="row pghead"><h2 class="sp">${t[1]}</h2><span id="mvloc"></span></div><div id="mvbody"></div>`;
   if(mv.tab==="ret")return mvReturn($("#mvbody"));
   locPick($("#mvloc"),()=>{mv.receive.req=mv.issue.req=null;vMove()});
   mvVoucher($("#mvbody"),mv.tab);
