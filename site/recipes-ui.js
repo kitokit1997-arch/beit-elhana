@@ -355,7 +355,8 @@ let fromRecipe = false;
 document.getElementById("product-dialog")?.addEventListener("close", () => {
   if (!fromRecipe) return;
   fromRecipe = false;
-  setTimeout(() => { if (!dlg.open) history.back(); }, 0);
+  /* router.js ممكن يكون بدأ الرجوع بنفسه؛ رجوع تاني كان بيعدّي الوصفة */
+  setTimeout(() => { if (!dlg.open && !window.bhReturning?.()) history.back(); }, 0);
 });
 function openProduct(key) {
   const v = variants.get(key);

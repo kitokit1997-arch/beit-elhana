@@ -180,6 +180,8 @@ const realPhotos = {
  "dates": { image: "photo-dates-500", options: { 39: "photo-dates-500", 38: "photo-dates-1kg" } },
  "sku-91": { image: "photo-himalaya-500" },
  "sku-89": { image: "photo-seasalt-500" },
+ "sku-90": { image: "sea-salt-white-v2" },
+ "sku-17": { image: "photo-dark-spread" },
  "sku-77": { image: "photo-dates-powder" },
  "sku-78": { image: "photo-cocoa-light" },
  "sku-5": { image: "photo-olive-pet-500", options: { 5: "photo-olive-pet-250", 6: "photo-olive-pet-500", 7: "photo-olive-pet-1l" } }

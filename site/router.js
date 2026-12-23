@@ -111,6 +111,7 @@ history.replaceState = function (state, title, url) {
 
 apply(!!location.hash && !isProduct(location.hash) ? true : false);
 window.bhView = () => view;
+window.bhReturning = () => returning;
 window.bhGo = target => {
   const h = target.startsWith("#") ? target : "#" + target;
   if (location.hash === h) apply(true, ""); else location.hash = h;
