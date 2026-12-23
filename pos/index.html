@@ -356,11 +356,11 @@ async function loadData(){
 const LOADERS={sups:()=>refreshSups(),names:async()=>{S.names=await rows(sb.rpc("app_people_names"))},
   settings:async()=>{S.settings=new Map((await rows(sb.from("app_settings").select("*"))).map(r=>[r.key,r.value]))},
   levels:async()=>{S.levels=await rows(sb.from("customer_levels").select("*").order("sort"))}};
-const PAGE_NEEDS={move:["sups"],sup:["sups"],log:["names"],rep:["names"],ord:["settings"],zones:["settings"],set:["settings","levels"]};
+const PAGE_NEEDS={move:["sups"],sup:["sups"],log:["names"],ord:["settings"],zones:["settings"],set:["settings","levels"]};
 let needs={};
 function need(k){const n=needs;return n[k]??=LOADERS[k]().then(()=>{n[k].done=true},e=>{delete n[k];throw e})}
 /* ملفات باقي الصفحات: بتتحمّل بالترتيب بعد ما الشاشة الأولى تظهر، أو قبلها لو الصفحة المفتوحة محتاجاها */
-const EXTRA=["move","money","people","cust","close","notif"],extraDone={};
+const EXTRA=["move","money","people","cust","close","notif","rep"],extraDone={};
 function extras(){return extras.p??=Promise.all(EXTRA.map(n=>extraDone[n]||new Promise((ok,no)=>{
   document.body.insertAdjacentHTML("beforeend",`<link rel="stylesheet" href="${n}.css?v=5">`);
   const s=document.createElement("script");s.src=n+".js?v=5";s.async=false;
@@ -853,70 +853,7 @@ function openImport(){
     if(error){toast(error.message,true);$("#ok").disabled=false;return}
     await loadData();closeSheet();toast("اتستورد "+num(prods.length)+" صنف");render()};
 }
-/* ---------- report ---------- */
-const repState={y:new Date().getFullYear(),m:new Date().getMonth()+1,loc:""};
-const MONTHS=["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
-const fday=d=>{const[a,b,c]=d.split("-").map(Number);return new Date(Date.UTC(a,b-1,c)).toLocaleDateString("ar-EG",{weekday:"long",day:"numeric",month:"long",timeZone:"UTC"})};
-const repF={cat:""};const repCat=id=>S.byId.has(id)&&(!repF.cat||S.byId.get(id).category===repF.cat);
-async function vRep(){
-  const mine=myLocs(),mgr=mine.length>1;if(!mine.some(l=>l.id===repState.loc))repState.loc=mgr?"":S.loc;const inMine=r=>mine.some(l=>l.id===r.location_id);
-  $("#main").innerHTML=`<h2>تقرير الشهر</h2><div class="row" style="flex-wrap:wrap;margin-bottom:12px"><select id="rm" style="max-width:150px">${MONTHS.map((n,i)=>`<option value="${i+1}" ${i+1===repState.m?"selected":""}>${n}</option>`).join("")}</select><input type="number" id="ry" value="${repState.y}" style="max-width:110px">${mgr?`<select id="rl" style="max-width:220px"><option value="">كل الأماكن</option>${mine.map(l=>`<option value="${l.id}" ${l.id===repState.loc?"selected":""}>${esc(l.name)}</option>`).join("")}</select>`:""}</div><div id="rf"></div><div id="rb" class="muted">جاري التحميل...</div>`;
-  fbar($("#rf"),repF,[{k:"cat",opts:catOpts()}],()=>vRep());
-  const go=()=>{repState.m=+$("#rm").value;repState.y=+$("#ry").value;if($("#rl"))repState.loc=$("#rl").value;vRep()};
-  $("#rm").onchange=go;$("#ry").onchange=go;if($("#rl"))$("#rl").onchange=go;
-  const [mr,exr,srr,drr]=await Promise.all([sb.rpc("app_month_report",{p_year:repState.y,p_month:repState.m}),sb.rpc("app_expense_report",{p_year:repState.y,p_month:repState.m}),sb.rpc("app_staff_report2",{p_year:repState.y,p_month:repState.m}),sb.rpc("app_discount_report",{p_year:repState.y,p_month:repState.m})]);
-  const {data,error}=mr;
-  if(error){$("#rb").textContent=error.message;return}
-  const exBy=new Map();for(const r of (exr.data||[])){const o=exBy.get(r.location_id)||{expense:0,personal:0,withdrawal:0};o[r.kind]=+r.total;exBy.set(r.location_id,o)}
-  const rows=data.filter(r=>inMine(r)&&(!repState.loc||r.location_id===repState.loc));
-  const by=new Map();
-  for(const r of data){const o=by.get(r.location_id)||{sold:0,rev:0,bal:0};o.sold+=+r.sold_qty;o.rev+=+r.revenue;o.bal+=r.balance;by.set(r.location_id,o)}
-  const netBy=new Map();for(const r of (drr&&drr.data?drr.data:[]))netBy.set(r.location_id,{gross:+r.gross||0,disc:+r.discount||0,net:+r.net||0,bills:+r.bills||0});
-  const locs=mine;
-  let html=`<div class="cards">${locs.map(l=>{const o=by.get(l.id)||{sold:0,rev:0,bal:0};const ex=exBy.get(l.id)||{expense:0,personal:0,withdrawal:0};const exLine=(ex.expense||ex.personal||ex.withdrawal)?`<div class="muted" style="margin-top:4px">مصروفات ${money2(ex.expense)} · استخدام شخصي ${money2(ex.personal)} · مسحوبات ${money2(ex.withdrawal)}</div>`:"";const nb=netBy.get(l.id)||{gross:0,disc:0,net:0};const head=netBy.has(l.id)?nb.net:o.rev;const grossLine=nb.disc>0?`<div class="muted">قبل الخصم ${money2(nb.gross)} · الخصم ${money2(nb.disc)}</div>`:"";return `<div class="card stat"><div class="muted">${esc(l.name)} <span class="muted">— صافي</span></div><b>${money2(head)}</b><div class="muted">باع ${num(o.sold)} قطعة · رصيده ${num(o.bal)}</div>${grossLine}${exLine}</div>`}).join("")}</div>`;
-  const dr=(drr&&drr.data?drr.data:[]).filter(r=>inMine(r)&&(!repState.loc||r.location_id===repState.loc));
-  if(!drr||!drr.error){const g=dr.reduce((a,r)=>a+Number(r.gross||0),0),d=dr.reduce((a,r)=>a+Number(r.discount||0),0),nt=dr.reduce((a,r)=>a+Number(r.net||0),0),bills=dr.reduce((a,r)=>a+Number(r.bills||0),0);
-    html+=`<div class="card" style="margin-top:12px"><div class="muted">إجمالي قبل الخصم (كل الفواتير)</div><b>${money2(g)}</b><div class="muted">${num(bills)} فاتورة · الخصم ${money2(d)} · الصافي ${money2(nt)}</div></div>`}
-  if(!repState.loc){const m=new Map();for(const r of rows){const o=m.get(r.product_id)||{s:0,v:0,b:0};o.s+=+r.sold_qty;o.v+=+r.revenue;o.b+=r.balance;m.set(r.product_id,o)}
-    html+=(repF.cat?`<div class="muted" style="margin:10px 0">الجدول ده لقسم «${esc(repF.cat)}» بس، والأرقام اللي فوق لكل الأقسام.</div>`:"")+`<div class="table-wrap" style="max-height:60vh"><table><thead><tr><th class="l">الصنف</th><th>المباع (كل الأماكن)</th><th>الإيراد (قبل الخصم)</th><th>الرصيد الكلي</th></tr></thead><tbody>${[...m].filter(([id])=>repCat(id)).sort((a,b)=>b[1].v-a[1].v).map(([id,o])=>`<tr><td class="l">${esc(S.byId.get(id).name)} <span class="muted">${esc(S.byId.get(id).size_label||"")}</span></td><td>${num(o.s)}</td><td>${money2(o.v)}</td><td>${num(o.b)}</td></tr>`).join("")}</tbody></table></div>`}
-  else html+=(repF.cat?`<div class="muted" style="margin:10px 0">الجدول ده لقسم «${esc(repF.cat)}» بس، والأرقام اللي فوق لكل الأقسام.</div>`:"")+`<div class="table-wrap" style="max-height:60vh"><table><thead><tr><th class="l">الصنف</th><th>المباع</th><th>الإيراد (قبل الخصم)</th><th>الرصيد الحالي</th></tr></thead><tbody>${rows.filter(r=>repCat(r.product_id)).sort((a,b)=>b.revenue-a.revenue).map(r=>`<tr><td class="l">${esc(S.byId.get(r.product_id).name)} <span class="muted">${esc(S.byId.get(r.product_id).size_label||"")}</span></td><td>${num(r.sold_qty)}</td><td>${money2(r.revenue)}</td><td>${num(r.balance)}</td></tr>`).join("")}</tbody></table></div>`;
-  {const sr=(srr.data||[]).filter(r=>inMine(r)&&(!repState.loc||r.location_id===repState.loc));
-    html+=`<h2 style="margin-top:22px">مبيعات الموظفين</h2>`;
-    if(srr.error)html+=`<div class="muted">${esc(srr.error.message)}</div>`;
-    else if(!sr.length)html+=`<div class="muted">مفيش مبيعات مسجلة باسم موظف في الشهر ده</div>`;
-    else html+=`<div class="table-wrap" style="max-height:50vh"><table><thead><tr>${repState.loc?"":"<th>المكان</th>"}<th class="l">الموظف</th><th>اليوم</th><th>الفواتير</th><th>القطع</th><th>قبل الخصم</th><th>الخصم</th><th>الصافي</th></tr></thead><tbody>${sr.sort((a,b)=>b.day<a.day?-1:b.day>a.day?1:a.employee<b.employee?-1:a.employee>b.employee?1:0).map(r=>`<tr>${repState.loc?"":`<td>${esc(locName(r.location_id))}</td>`}<td class="l">${esc(r.employee)}</td><td>${fday(r.day)}</td><td>${num(r.bills)}</td><td>${num(r.qty)}</td><td>${money2(r.gross)}</td><td>${money2(r.discount)}</td><td><b>${money2(r.net)}</b></td></tr>`).join("")}</tbody></table></div>`;
-  }
-  html+=dayBoxHtml();
-  $("#rb").outerHTML=html;
-  wireDayBox();
-}
-
-/* ---------- day list + sale edit ---------- */
-let dayState={d:new Intl.DateTimeFormat("en-CA",{timeZone:"Africa/Cairo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date())};
-function dayBoxHtml(){return `<h2 style="margin-top:22px">حركة اليوم</h2><div class="row" style="margin-bottom:10px;flex-wrap:wrap;align-items:center"><input type="date" id="dd" value="${dayState.d}" style="max-width:180px"><span class="muted">${repState.loc?esc(locName(repState.loc)):"كل الأماكن"}</span></div><div id="df"></div><div id="db" class="muted">جاري التحميل...</div>`}
-function wireDayBox(){const d=$("#dd");if(!d)return;d.onchange=()=>{dayState.d=d.value;loadDay()};loadDay()}
-async function loadDay(){
-  const el=$("#db");if(!el)return;el.className="muted";el.textContent="جاري التحميل...";
-  const loc=repState.loc||null;
-  const {data,error}=await sb.rpc("app_day_sales2",{p_location:loc,p_date:dayState.d});
-  if(error){el.textContent=error.message;return}
-  let rows=(data||[]).filter(r=>loc||myLocs().some(l=>l.id===r.loc));const ed=canEdit("rep");
-  let payLine="";
-  if(rows.length){
-    const pr=await sb.from("sales").select("id,pay_method,total").in("id",rows.map(r=>r.sale_id));
-    if(!pr.error){const pm=new Map((pr.data||[]).map(x=>[x.id,PAY[x.pay_method]?x.pay_method:"none"]));const em=[...new Set(rows.map(r=>r.employee).filter(Boolean))];if(dayState.emp&&!em.includes(dayState.emp))dayState.emp="";
-      fbar($("#df"),dayState,[{k:"pay",opts:[["","كل طرق الدفع"],...Object.entries(PAY),["none","مش مسجلة"]]},{k:"emp",opts:[["","كل الموظفين"],...em.map(e=>[e,e])]}],()=>loadDay());
-      rows=rows.filter(r=>(!dayState.pay||pm.get(r.sale_id)===dayState.pay)&&(!dayState.emp||r.employee===dayState.emp));const keep=new Set(rows.map(r=>r.sale_id));pr.data=(pr.data||[]).filter(x=>keep.has(x.id));
-      const m=new Map();for(const x of pr.data||[]){const k=PAY[x.pay_method]?x.pay_method:"";const o=m.get(k)||{n:0,t:0};o.n++;o.t+=Number(x.total||0);m.set(k,o)}
-      payLine=`<div class="cards">${[...Object.keys(PAY),""].filter(k=>m.has(k)).map(k=>`<div class="card stat"><div class="muted">${k?PAY[k]:"طريقة دفع مش مسجلة"}</div><b>${money2(m.get(k).t)}</b><div class="muted">${num(m.get(k).n)} فاتورة</div></div>`).join("")}</div>`}
-  }
-  const tq=rows.reduce((a,r)=>a+Number(r.qty||0),0),tv=rows.reduce((a,r)=>a+Number(r.total||0),0);
-  const head=`<div class="muted" style="margin-bottom:8px">${num(rows.length)} فاتورة · ${num(tq)} قطعة · ${money2(tv)}</div>`;
-  const body=rows.length?`<div class="table-wrap" style="max-height:50vh"><table><thead><tr><th>الوقت</th>${loc?"":"<th>المكان</th>"}<th class="l">الموظف</th><th class="l">الأصناف</th><th>القطع</th><th>الإجمالي</th><th></th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(new Date(r.at).toLocaleTimeString("ar-EG",{hour:"2-digit",minute:"2-digit",timeZone:"Africa/Cairo"}))}</td>${loc?"":`<td>${esc(locName(r.loc))}</td>`}<td class="l">${esc(r.employee||"—")}</td><td class="l">${esc(r.items||"")}</td><td>${num(r.qty)}</td><td>${money2(r.total)}${Number(r.discount)>0?`<div class="muted">خصم ${money2(r.discount)}</div>`:""}</td><td><button class="chip" data-rc="${esc(r.sale_id)}">الفاتورة</button>${ed?` <button class="chip" data-edit="${r.sale_id}">تعديل</button>`:""}</td></tr>`).join("")}</tbody></table></div>`:`<div class="muted">مفيش فواتير مطابقة في اليوم ده</div>`;
-  el.className="";el.innerHTML=head+payLine+body;
-  document.querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>openSaleEdit(b.dataset.edit));
-  document.querySelectorAll("[data-rc]").forEach(b=>b.onclick=async()=>{b.disabled=true;await receiptFromSale(b.dataset.rc);b.disabled=false});
-}
+/* ---------- sale edit (التقرير نفسه في rep.js) ---------- */
 function cairoInput(iso){const p=new Intl.DateTimeFormat("en-CA",{timeZone:"Africa/Cairo",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hour12:false}).formatToParts(new Date(iso)).reduce((a,x)=>(a[x.type]=x.value,a),{});return `${p.year}-${p.month}-${p.day}T${p.hour==="24"?"00":p.hour}:${p.minute}`}
 async function openSaleEdit(id){
   const r0=await sb.from("sales").select("*").eq("id",id).single();
