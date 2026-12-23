@@ -157,7 +157,7 @@ async function mvReturn(host){
   }catch(e){list.innerHTML=`<div class="muted">${esc(e.message)}</div>`}
 }
 async function openReturn(saleId){
-  let s,items,done=new Map();
+  let s,items,base,done=new Map();
   try{
     s=(await rows(sb.from("sales").select("*").eq("id",saleId)))[0];
     if(!s){toast("الفاتورة مش موجودة",true);return}
@@ -166,11 +166,20 @@ async function openReturn(saleId){
     const posted=rr.filter(r=>r.status==="posted").map(r=>r.id);
     const rits=posted.length?await rows(sb.from("return_items").select("*").in("return_id",posted)):[];
     rits.forEach(i=>done.set(i.product_id,(done.get(i.product_id)||0)+i.qty));
+    const b=await sb.rpc("app_return_quote",{p_sale:saleId});
+    if(b.error)throw b.error;
+    base=b.data;
   }catch(e){toast(e.message,true);return}
   const lines=new Map();let req=uid(),note="";
   const item=id=>items.find(i=>i.product_id===id);
   const rem=id=>item(id).qty-(done.get(id)||0);
-  const total=()=>[...lines].reduce((a,[id,q])=>a+q*(item(id).price||0),0);
+  /* بالقرش وبنفس حساب القاعدة: نصيب كل الراجع من المدفوع ناقص اللي اترد قبل كده */
+  const pt=v=>Math.round(Number(v||0)*100),G=pt(base.gross),paid=pt(base.paid);
+  const total=()=>{
+    if(!G||!lines.size)return 0;
+    const back=Math.min(G,pt(base.done_gross)+[...lines].reduce((a,[id,q])=>a+q*pt(item(id).price),0));
+    return Math.max(0,Math.floor((2*paid*back+G)/(2*G))-pt(base.done_paid))/100;
+  };
   const row=i=>{
     const p={...(S.byId.get(i.product_id)||{id:i.product_id,name:"؟",code:""}),price:i.price};
     const left=rem(i.product_id),q=lines.get(i.product_id)||0;
@@ -184,7 +193,7 @@ async function openReturn(saleId){
       <div class="muted">${esc(qDate(s.created_at))} · ${esc(locShort(s.location_id))} · ${esc(PAY[s.pay_method]||"—")}</div>
       ${items.map(row).join("")}
       <input type="text" id="rtn" aria-label="سبب المرتجع" placeholder="سبب المرتجع (اختياري)" value="${esc(note)}" style="margin:10px 0">
-      <div class="row"><b class="sp" style="font-size:18px">المبلغ المسترد ${money2(total())}</b></div><div class="row" style="margin-top:10px"><button type="button" class="btn ghost" id="cc">رجوع</button><button type="button" class="btn cta" id="ok">تأكيد المرتجع</button></div>
+      <div class="row"><b class="sp" style="font-size:18px">المبلغ المسترد ${money2(total())}</b></div>${paid<G?`<div class="muted">بعد خصم الفاتورة</div>`:""}<div class="row" style="margin-top:10px"><button type="button" class="btn ghost" id="cc">رجوع</button><button type="button" class="btn cta" id="ok">تأكيد المرتجع</button></div>
       <div class="muted" style="margin-top:8px">الفلوس بتترد ${esc(PAY[s.pay_method]||"بنفس طريقة الدفع")}، والمخزون بيرجع للمكان.</div></div></div>`);
     const sh=$("#sh");sh.querySelector(".box").scrollTop=top;
     sh.querySelectorAll("[data-label]").forEach(b=>b.disabled=true); /* الملصق بيقفل الشيت، فمش متاح هنا */
@@ -197,9 +206,10 @@ async function openReturn(saleId){
     ok.onclick=async()=>{
       if(!lines.size){toast("حدد كمية الأول",true);return}
       ok.disabled=true;
-      const {error}=await sb.rpc("app_return_add",{p_sale:saleId,p_items:[...lines].map(([product_id,qty])=>({product_id,qty})),p_note:note.trim()||null,p_request:req});
+      const {data:rid,error}=await sb.rpc("app_return_add",{p_sale:saleId,p_items:[...lines].map(([product_id,qty])=>({product_id,qty})),p_note:note.trim()||null,p_request:req});
       if(error){toast(error.message,true);ok.disabled=false;return}
-      closeSheet();await refreshStock();toast("اتسجل المرتجع ورجعت الكمية للمخزون");
+      const [{data:rt}]=await Promise.all([sb.from("returns").select("total").eq("id",rid).maybeSingle(),refreshStock()]);
+      closeSheet();toast(`اتسجل المرتجع${rt?" · رجّع للعميل "+money2(rt.total):""}`);
       if(S.view==="move")vMove();
     };
   };

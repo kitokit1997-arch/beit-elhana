@@ -1,0 +1,38 @@
+/* قايمة العملاء */
+.cu-list{display:grid;gap:8px}
+.cu-row{display:flex;align-items:center;gap:10px;width:100%;min-height:60px;padding:10px 14px;background:#fff;border:1px solid var(--line);border-radius:20px 20px 20px 8px;text-align:start}
+.cu-who{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.45}
+.cu-who b{font-size:15px;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.cu-who small,.cu-meta small{font-size:12.5px;color:var(--muted)}.cu-who small{text-align:right}
+.cu-meta{flex:none;max-width:45%;display:flex;flex-direction:column;align-items:flex-end;gap:2px;line-height:1.4}
+.cu-meta .tag{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cu-code{font-family:ui-monospace,monospace;letter-spacing:1px;color:var(--cta-d)}
+/* صفحة العميل */
+.cu-back{min-height:44px;margin-bottom:10px}
+#custpg .card{margin-bottom:12px;overflow-wrap:anywhere}
+.cu-head{display:flex;flex-direction:column;align-items:flex-start;gap:4px}.cu-head h2{margin:0}
+.cu-phone{display:inline-flex;align-items:center;min-height:44px;font-size:18px;font-weight:700;color:var(--green)}
+.cu-big{font-size:26px;font-weight:800;color:var(--green);letter-spacing:1px}
+.cu-bar{height:12px;border-radius:999px;background:var(--wash);overflow:hidden;margin:6px 0}.cu-bar i{display:block;height:100%;background:var(--cta)}
+.cu-qr{text-align:center}.cu-qr .qrbox svg{width:min(260px,70vw);height:auto;aspect-ratio:1}
+.cu-coderow{justify-content:center;flex-wrap:wrap}.cu-coderow .chip{min-height:44px}
+.cu-figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}.cu-two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.cu-fig{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 6px;background:var(--sand);border-radius:18px;text-align:center;overflow-wrap:anywhere}
+.cu-fig b{font-size:20px;color:var(--green)}.cu-fig span{font-size:12.5px;line-height:1.45}
+.cu-acts{display:grid;gap:8px;margin-bottom:12px}
+.cu-buy .nm{min-width:0}.cu-buy:last-child{border-bottom:0}
+@media(min-width:900px){.cu-list{grid-template-columns:repeat(2,minmax(0,1fr))}.cu-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}}
+/* بطاقة الكيو آر */
+.cu-cardbox{text-align:center}.cu-card{display:block;width:100%;max-width:300px;margin:0 auto;border:1px solid var(--line);border-radius:14px}
+.cu-btns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+@media print{.cu-card{max-width:90mm;border:0}}
+/* الإعدادات */
+.cu-set{display:grid;gap:12px;align-items:start}
+.cu-set .card>.muted{margin:6px 0}.cu-set label{display:block;font-size:14px;font-weight:600;min-width:0}
+.cu-set input[type=number],.cu-set input[type=url]{width:100%;min-height:46px;border:1.5px solid var(--line);padding:10px 12px}
+.cu-set #win{width:80px;display:inline-block;margin-inline:4px}
+.cu-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:end;margin-top:8px}
+.cu-lv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:end;margin-top:10px;padding:10px;border:1px solid var(--line);border-radius:16px;background:var(--cream)}
+.cu-lv .cu-wide{grid-column:1/-1}.cu-lv .chip{min-height:44px;justify-content:center}.cu-lv .err{min-height:0}
+.cu-full{width:100%;margin-top:10px}
+@media(min-width:900px){.cu-set{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}

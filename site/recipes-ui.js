@@ -30,7 +30,7 @@ window.recipeStrip = productId => {
   const all = window.recipesFor(productId), list = all.slice(0, 4);
   if (!list.length) return "";
   return `<section class="pp-rx" aria-labelledby="pp-rx-title"><h3 id="pp-rx-title">يدخل في ${recipeCount(all.length)}</h3>
-    <div class="pp-rx-grid">${list.map(r => `<button type="button" class="pp-rx-card" data-recipe="${r.id}"><img src="${r.photo}" alt="" loading="lazy" width="320" height="200"><span><b>${esc(r.title)}</b><small>⏱ ${esc(cleanTime(r.time))}</small></span></button>`).join("")}</div></section>`;
+    <div class="pp-rx-grid">${list.map(r => `<button type="button" class="pp-rx-card" data-recipe="${r.id}"><img loading="lazy" ${imgSrc(r.photo, "(min-width: 900px) 300px, 45vw")} alt="" width="320" height="200"><span><b>${esc(r.title)}</b><small>⏱ ${esc(cleanTime(r.time))}</small></span></button>`).join("")}</div></section>`;
 };
 
 /* الوصفات المحفوظة */
@@ -43,7 +43,7 @@ let rerenderPage = () => {};
 
 const card = (r, i) => `
   <button type="button" class="rx-card${saved.has(r.id) ? " is-saved" : ""}" data-recipe="${r.id}" style="--i:${Math.min(i, 8)}">
-    <img src="${r.photo}" alt="" loading="lazy" width="320" height="240">
+    <img loading="lazy" ${imgSrc(r.photo, "(min-width: 900px) 340px, 220px")} alt="" width="320" height="240">
     <span class="rx-body"><b>${esc(r.title)}</b><small>⏱ ${esc(cleanTime(r.time))} · ${prodCount(r.products.length)} من متجرنا</small></span>
   </button>`;
 const arrow = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
@@ -116,7 +116,7 @@ if (page) {
   const teaser = document.getElementById("rx-teaser");
   const pick = [...recipeCategories.filter(([id]) => id !== "all").map(([id]) => recipes.find(r => r.cat === id)).filter(Boolean), ...recipes].filter((r, i, a) => a.indexOf(r) === i).slice(0, 6);
   if (teaser) teaser.innerHTML = pick.map(r => `<button type="button" class="rxb-card" data-recipe="${r.id}">
-    <img src="${r.photo}" alt="" loading="lazy" width="640" height="480">
+    <img loading="lazy" ${imgSrc(r.photo, "(min-width: 900px) 610px, 480px")} alt="" width="640" height="480">
     <span class="rxb-txt"><b>${esc(r.title)}</b><small>⏱ ${esc(cleanTime(r.time))} · ${prodCount(r.products.length)} من متجرنا</small></span>
     <span class="rxb-go" aria-hidden="true">عرض الوصفة</span></button>`).join("");
 }

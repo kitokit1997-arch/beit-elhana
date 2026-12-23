@@ -154,6 +154,60 @@ async function ppForm(p,done){
   });
 }
 
+/* ---------- اللوكيشن: بيتاخد لحظة الحضور والانصراف بس ---------- */
+function ppPosition(opts){
+  return new Promise((ok,no)=>{
+    /* لو سؤال الإذن اتساب من غير رد، بعض المتصفحات مش بترجع خالص */
+    const guard=setTimeout(()=>no({code:0}),opts.timeout+15000);
+    navigator.geolocation.getCurrentPosition(p=>{clearTimeout(guard);ok(p.coords)},e=>{clearTimeout(guard);no(e)},opts);
+  });
+}
+/* دقة عالية الأول، ولو المكان ما اتحددش محاولة كمان بدقة أقل */
+async function ppLocate(onRetry){
+  if(!navigator.geolocation)throw {code:-1};
+  try{return await ppPosition({enableHighAccuracy:true,timeout:15000,maximumAge:0})}
+  catch(e){
+    if(e.code!==2&&e.code!==3)throw e;
+    onRetry();return ppPosition({enableHighAccuracy:false,timeout:10000,maximumAge:30000});
+  }
+}
+function ppGeoHelp(code,kind){
+  const what=kind==="in"?"الحضور":"الانصراف";
+  const why={"-1":"المتصفح ده مش بيعرف يحدد المكان. افتح الصفحة من Chrome أو Safari.",1:"الموقع مش مسموح له يعرف مكانك.",2:"الموبايل مش عارف يحدد مكانك. اتأكد إن اللوكيشن شغال.",3:"تحديد المكان أخد وقت طويل. اتأكد إن اللوكيشن شغال وقرّب من باب أو شباك.",0:"ما وصلناش رد. لو ظهرلك سؤال عن المكان دوس «سماح»."}[code];
+  const how=code===-1?"":`<div><b>أندرويد:</b> اسحب من فوق الشاشة وشغّل «الموقع»، وبعدين دوس على العلامة اللي جنب عنوان الصفحة ← الأذونات ← الموقع الجغرافي ← سماح.</div>
+  <div><b>آيفون:</b> الإعدادات ← الخصوصية والأمان ← خدمات الموقع ← شغّلها، وبعدين من نفس القايمة اختار المتصفح ← «أثناء استخدام التطبيق».</div>`;
+  return `<b>${what} ما اتسجلش.</b><div>${why||"تحديد المكان ما نجحش."}</div>${how}<button type="button" class="btn" data-georetry>جرّب تاني</button>`;
+}
+async function ppAttend(btn,box,done){
+  const kind=btn.dataset.k;
+  box.className="pp-geo";box.textContent="بنحدد مكانك… استنى ثواني. لو الموبايل سألك، دوس «سماح».";
+  let c;
+  try{c=await ppLocate(()=>{box.textContent="لسه بنحاول نحدد مكانك…"})}
+  catch(e){
+    box.className="pp-geo bad";box.innerHTML=ppGeoHelp(e.code,kind);
+    box.querySelector("[data-georetry]").onclick=()=>btn.click();return;
+  }
+  box.textContent="بنسجّل…";
+  try{await ppRpc("app_attend",{p_kind:kind,p_lat:c.latitude,p_lng:c.longitude,p_acc:c.accuracy})}
+  catch(e){box.textContent="";throw e}
+  toast(kind==="in"?"اتسجل حضورك":"اتسجل انصرافك");
+  await done();
+}
+/* نصف قطر أقرب فرع من فروع الشخص ليه مكان متسجل */
+function ppRadius(p,lat,lng){
+  const mine=S.locs.filter(l=>l.lat!=null&&l.lng!=null&&(ppAllLocs(p)||l.id===p.location_id||(p.locs||[]).includes(l.id)));
+  const far=l=>Math.hypot(l.lat-lat,(l.lng-lng)*Math.cos(lat*Math.PI/180));
+  return Number(mine.sort((a,b)=>far(a)-far(b))[0]?.radius_m)||200;
+}
+const ppMeters=m=>m<1000?num(Math.round(m))+" متر":num(Math.round(m/100)/10)+" كيلو";
+function ppWhere(p,d,k,label){
+  if(!d[k+"_at"])return "";
+  if(d[k+"_lat"]==null||d[k+"_lng"]==null)return `<span class="pp-where"><span>${label}: <span class="muted">من غير لوكيشن</span></span></span>`;
+  const lat=Number(d[k+"_lat"]),lng=Number(d[k+"_lng"]),dist=d[k+"_dist"];
+  const [cls,text]=dist==null?["","مكان الفرع لسه ما اتسجلش"]:Number(dist)>ppRadius(p,lat,lng)?["out","بعيد "+ppMeters(Number(dist))]:["in","في الفرع"];
+  return `<span class="pp-where"><span>${label}: <span class="tag ${cls}">${text}</span></span><a href="https://www.google.com/maps?q=${lat},${lng}" target="_blank" rel="noopener" aria-label="مكان ${label} على الخريطة">الخريطة</a></span>`;
+}
+
 /* ---------- صفحة الموظف ---------- */
 function vMe(){return ppPerson(S.me.user_id,true)}
 function openPerson(id){return ppPerson(id,false)}
@@ -210,9 +264,9 @@ function ppPaint(st){
   $("#ppbody").className="";$("#ppbody").removeAttribute("aria-busy");
   $("#ppbody").innerHTML=`<div class="cards pp-stats">${tiles.map(([t,v])=>`<div class="card stat"><span class="muted">${t}</span><b>${v}</b></div>`).join("")}</div>
   <section class="card"><h3>الحضور</h3>
-    ${own?`<div class="pp-today"><span>النهارده: حضور <b>${ppTime(today.in_at)}</b></span><span>انصراف <b>${ppTime(today.out_at)}</b></span></div>${act?`<button type="button" class="btn cta pp-attend" id="ppatt" data-k="${act[0]}">${act[1]}</button>`:""}`:""}
+    ${own?`<div class="pp-today"><span>النهارده: حضور <b>${ppTime(today.in_at)}</b></span><span>انصراف <b>${ppTime(today.out_at)}</b></span></div>${act?`<button type="button" class="btn cta pp-attend" id="ppatt" data-k="${act[0]}">${act[1]}</button><div id="ppgeo" role="status"></div>`:""}<div class="muted pp-geonote">اللوكيشن بيتسجل بس لحظة ما تدوس حضور أو انصراف، ومفيش تتبّع طول اليوم.</div>`:""}
     ${manage?`<div class="pp-tools"><button type="button" class="chip" id="ppadd">تسجيل يوم</button></div>`:""}
-    ${days.map(d=>`<div class="pp-row"><span class="pp-main"><b>${ppDay(d.day)}</b><span class="muted">من ${ppTime(d.in_at)} إلى ${ppTime(d.out_at)} · ${d.out_at?ppHours(d.hours)+" ساعة":"لسه ما انصرفش"}</span></span>${manage?`<button type="button" class="chip" data-day="${esc(d.day)}">تعديل</button>`:""}</div>`).join("")||`<div class="muted">مفيش حضور متسجل في الشهر ده</div>`}
+    ${days.map(d=>`<div class="pp-row"><span class="pp-main"><b>${ppDay(d.day)}</b><span class="muted">من ${ppTime(d.in_at)} إلى ${ppTime(d.out_at)} · ${d.out_at?ppHours(d.hours)+" ساعة":"لسه ما انصرفش"}</span>${own?"":ppWhere(p,d,"in","الحضور")+ppWhere(p,d,"out","الانصراف")}</span>${manage?`<button type="button" class="chip" data-day="${esc(d.day)}">تعديل</button>`:""}</div>`).join("")||`<div class="muted">مفيش حضور متسجل في الشهر ده</div>`}
   </section>
   <section class="card"><h3>المبيعات يوم بيوم</h3>${ppChart(st,c.daily||[])}</section>
   <section class="card"><h3>البونص والخصومات</h3>${adj.map(a=>`<div class="pp-row"><span class="pp-main"><span><span class="tag ${a.kind==="bonus"?"in":"out"}">${a.kind==="bonus"?"بونص":"خصم"}</span> <b>${money2(a.amount)}</b></span><span class="muted">${ppDay(a.day)}${a.note?" · "+esc(a.note):""}</span></span>${del?`<button type="button" class="chip" data-del="${esc(a.id)}">حذف</button>`:""}</div>`).join("")||`<div class="muted">مفيش بونص ولا خصومات في الشهر ده</div>`}</section>
@@ -223,12 +277,7 @@ function ppPaint(st){
     $("#ppfile").onchange=e=>{const f=e.target.files[0];if(f)ppUpload(st,f)};
     $("#ppcontact").onclick=()=>ppContact(p,reload);
     $("#pppass").onclick=changePwSheet;
-    if($("#ppatt"))ppBusy($("#ppatt"),async()=>{
-      const kind=$("#ppatt").dataset.k;
-      await ppRpc("app_attend",{p_kind:kind});
-      toast(kind==="in"?"اتسجل حضورك":"اتسجل انصرافك");
-      st.y=st.cur.y;st.m=st.cur.m;await reload();
-    });
+    if($("#ppatt"))ppBusy($("#ppatt"),()=>ppAttend($("#ppatt"),$("#ppgeo"),async()=>{st.y=st.cur.y;st.m=st.cur.m;await reload()}));
   }
   if(!manage)return;
   $("#ppedit").onclick=()=>ppForm(p,reload);

@@ -7,11 +7,38 @@ const nf = new Intl.NumberFormat("en-US", {maximumFractionDigits: 2});
 const egp = v => nf.format(v) + " ج.م.";
 const dlg = document.getElementById("invoice-dialog");
 let logo = null;
+/* رمز QR: المكتبة (qrcode.js) بتتحمّل أول مرة نحتاجها بس. بترجّع دالة بترسم على أي canvas. */
+let qrLib = null;
+window.bhQr = async () => {
+  qrLib ??= new Promise((ok, fail) => {
+    const s = document.createElement("script");
+    s.src = "qrcode.js?v=1.4.4";
+    s.onload = () => ok(window.qrcode);
+    s.onerror = () => { qrLib = null; s.remove(); fail(new Error("qr")); };
+    document.head.append(s);
+  });
+  const make = await qrLib;
+  return (c, text, x, y, size) => {
+    const qr = make(0, "M");
+    qr.addData(String(text)); qr.make();
+    const n = qr.getModuleCount(), cell = Math.floor(size / (n + 8)), off = Math.floor((size - cell * n) / 2);
+    c.fillStyle = "#fff"; c.fillRect(x, y, size, size);
+    c.fillStyle = "#000";
+    for (let r = 0; r < n; r++) for (let k = 0; k < n; k++) if (qr.isDark(r, k)) c.fillRect(x + off + k * cell, y + off + r * cell, cell, cell);
+  };
+};
+/* رابط الموقع اللي في رمز الفاتورة: الإدارة بتغيّره من الإعدادات. لو القاعدة ما ردّتش بسرعة نستخدم الافتراضي */
+const SITE_URL = "https://beit-elhana-live.vercel.app/";
+async function siteUrl() {
+  const cfg = await Promise.race([window.bhConfig?.(), new Promise(done => setTimeout(done, 2500))]);
+  const url = String(cfg?.site_qr_url || "");
+  return url.startsWith("https://") && url.length <= 300 ? url : SITE_URL;
+}
 const loadLogo = () => logo ??= new Promise(done => { const i = new Image(); i.onload = () => done(i); i.onerror = () => { logo = null; done(null); }; i.src = "assets/brand.webp"; });
 
 async function draw(inv) {
   const family = getComputedStyle(document.body).fontFamily;
-  const [mark] = await Promise.all([loadLogo(), ...[400, 600, 700].map(w => document.fonts.load(`${w} 30px ${family}`, "بيت 12").catch(() => {}))]);
+  const [mark, qr, url] = await Promise.all([loadLogo(), window.bhQr().catch(() => null), siteUrl(), ...[400, 600, 700].map(w => document.fonts.load(`${w} 30px ${family}`, "بيت 12").catch(() => {}))]);
   const cv = document.createElement("canvas"), c = cv.getContext("2d");
   const font = (size, weight = 400) => { c.font = `${weight} ${size}px ${family}`; };
   const wrap = (text, max) => {
@@ -46,7 +73,7 @@ async function draw(inv) {
 
     /* بيانات العميل */
     let y = 276;
-    const when = new Intl.DateTimeFormat("ar-EG-u-nu-latn", {day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Cairo"}).format(inv.date);
+    const when = new Intl.DateTimeFormat("ar-EG-u-nu-latn", {day: "numeric", month: "long", year: "numeric", hour: "numeric", minute: "2-digit", timeZone: "Africa/Cairo"}).format(inv.date);
     const pair = (k, v, x, max, ltr) => {
       if (!v) return 0;
       text(k, x, y, {size: 24, color: C.muted});
@@ -56,9 +83,10 @@ async function draw(inv) {
       return 40 + rows.length * 40 + 14;
     };
     const mid = W / 2 - 10;
-    y += Math.max(pair("التاريخ", when, R, 420), pair("العميل", inv.name, mid, 420), 0);
+    y += Math.max(pair("التاريخ والوقت", when, R, 420), pair("العميل", inv.name, mid, 420), 0);
     y += Math.max(pair("الموبايل", inv.phone, R, 420, true), pair("المنطقة", inv.zone, mid, 420), 0);
     y += pair("العنوان", inv.address, R, R - LFT);
+    y += pair("مكان الشراء", "الموقع الإلكتروني (توصيل)", R, R - LFT);
     y += 6;
 
     /* المشتريات */
@@ -113,10 +141,17 @@ async function draw(inv) {
     text("الدفع عند الاستلام", W / 2, y, {size: 26, weight: 600, color: C.olive, align: "center"});
     return y + 40;
   };
-  const end = paint(false) + 90, height = Math.max(H, Math.ceil(end));
+  const qrSize = 250, qrBlock = qr ? qrSize + 70 : 0;
+  const end = paint(false) + 90 + qrBlock, height = Math.max(H, Math.ceil(end));
   cv.width = W; cv.height = height;
   c.fillStyle = "#fff"; c.fillRect(0, 0, W, height);
   paint(true);
+  if (qr) {
+    const top = height - 92 - qrBlock;
+    qr(c, url, (W - qrSize) / 2, top, qrSize);
+    font(28, 700); c.fillStyle = C.olive; c.textAlign = "center"; c.direction = "rtl";
+    c.fillText("امسح الرمز للدخول إلى موقعنا", W / 2, top + qrSize + 38);
+  }
   c.fillStyle = C.line; c.fillRect(M, height - 92, W - M * 2, 2);
   font(24, 600); c.fillStyle = C.muted; c.textAlign = "center"; c.direction = "rtl";
   c.fillText("شكرًا لاختيارك بيت الهنا · للتواصل \u200E01556099092", W / 2, height - 44);

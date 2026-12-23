@@ -95,7 +95,10 @@ grid.addEventListener("click", event => {
     const name = link.getAttribute("aria-label").split("،")[0];
     link.setAttribute("aria-label", name + "، " + pcLabel);
     const img = link.querySelector("img");
-    if (pcImg && img) img.src = "assets/" + pcImg + ".webp";
+    if (pcImg && img) {
+      img.srcset = `assets/t/${pcImg}.webp 360w, assets/m/${pcImg}.webp 720w`;
+      img.src = `assets/t/${pcImg}.webp`;
+    }
     const add = card.querySelector(".pc3-add");
     add.dataset.addCard = pcSku;
     add.setAttribute("aria-label", "أضف " + name + " " + pcLabel + " إلى السلة");

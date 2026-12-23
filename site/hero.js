@@ -204,7 +204,7 @@ function slide(item, index) {
     <div class="stage">
       <div class="coin">
         <div class="coin-face coin-front">${art(item)}</div>
-        <div class="coin-face coin-back">${item.back ? `<img class="hero-photo hero-cut" src="${item.back}" alt="" loading="lazy">` : photo(imageOf(item.sku), "hero-photo")}</div>
+        <div class="coin-face coin-back">${item.back ? `<img class="hero-photo hero-cut" src="${item.back}" alt="" loading="lazy">` : photo(imageOf(item.sku), "hero-photo", "(min-width: 900px) 270px, 137px")}</div>
       </div>
       ${side(item.before, "bad", kidImg.sad)}
       ${side(item.after, "good", kidImg.happy)}

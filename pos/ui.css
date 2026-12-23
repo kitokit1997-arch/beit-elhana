@@ -35,3 +35,10 @@
 .stabs button[aria-selected=true]{background:var(--green);color:#fff}
 @media(hover:hover){.prow:hover{border-color:var(--olive);box-shadow:0 10px 22px -16px #07292A80}}
 @media(min-width:900px){.plist{grid-template-columns:repeat(2,minmax(0,1fr))}.sheet .plist{grid-template-columns:none}}
+/* الصفوف البعيدة عن الشاشة المتصفح بيأجل رسمها */
+.prow{content-visibility:auto;contain-intrinsic-size:auto 84px}
+@media print{.prow{content-visibility:visible}}
+/* العميل في الماسح */
+.sccust{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px;padding:10px 12px;border-radius:18px 18px 18px 8px;background:var(--sand)}
+.sccust .sp{flex:1 1 100%;min-width:0;line-height:1.5}.sccust .btn{flex:1 1 130px;padding-inline:10px}
+.sheet .chip,.sheet .step button{min-height:44px;min-width:44px}

@@ -31,8 +31,21 @@ for (const product of products) {
 }
 const categoryLabel = new Map(categories.map(([id, title]) => [id, title]));
 const catalogSize = [...variants.values()].filter(({option}) => option[3] !== null).length;
-const photo = (name, className = "") => name
-  ? `<img class="${className}" src="assets/${name}.webp" alt="" loading="lazy">`
+/* صور مصغّرة (tools/thumbs.py): assets/t بعرض 360 و assets/m بعرض 720، والأصل لصفحة المنتج والوصفة بس.
+   sizes للأماكن الأعرض من 180 بكسل. صورة ملهاش مصغّرة (مرفوعة جديد) بنرجع لأصلها. */
+const imgSrc = (src, sizes) => {
+  const t = String(src).replace(/^assets\/(?=(recipes\/)?[^/]+\.webp$)/, "assets/t/");
+  return t !== src && sizes ? `sizes="${sizes}" srcset="${t} 360w, ${t.replace("/t/", "/m/")} 720w" src="${t}"` : `src="${t}"`;
+};
+document.addEventListener("error", event => {
+  const img = event.target, small = img.tagName === "IMG" && (img.currentSrc || img.src).match(/\/assets\/[tm]\/(.+)$/);
+  if (!small) return;
+  img.removeAttribute("srcset");
+  img.src = "assets/" + small[1];
+}, true);
+const CARD_SIZES = "(min-width: 900px) 290px, 45vw";
+const photo = (name, className = "", sizes = "") => name
+  ? `<img class="${className}" loading="lazy" ${imgSrc(`assets/${name}.webp`, sizes)} alt="">`
   : `<div class="photo-pending ${className}"><span>الصورة قريبًا</span></div>`;
 const whatsapp = "https://wa.me/201556099092";
 const whatsappLink = message => whatsapp + "?text=" + encodeURIComponent(message);
@@ -122,7 +135,7 @@ function offerCard(offer, index) {
   const image = offer.options[0][4] ?? offer.image;
   return `
     <article class="offer-big oc-card" style="--i:${index}">
-      <a class="ob-photo" data-product="${offer.id}" href="${href}" tabindex="-1" aria-hidden="true">${photo(image)}</a>
+      <a class="ob-photo" data-product="${offer.id}" href="${href}" tabindex="-1" aria-hidden="true">${photo(image, "", "(min-width: 900px) 520px, 100vw")}</a>
       <div class="ob-over"><h3>${offer.name}</h3></div>
       <div class="ob-foot">
         <div class="ob-price"><strong class="price">${money(price)}</strong>${original > price ? `<del aria-label="سعر العبوات منفردة">${money(original)}</del><span class="ob-save">وفّر ${money(original - price)}</span>` : ""}</div>
@@ -159,7 +172,7 @@ const productCard3 = ({product, options}) => {
     const name = attr(product.name);
     const first = options[0];
     const imageOf3 = option => option[4] ?? product.image ?? options.find(o => o[4])?.[4] ?? null;
-    const img = image => image ? `<img src="assets/${image}.webp" alt="" loading="lazy">` : `<div class="photo-pending"><span>الصورة قريبًا</span></div>`;
+    const img = image => image ? photo(image, "", CARD_SIZES) : `<div class="photo-pending"><span>الصورة قريبًا</span></div>`;
     const badge = badgeFor(product);
     return `
     <article class="pc3">
@@ -297,7 +310,7 @@ function recipesRow(product) {
   const list = direct.length ? direct : relatedRecipes(product);
   if (!list.length) return "";
   return `<section class="pp-rx2" aria-labelledby="pp-rx2-title"><h3 id="pp-rx2-title">${direct.length ? "وصفات <b>تستخدم هذا المنتج</b>" : "وصفات <b>تناسبه</b>"} <span class="pp-rx2-n">${number.format(Math.min(list.length, 10))}</span></h3>
-    <div class="pp-rx2-row">${list.slice(0, 10).map(r => `<button type="button" class="pp-rx2-card" data-recipe="${attr(r.id)}"><img src="${attr(r.photo)}" alt="" loading="lazy" width="160" height="120"><b>${attr(latinDigits(r.title))}</b>${r.time ? `<small>${attr(latinDigits(String(r.time).replace(/\.$/, "")))}</small>` : ""}</button>`).join("")}</div></section>`;
+    <div class="pp-rx2-row">${list.slice(0, 10).map(r => `<button type="button" class="pp-rx2-card" data-recipe="${attr(r.id)}"><img loading="lazy" ${imgSrc(attr(r.photo), "230px")} alt="" width="160" height="120"><b>${attr(latinDigits(r.title))}</b>${r.time ? `<small>${attr(latinDigits(String(r.time).replace(/\.$/, "")))}</small>` : ""}</button>`).join("")}</div></section>`;
 }
 /* دايرة منتج في الشريط البرتقاني (صفحة المنتج، مكونات الباكدج، الوصفة): + والصورة و− والاسم والسعر */
 function stepChip(key, attrs, {why = "", plus, minus, qty}) {
@@ -462,7 +475,7 @@ function showProduct(product, selectedOption) {
     const image = variantPhoto ?? product.image;
     const offerPhoto = !!product.components;
     get("variant-photo").innerHTML = image
-      ? `<div class="pp-stage">${photo(image, offerPhoto ? "detail-photo detail-offer-photo" : "detail-photo")}<span class="pp-ground" aria-hidden="true"></span></div>` + (product.imageNote ? `<p class="photo-note">${product.imageNote}</p>` : "")
+      ? `<div class="pp-stage"><img class="detail-photo${offerPhoto ? " detail-offer-photo" : ""}" src="assets/${image}.webp" alt=""><span class="pp-ground" aria-hidden="true"></span></div>` + (product.imageNote ? `<p class="photo-note">${product.imageNote}</p>` : "")
       : product.category === "honey" ? photo(null) : "";
     get("pp-media").classList.toggle("pp-still", !image || offerPhoto);
     const gallery = [...new Set([image, ...(product.gallery ?? [])].filter(Boolean))];
@@ -900,7 +913,7 @@ function renderSuggestions() {
     const cheapest = Math.min(...options.map(([, price]) => price));
     const href = options.length === 1 ? optionHash(product, options[0]) : productHash(product.id);
     const image = options.find(option => option[4])?.[4] ?? product.image;
-    return `<a role="option" class="sugg-item" data-product="${product.id}" href="${href}">${image ? `<img src="assets/${image}.webp" alt="" loading="lazy">` : `<span class="sugg-noimg"></span>`}<span class="sugg-name">${product.name}</span><span class="sugg-price">${options.length > 1 ? "من " : ""}${money(cheapest)}</span></a>`;
+    return `<a role="option" class="sugg-item" data-product="${product.id}" href="${href}">${image ? photo(image) : `<span class="sugg-noimg"></span>`}<span class="sugg-name">${product.name}</span><span class="sugg-price">${options.length > 1 ? "من " : ""}${money(cheapest)}</span></a>`;
   }).join("") + (hits.length > 6 ? `<a class="sugg-all" href="#shop">عرض كل النتائج (${number.format(hits.length)})</a>` : "");
   suggBox.hidden = false;
 }

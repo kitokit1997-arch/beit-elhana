@@ -22,6 +22,8 @@ function reveal() {
   setTimeout(() => { intro.remove(); html.classList.remove("intro-reveal"); els.forEach(el => el.style.removeProperty("--i")); }, 1400);
 }
 async function run() {
+  /* على الأجهزة والشبكات البطيئة العميل استنى التحميل خلاص: بنعرض الصفحة على طول من غير حركة اللوجو */
+  if (performance.now() > 3500) return reveal();
   await (logo.decode?.().catch(() => {}) ?? Promise.resolve());
   requestAnimationFrame(() => intro.classList.add("play"));
   await wait(1250);

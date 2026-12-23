@@ -6,9 +6,27 @@ function prodRow(p,{right="",sub="",cls="",act=""}={}){
   return `<div class="prow ${cls}" data-id="${esc(p.id)}">${act?`<button type="button" class="pmain" ${act}="${esc(p.id)}">${main}<span class="pqr">${qr}</span></button>`
     :`<div class="pmain">${main}<button type="button" class="pqr" data-label="${esc(p.id)}" aria-label="كيو آر ${esc(p.name)}، كود ${esc(p.code)}">${qr}</button></div>`}${right?`<div class="pright">${right}</div>`:""}</div>`;
 }
+/* رسم قايمة طويلة بسرعة: الصف اللي ما اتغيرش بيفضل مكانه، والجديد بيتبني اللي باين منه الأول والباقي على دفعات */
+function listPainter(box,html,empty,after){
+  const cache=new Map();let run=0;
+  return list=>{
+    const id=++run;let i=0;
+    const node=p=>{const h=html(p),c=cache.get(p.id);if(c&&c.h===h)return c.n;
+      const t=document.createElement("template");t.innerHTML=h;const n=t.content.firstElementChild;cache.set(p.id,{h,n});left--;return n};
+    let left=0;
+    const fill=max=>{
+      for(left=max;i<list.length&&left>0;i++){const n=node(list[i]),at=box.children[i];if(at!==n)box.insertBefore(n,at||null)}
+      while(box.children.length>i)box.lastElementChild.remove();
+      if(!list.length)box.innerHTML=empty;
+      if(after)after(list);
+      if(i<list.length)setTimeout(()=>{if(id===run&&box.isConnected)fill(12)},16);
+    };
+    fill(10);
+  };
+}
 /* قايمة منتجات كاملة: بحث + ماسح + أقسام + صفوف.
    st:{q,cat} · pool:()=>منتجات · loc+showQty: المتاح في المكان · right/sub/cls:p=>نص · onPick:(p,el)=>false لو ما اتضافش
-   scan:true أو {خيارات openScan} · filter:p=>bool · sort:l=>l · extra:(host,redraw)=>فلاتر زيادة · onDraw:(el,list)=>ربط أزرار right */
+   scan:true أو {خيارات openScan} · filter:p=>bool · sort:l=>l · extra:(host,redraw)=>فلاتر زيادة · onDraw:(el,list)=>ربط أزرار right، وبيتنده بعد كل دفعة */
 function prodList(host,o){
   const st=o.st;st.q=st.q||"";st.cat=st.cat||"";
   host.innerHTML=`<div class="plbar"><div class="search"><input type="search" placeholder="اكتب كود المنتج أو اسمه" aria-label="بحث بالكود أو الاسم" autocomplete="off" enterkeyhint="done" value="${esc(st.q)}"></div>${o.scan?`<button type="button" class="plscan" aria-label="امسح كيو آر">${ic.scan}</button>`:""}</div>
@@ -16,16 +34,18 @@ function prodList(host,o){
   const inp=host.querySelector(".search input"),chips=host.querySelector(".cats"),box=host.querySelector(".plist");
   const cs=[...new Set(o.pool().map(p=>p.category).filter(Boolean))],list=[["","الكل"],...(cs.includes(PROMO)?[[PROMO,"العروض"]]:[]),...cs.filter(c=>c!==PROMO).map(c=>[c,c])];
   const pick=(p,el)=>{const r=o.onPick(p,el);return r!==false};
+  let hit=null;
+  const paint=listPainter(box,p=>{const q=o.showQty?availQty(o.loc,p.id):null,known=isBundle(p.id)?q!==null:hasRow(o.loc,p.id);
+    const av=o.showQty?`<span class="pav ${!known?"":q<=0?"z":q<=LOW_QTY?"low":""}">${!known?"الرصيد مش متسجل":q<=0?"خلص":"متاح "+num(q)}</span>`:"";
+    return prodRow(p,{right:o.right?o.right(p):"",sub:av+(o.sub?o.sub(p):""),cls:(o.cls?o.cls(p):"")+(o.showQty&&known&&q<=0?" out":"")+(p===hit?" hit":""),act:o.onPick?"data-pick":""})},
+    `<div class="muted plnone">مفيش منتج مطابق</div>`,l=>{if(o.onDraw)o.onDraw(box,l)});
   const redraw=()=>{
     drawCats(chips,list,redraw,st);
     const ex=exactCode(st.q);
     let l=o.pool().filter(p=>(!st.cat||p.category===st.cat)&&matchP(p,st.q)&&(!o.filter||o.filter(p)));
     if(o.sort)l=o.sort(l);
-    const hit=ex&&l.find(p=>p.id===ex.id);if(hit)l=norm(st.q).length>=3?[hit]:[hit,...l.filter(p=>p!==hit)];
-    box.innerHTML=l.map(p=>{const q=o.showQty?availQty(o.loc,p.id):null,known=isBundle(p.id)?q!==null:hasRow(o.loc,p.id);
-      const av=o.showQty?`<span class="pav ${!known?"":q<=0?"z":q<=LOW_QTY?"low":""}">${!known?"الرصيد مش متسجل":q<=0?"خلص":"متاح "+num(q)}</span>`:"";
-      return prodRow(p,{right:o.right?o.right(p):"",sub:av+(o.sub?o.sub(p):""),cls:(o.cls?o.cls(p):"")+(o.showQty&&known&&q<=0?" out":"")+(p===hit?" hit":""),act:o.onPick?"data-pick":""})}).join("")||`<div class="muted plnone">مفيش منتج مطابق</div>`;
-    if(o.onDraw)o.onDraw(box,l);
+    const h=ex&&l.find(p=>p.id===ex.id);if(h)l=norm(st.q).length>=3?[h]:[h,...l.filter(p=>p!==h)];
+    hit=h;paint(l);
   };
   box.onclick=e=>{const b=e.target.closest("[data-pick]");if(b){const p=o.pool().find(x=>x.id===b.dataset.pick);if(p)pick(p,b)}};
   inp.oninput=()=>{st.q=inp.value;redraw()};
@@ -42,7 +62,7 @@ function prodList(host,o){
 function linesBox(host,map,{onChange,price}={}){
   const redraw=()=>{
     host.innerHTML=[...map].map(([id,q])=>{const p=S.byId.get(id);if(!p)return"";
-      return `<div class="line lbx" data-id="${esc(id)}">${picOf(p)?`<img src="${IMG_BASE}${esc(picOf(p))}.webp" alt="">`:""}<div class="nm">${esc(p.name)}<div class="muted">${esc(p.size_label||"")} <span dir="ltr">${esc(p.code)}</span>${price?" · "+money2((Number(p.price)||0)*q):""}</div></div><div class="step"><button type="button" data-lm aria-label="نقص ${esc(p.name)}">−</button><input type="number" min="1" inputmode="numeric" value="${q}" aria-label="كمية ${esc(p.name)}"><button type="button" data-lp aria-label="زود ${esc(p.name)}">+</button></div></div>`}).join("")||`<div class="muted plnone">لسه مفيش أصناف</div>`;
+      return `<div class="line lbx" data-id="${esc(id)}">${picOf(p)?`<img src="${picUrl(p)}" alt="">`:""}<div class="nm">${esc(p.name)}<div class="muted">${esc(p.size_label||"")} <span dir="ltr">${esc(p.code)}</span>${price?" · "+money2((Number(p.price)||0)*q):""}</div></div><div class="step"><button type="button" data-lm aria-label="نقص ${esc(p.name)}">−</button><input type="number" min="1" inputmode="numeric" value="${q}" aria-label="كمية ${esc(p.name)}"><button type="button" data-lp aria-label="زود ${esc(p.name)}">+</button></div></div>`}).join("")||`<div class="muted plnone">لسه مفيش أصناف</div>`;
     host.querySelectorAll(".lbx").forEach(r=>{const id=r.dataset.id,set=n=>{n>0?map.set(id,n):map.delete(id);redraw();if(onChange)onChange(map)};
       r.querySelector("[data-lm]").onclick=()=>set(map.get(id)-1);r.querySelector("[data-lp]").onclick=()=>set(map.get(id)+1);
       r.querySelector("input").onchange=e=>set(Math.floor(Number(e.target.value))||0)});
@@ -58,22 +78,33 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-label]");i
 
 /* ---------- ماسح الكيو آر ---------- */
 let scan=null;
-const loadJsQR=()=>loadJsQR.p??=new Promise((ok,no)=>{const s=document.createElement("script");s.src="jsqr.js";s.onload=()=>ok(window.jsQR);s.onerror=()=>{loadJsQR.p=null;no(new Error("jsqr"))};document.head.append(s)});
+const loadJsQR=()=>loadJsQR.p??=new Promise((ok,no)=>{const s=document.createElement("script");s.src="jsqr.js?v=1.4.0";s.onload=()=>ok(window.jsQR);s.onerror=()=>{loadJsQR.p=null;no(new Error("jsqr"))};document.head.append(s)});
 let beepCtx=null;
 function beep(ok){try{beepCtx??=new (window.AudioContext||window.webkitAudioContext)();beepCtx.resume();const o=beepCtx.createOscillator(),g=beepCtx.createGain();o.frequency.value=ok?1150:260;g.gain.setValueAtTime(.16,beepCtx.currentTime);g.gain.exponentialRampToValueAtTime(.001,beepCtx.currentTime+(ok?.14:.3));o.connect(g).connect(beepCtx.destination);o.start();o.stop(beepCtx.currentTime+.32)}catch(e){}
   if(navigator.vibrate)navigator.vibrate(ok?60:[60,60,60])}
-/* من غير خيارات = كاشير البيع. onHit:p=>اتضاف ولا لأ · lines:()=>[{p,qty,sub}] · onPlus/onMinus:p · foot:()=>نص الزرار تحت · onFoot · onClose */
+/* كود العميل من الكيو آر بتاعه: لينك الموقع وفيه c= */
+function custCode(raw){const m=String(raw).trim().match(/^https?:\/\/\S*[?&]c=([^&#\s]+)/i);if(!m)return "";try{return decodeURIComponent(m[1]).toUpperCase()}catch(e){return ""}}
+/* من غير خيارات = كاشير البيع. onHit:p=>اتضاف ولا لأ · lines:()=>[{p,qty,sub}] · onPlus/onMinus:p · foot:()=>نص الزرار تحت · onFoot · onClose
+   onCust:code=>نص رسالة أو false (كيو آر عميل) · custOnly:true الماسح للعملاء بس · head:()=>html فوق الأصناف · onHead:el=>ربط أزراره */
 const sellScan=()=>({title:"كاشير",onHit:p=>addCart(p.id),
+  onCust:async code=>{const c=await findCust({p_code:code});if(!c)return false;await setCust(c,true);S.cust.asked=false;return "العميل: "+c.name},
+  head:()=>{const c=S.cust,q=S.codeInfo;
+    if(!c||!c.id)return q?`<div class="sccust"><div class="sp"><b>كود خصم ${esc(S.code)}</b><div class="muted">بتاع ${esc(q.owner_name||"عميل تاني")} · خصم ${pctTxt(q.pct)}</div></div></div>`:"";
+    return `<div class="sccust"><div class="sp"><b>${esc(c.name||"عميل")}</b><div class="muted">${esc(custLine(c))}</div></div>${c.asked===false?`<button class="btn ghost" data-co>افتح صفحة العميل</button><button class="btn" data-cg>كمّل البيع</button>`:""}${c.scanned?`<button class="btn ghost" data-cf>${FRIEND}</button>`:""}</div>`},
+  onHead:el=>{const o=el.querySelector("[data-co]"),g=el.querySelector("[data-cg]"),f=el.querySelector("[data-cf]");
+    if(f)f.onclick=async()=>{f.disabled=true;const ok=await friendCode();if(!scan)return;scMsg(ok?"اتحسب كود خصم. رقم المشتري بيتكتب في السلة":"وجّه الكاميرا على كيو آر المنتج");drawScan()};
+    if(o)o.onclick=()=>goCustomer(S.cust.id);
+    if(g)g.onclick=()=>{S.cust.asked=true;if(S.cart.size){closeScan();openCart()}else{scMsg("امسح منتجات الفاتورة");drawScan()}}},
   lines:()=>[...S.cart].reverse().map(([id,qty])=>{const p=S.byId.get(id);return {p,qty,sub:money2(p.price)}}),
   onPlus:p=>addCart(p.id),onMinus:p=>cartMinus(p.id),
   foot:()=>{const {t,n}=cartTotal();return n?`<span>كمّل البيع (${num(n)})</span><b>${money2(t)}</b>`:""},onFoot:openCart,empty:"السلة فاضية. امسح أول منتج."});
 function openScan(opt){
   if(scan)return;const o=opt||sellScan(),st=scan={o,stream:null,last:"",seen:0,run:0};
   document.body.insertAdjacentHTML("beforeend",`<div class="scan" id="scan" role="dialog" aria-modal="true" aria-label="${esc(o.title)}"><div class="scv"><video id="scvid" playsinline muted autoplay></video><div class="scframe" id="scfr"><i></i></div><div class="sctop"><b>${esc(o.title)}</b><span>${esc(locShort(S.loc))}</span><button id="scx" aria-label="إغلاق"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><div class="scmsg" id="scmsg" role="status">بنفتح الكاميرا...</div></div>
-  <div class="scp"><form class="scman" id="scman"><input type="text" id="sccode" inputmode="numeric" autocomplete="off" placeholder="أو اكتب كود المنتج" aria-label="كود المنتج"><button class="btn">ضيف</button></form><div id="sclines"></div><div id="scfoot"></div></div></div>`);
+  <div class="scp"><form class="scman" id="scman"><input type="text" id="sccode" inputmode="${o.custOnly?"text":"numeric"}" autocomplete="off" ${o.custOnly?`placeholder="أو اكتب كود العميل" aria-label="كود العميل"`:`placeholder="أو اكتب كود المنتج" aria-label="كود المنتج"`}><button class="btn">${o.custOnly?"هات العميل":"ضيف"}</button></form><div id="schead"></div><div id="sclines"></div><div id="scfoot"></div></div></div>`);
   document.body.classList.add("noscroll");
   $("#scx").onclick=closeScan;
-  $("#scman").onsubmit=e=>{e.preventDefault();const i=$("#sccode");if(i.value.trim()){scanHit(i.value);i.value=""}};
+  $("#scman").onsubmit=e=>{e.preventDefault();const i=$("#sccode");if(i.value.trim()){scanHit(i.value,true);i.value=""}};
   drawScan();startCam(st);
 }
 function closeScan(){if(!scan)return;const o=scan.o;stopCam(scan);scan=null;const el=$("#scan");if(el)el.remove();document.body.classList.remove("noscroll");if(o.onClose)o.onClose()}
@@ -82,6 +113,8 @@ document.addEventListener("visibilitychange",()=>{if(!scan)return;if(document.hi
 const scMsg=t=>{const e=$("#scmsg");if(e)e.textContent=t};
 async function startCam(st){
   const run=++st.run,alive=()=>scan===st&&st.run===run;
+  /* قارئ الكيو آر بيتحمّل مع فتح الكاميرا، وللمتصفح اللي مفيهوش قارئ جاهز بس */
+  if(!("BarcodeDetector" in window))loadJsQR().catch(()=>{});
   try{
     if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw Object.assign(new Error(),{name:"NoApi"});
     const s=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:"environment"},width:{ideal:1280},height:{ideal:720}}});
@@ -91,7 +124,7 @@ async function startCam(st){
     try{if("BarcodeDetector" in window&&(await BarcodeDetector.getSupportedFormats()).includes("qr_code"))det=new BarcodeDetector({formats:["qr_code"]})}catch(e){}
     let js=det?null:await loadJsQR();
     if(!alive())return;
-    scMsg("وجّه الكاميرا على كيو آر المنتج");
+    scMsg(st.o.custOnly?"وجّه الكاميرا على كيو آر العميل":"وجّه الكاميرا على كيو آر المنتج");
     const cv=document.createElement("canvas"),cx=cv.getContext("2d",{willReadFrequently:true});
     while(alive()){
       if(v.readyState>=2&&v.videoWidth){let txt="";
@@ -108,17 +141,31 @@ async function startCam(st){
     scMsg(e.name==="NotAllowedError"?"الكاميرا مقفولة. اسمح للموقع بالكاميرا من إعدادات المتصفح، أو اكتب الكود تحت.":e.name==="NotFoundError"||e.name==="NoApi"?"مفيش كاميرا متاحة هنا. اكتب الكود تحت.":"الكاميرا ما فتحتش. اقفل أي برنامج بيستخدمها، أو اكتب الكود تحت.");
     $("#scan").classList.add("nocam")}
 }
-function scanHit(raw){
-  const p=exactCode(String(raw).trim()),f=$("#scfr");
+/* كيو آر العميل الأول، وبعده المنتجات. الكود المكتوب بالإيد ممكن يكون كود عميل كمان */
+async function custHit(code){
+  const st=scan;if(st.busy)return;st.busy=true;scMsg("بندوّر على العميل...");
+  let m=false;try{m=await st.o.onCust(code)}catch(e){m=null;if(scan===st)scMsg(e.message)}
+  st.busy=false;if(scan!==st)return;
+  beep(!!m);if(m===false)scMsg("الكود ده مش لعميل عندنا");
+  if(m){scMsg(m);flashScan(true);if(st.o.custOnly)closeScan();else drawScan()}
+}
+function flashScan(ok){const f=$("#scfr");f.classList.remove("ok","no");void f.offsetWidth;f.classList.add(ok?"ok":"no")}
+function scanHit(raw,typed){
+  const t=norm(raw),link=custCode(raw),p=exactCode(t);
+  if(link||typed&&(scan.o.custOnly||scan.o.onCust&&!p&&/^[a-z0-9]{5,12}$/.test(t))){
+    if(scan.o.onCust)return custHit(link||t.toUpperCase());
+    beep(false);scMsg("ده كيو آر عميل، مش منتج");return}
+  if(scan.o.custOnly){beep(false);scMsg("ده مش كيو آر عميل");return}
   if(!p){beep(false);scMsg("الكود ده مش لمنتج عندنا");return}
   const ok=!!scan.o.onHit(p);beep(ok);if(!scan)return;
   scMsg((ok?"اتضاف: ":"ما اتضافش: ")+p.name);
-  f.classList.remove("ok","no");void f.offsetWidth;f.classList.add(ok?"ok":"no");
+  flashScan(ok);
   drawScan(ok?p.id:null);
 }
 function drawScan(hot){
   const el=$("#sclines");if(!el)return;const o=scan.o,l=o.lines?o.lines():[],foot=o.foot?o.foot():"";
-  el.innerHTML=l.map(({p,qty,sub})=>`<div class="line ${p.id===hot?"hot":""}">${picOf(p)?`<img src="${IMG_BASE}${esc(picOf(p))}.webp" alt="">`:""}<div class="nm">${esc(p.name)}<div class="muted">${[esc(p.size_label||""),sub].filter(Boolean).join(" · ")}</div></div><div class="step">${o.onMinus?`<button data-m="${esc(p.id)}" aria-label="نقص">−</button>`:""}<b>${num(qty)}</b>${o.onPlus?`<button data-p="${esc(p.id)}" aria-label="زود">+</button>`:""}</div></div>`).join("")||`<div class="scempty">${ic.qr}<span>${esc(o.empty||"امسح أول منتج.")}</span></div>`;
+  const hd=$("#schead");hd.innerHTML=o.head?o.head():"";if(o.onHead)o.onHead(hd);
+  el.innerHTML=o.custOnly?"":l.map(({p,qty,sub})=>`<div class="line ${p.id===hot?"hot":""}">${picOf(p)?`<img src="${picUrl(p)}" alt="">`:""}<div class="nm">${esc(p.name)}<div class="muted">${[esc(p.size_label||""),sub].filter(Boolean).join(" · ")}</div></div><div class="step">${o.onMinus?`<button data-m="${esc(p.id)}" aria-label="نقص">−</button>`:""}<b>${num(qty)}</b>${o.onPlus?`<button data-p="${esc(p.id)}" aria-label="زود">+</button>`:""}</div></div>`).join("")||`<div class="scempty">${ic.qr}<span>${esc(o.empty||"امسح أول منتج.")}</span></div>`;
   $("#scfoot").innerHTML=foot?`<button class="btn cta" id="scgo">${foot}</button>`:"";
   el.querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>{o.onPlus(S.byId.get(b.dataset.p));drawScan(b.dataset.p)});
   el.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{o.onMinus(S.byId.get(b.dataset.m));drawScan()});

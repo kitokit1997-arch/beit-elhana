@@ -203,6 +203,7 @@ async function viewAccount() {
       <div><b>${new Intl.NumberFormat("en-US").format(points)}</b><span>نقطة (${esc(tierName(points))})</span></div>
       ${commission > 0 || commissionPending > 0 ? `<div><b>${money(commission)}</b><span>عمولة كودك</span></div>` : ""}
     </div>
+    <div id="bh-mycard"></div>
     ${commissionPending > 0 ? `<p class="bh-hint">قيد التحصيل: ${money(commissionPending)} — تصبح متاحة بعد تسليم الطلب.</p>` : ""}
     ${next ? `<p class="bh-hint">باقي ${new Intl.NumberFormat("en-US").format(next.min - points)} نقطة للوصول إلى مستوى ${esc(next.name)}.</p>` : ""}
     <div class="bh-actions">
@@ -211,6 +212,120 @@ async function viewAccount() {
       <button type="button" class="bh-ghost" data-bh="out">تسجيل الخروج</button>
     </div>`);
   paintButton();
+  showMyCard(dlg.querySelector("#bh-mycard"));
+}
+
+/* ---------- بطاقتي: المستوى وكود الخصم ورمز QR ---------- */
+const CARD_URL = "https://beit-elhana-live.vercel.app/?c=";
+const pct = v => Math.round((Number(v) || 0) * 1000) / 10 + "%";
+const sameCode = (a, b) => !!a && String(a).trim().toUpperCase() === String(b || "").trim().toUpperCase();
+/* null لو مش داخل، أو القاعدة لسه من غير الدالة: الصفحة تفضل زي ما هي */
+async function loadMyCard() {
+  if (!db.signedIn()) return null;
+  try {
+    const card = await db.rpc("site_my_card");
+    return card?.code ? card : null;
+  } catch { return null; }
+}
+
+async function showMyCard(host) {
+  const c = await loadMyCard();
+  if (!c || !host.isConnected) return;
+  const period = Number(c.window_days) === 180 || !c.window_days ? "آخر 6 أشهر" : "آخر " + Number(c.window_days) + " يومًا";
+  host.innerHTML = `<section class="bh-mc" aria-labelledby="bh-mc-title">
+    <h3 id="bh-mc-title">بطاقتي</h3>
+    <p class="bh-mc-who"><b>${esc(c.name || profile?.name || "")}</b>${c.level ? `<span>${esc(c.level)}</span>` : ""}</p>
+    <p class="bh-hint">مشترياتك في ${period}: <b>${money(c.spent)}</b></p>
+    ${c.next ? `<p class="bh-hint">باقي <b>${money(c.next.left)}</b> للوصول إلى مستوى ${esc(c.next.name)}.</p>` : c.next === null ? `<p class="bh-hint">أنت في أعلى مستوى.</p>` : ""}
+    <dl class="bh-mc-rates">
+      <div><dt>خصمك بكودك</dt><dd>${pct(c.own_pct)}</dd></div>
+      <div><dt>خصم من يستخدم كودك</dt><dd>${pct(c.buyer_pct)}</dd></div>
+      <div><dt>عمولتك من شرائه</dt><dd>${pct(c.commission_pct)}</dd></div>
+    </dl>
+    <canvas class="bh-mc-qr" width="360" height="360" role="img" aria-label="رمز QR لكودك" hidden></canvas>
+    <p class="bh-mc-code"><bdi dir="ltr">${esc(c.code)}</bdi><button type="button" data-mc="copy">نسخ الكود</button></p>
+    <p class="bh-hint">اعرض هذا الرمز على موظف الفرع لتُضاف الفاتورة إلى حسابك.</p>
+    <button type="button" class="bh-ghost" data-mc="share" hidden>حفظ البطاقة كصورة أو مشاركتها</button>
+  </section>`;
+  /* النافذة فوق الرسالة السريعة، فالتأكيد بيظهر على الزرار نفسه */
+  host.querySelector("[data-mc=copy]").addEventListener("click", async event => {
+    const button = event.currentTarget;
+    try { await navigator.clipboard.writeText(c.code); button.textContent = "تم النسخ ✓"; }
+    catch { button.textContent = "تعذر النسخ، انقل الكود يدويًا"; }
+  });
+  try {
+    const qr = await window.bhQr(), url = CARD_URL + encodeURIComponent(c.code);
+    const canvas = host.querySelector(".bh-mc-qr");
+    qr(canvas.getContext("2d"), url, 0, 0, canvas.width);
+    canvas.hidden = false;
+    /* الصورة بتتجهّز من قبل الضغط: المشاركة لازم تبدأ من الضغطة على طول */
+    const file = new File([await cardImage(c, qr, url)], "beit-elhana-card-" + c.code + ".png", {type: "image/png"});
+    const share = host.querySelector("[data-mc=share]");
+    share.hidden = false;
+    share.addEventListener("click", async () => {
+      if (navigator.canShare?.({files: [file]})) {
+        try { await navigator.share({files: [file], title: "بطاقتي في بيت الهنا"}); return; }
+        catch (e) { if (e.name === "AbortError") return; }
+      }
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(file); a.download = file.name;
+      document.body.append(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+      share.textContent = "تم حفظ البطاقة ✓";
+    });
+  } catch {}
+}
+
+/* صورة البطاقة للمشاركة: الاسم الأول والمستوى والرمز والكود بس، من غير مشتريات ولا عمولة */
+async function cardImage(c, qr, url) {
+  const family = getComputedStyle(document.body).fontFamily;
+  await Promise.all([600, 700].map(w => document.fonts.load(`${w} 40px ${family}`, "بيت 12").catch(() => {})));
+  const cv = document.createElement("canvas"), x = cv.getContext("2d");
+  cv.width = 1080; cv.height = 1350;
+  const text = (s, y, size, color = "#07292A") => {
+    x.font = `700 ${size}px ${family}`; x.fillStyle = color; x.textAlign = "center"; x.direction = "rtl";
+    x.fillText(s, 540, y, 980);
+  };
+  x.fillStyle = "#fff"; x.fillRect(0, 0, 1080, 1350);
+  x.fillStyle = "#0F3D3E"; x.fillRect(0, 0, 1080, 230);
+  x.fillStyle = "#C9822F"; x.fillRect(0, 230, 1080, 10);
+  text("بيت الهنا", 140, 76, "#fff");
+  const first = String(c.name || "").trim().split(/\s+/)[0];
+  text("كود " + first + (c.level ? " · " + c.level : ""), 340, 48);
+  qr(x, url, 240, 390, 600);
+  x.direction = "ltr"; x.font = `700 88px ${family}`; x.fillStyle = "#0F3D3E"; x.textAlign = "center";
+  x.fillText(c.code, 540, 1100);
+  text("خصم " + pct(c.buyer_pct) + " عند استخدام الكود", 1200, 44, "#7E4A12");
+  text("امسح الرمز أو اكتب الكود عند الشراء", 1280, 34, "#546E6B");
+  return new Promise((ok, fail) => cv.toBlob(b => b ? ok(b) : fail(new Error("image")), "image/png"));
+}
+
+/* اللي فتح رابط كود (?c=): صاحبه يشوف بطاقته، وغيره يشوف الاسم الأول والمستوى والخصم بس */
+async function openCodeLink() {
+  const code = (new URLSearchParams(location.search).get("c") || "").trim().toUpperCase();
+  if (!code || code.length > 20) return;
+  const seen = "bh-card-seen:" + code;
+  try { if (sessionStorage.getItem(seen)) return; } catch {}
+  const mine = await loadMyCard();
+  const own = sameCode(mine?.code, code);
+  let pub = null;
+  if (!own) {
+    try { pub = await db.rpc("site_card_public", {p_code: code}, {anon: true}); } catch { return; }
+    if (!pub?.found) return;
+  }
+  if (document.readyState !== "complete") await new Promise(done => window.addEventListener("load", done, {once: true}));
+  if (document.querySelector("dialog[open]:not(#quiz-dialog)")) return;
+  try { sessionStorage.setItem(seen, "1"); } catch {}
+  dlg.showModal();
+  if (own) { await viewAccount(); return; }
+  const first = String(pub.first_name || "").trim().split(/\s+/)[0];
+  card(`${LOGO}
+    <h2 id="login-title">كود ${esc(first)}</h2>
+    ${pub.level ? `<p class="lg-sub">المستوى: ${esc(pub.level)}</p>` : ""}
+    <p class="bh-mc-offer">خصمك <b>${pct(pub.buyer_pct)}</b> عند استخدام الكود</p>
+    <p class="bh-mc-code"><bdi dir="ltr">${esc(code)}</bdi></p>
+    <p class="bh-hint">يُضاف الكود تلقائيًا عند تأكيد طلبك.</p>
+    <button type="button" class="cta-honey lg-go" data-bh="shop">ابدأ التسوق</button>`);
 }
 
 function viewEdit(message) {
@@ -369,16 +484,18 @@ async function checkCode(raw) {
   if (!code) { codeMsg(""); try { localStorage.removeItem(CODE_KEY); } catch {} return; }
   codeMsg("جارٍ التحقق من الكود…");
   try {
-    const info = await db.rpc("app_code_public", {p_code: code}, {anon: true});
+    const [info, mine] = await Promise.all([db.rpc("app_code_public", {p_code: code}, {anon: !db.signedIn()}), loadMyCard()]);
     if (!info || !info.found) {
       codeMsg("الكود غير صحيح. تأكد منه وحاول مرة أخرى.", true);
       try { localStorage.removeItem(CODE_KEY); } catch {}
       return;
     }
-    codeInfo = {code, ...info};
+    /* صاحب الكود بيستخدم كوده: خصم مستواه ومن غير عمولة. القاعدة هي اللي بتحسب وقت تأكيد الطلب */
+    const own = sameCode(mine?.code, code);
+    codeInfo = own ? {code, ...info, buyer_pct: mine.own_pct, commission_pct: 0} : {code, ...info};
     renderCart();
-    const pct = Math.round((Number(info.buyer_pct) || 0) * 1000) / 10;
-    codeMsg("كود " + (info.owner_name || "") + (info.owner_level ? " · " + info.owner_level : "") + " · خصم " + pct + "% على الطلب", false);
+    const off = " · خصم " + pct(codeInfo.buyer_pct) + " على الطلب";
+    codeMsg(own ? "كودك الخاص" + (mine.level ? " · " + mine.level : "") + off : "كود " + (info.owner_name || "") + (info.owner_level ? " · " + info.owner_level : "") + off, false);
     try { localStorage.setItem(CODE_KEY, code); } catch {}
   } catch (e) {
     codeMsg("تعذر التحقق من الكود الآن، حاول مرة أخرى.", true);
@@ -396,6 +513,14 @@ window.bhOrderExtras = (subtotal, shipping) => {
 };
 
 function codeInput() { return document.getElementById("ck-code"); }
+
+/* الدخول أو الخروج بيغيّر الخصم (كودك أو كود غيرك)، فبنراجع الكود المكتوب */
+let wasSignedIn = db.signedIn();
+window.addEventListener("bh-session", () => {
+  if (db.signedIn() === wasSignedIn) return;
+  wasSignedIn = db.signedIn();
+  if (codeInput()?.value) checkCode(codeInput().value);
+});
 
 document.addEventListener("input", event => {
   if (event.target && event.target.id === "ck-code") {
@@ -631,6 +756,7 @@ dlg?.addEventListener("click", async event => {
   else if (action === "edit") viewEdit();
   else if (action === "reorder") await reorder(event.target.closest("[data-bh=reorder]").dataset.order);
   else if (action === "reload") { dlg.close(); location.href = "#shop"; location.reload(); }
+  else if (action === "shop") { dlg.close(); window.bhGo?.("#shop"); }
   else if (action === "finish") { dlg.close(); location.href = "#shop"; location.reload(); }
   else if (action === "out") { await db.signOut(); profile = null; paintButton(); dlg.close(); }
 });
@@ -819,5 +945,6 @@ window.bhConfig?.().then(cfg => {
   let open = false;
   try { open = sessionStorage.getItem("bh-open-orders") === "1"; sessionStorage.removeItem("bh-open-orders"); } catch {}
   if (open && db.signedIn()) { dlg.showModal(); viewOrders(); }
+  else if (!link) openCodeLink();
 })();
 })();

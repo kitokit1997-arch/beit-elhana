@@ -68,3 +68,11 @@
 .pp-mx dd.lv3{background:var(--green);color:#fff}
 .pp-hidden{margin-top:10px}
 .pp-full{margin-top:10px;font-weight:700}
+
+/* اللوكيشن مع الحضور */
+.pp-geonote{margin-bottom:8px}
+.pp-geo{margin:0 0 8px;font-weight:700}
+.pp-geo.bad{display:flex;flex-direction:column;gap:8px;font-weight:400;background:#F7DAD6;border-radius:12px;padding:12px}
+.pp-geo.bad>b{color:var(--bad)}
+.pp-where{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 10px;font-size:14px}
+.pp-where a{display:inline-flex;align-items:center;min-height:44px;min-width:44px;font-weight:700;color:var(--cta-d)}
