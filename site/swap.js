@@ -623,8 +623,8 @@ document.addEventListener("click", event => {
 });
 
 /* ترشيحات السلة: المكمّلات الأول، وبعدها منتج من كل قسم رئيسي بأسعار مختلفة، وبعدين لفّة تانية وتالتة للمزيد */
-const IDEAS_STEP = 8;
-let ideasShown = IDEAS_STEP - 1;
+const IDEAS_STEP = 15;
+let ideasShown = IDEAS_STEP;
 function cartIdeas(lines) {
   const taken = new Set(lines.map(line => variants.get(line.key)?.product.id));
   const out = [];
@@ -660,7 +660,7 @@ document.addEventListener("click", event => {
 window.cartUpsell = (lines, subtotal) => {
   queueMicrotask(syncGiftPicker);
   window.giftBarUpdate?.(subtotal);
-  if (!lines.length) { ideasShown = IDEAS_STEP - 1; return ""; }
+  if (!lines.length) { ideasShown = IDEAS_STEP; return ""; }
   const upcoming = nextGift(subtotal);
   const remaining = upcoming ? upcoming.min - subtotal : 0;
   const got = giftLine(subtotal);

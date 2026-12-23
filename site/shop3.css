@@ -614,25 +614,27 @@
 #product-dialog .pp4 .pp-sec-h{font-size:1.24rem}
 #product-dialog .pp4 .pp-list li,#product-dialog .pp4 .pp-sec-body p,#product-dialog .pp4 .product-intro{font-size:1.12rem;line-height:1.75}
 
-/* منتجات فوق زرار الطلب (صفحة المنتج والوصفة): كل منتج في قوس أبيض، و− و+ تحته. من غير شريط ملوّن */
-#product-dialog .pp4 .pp-dock{padding-top:26px;background:linear-gradient(#fff0,#fff 34px);-webkit-backdrop-filter:none;backdrop-filter:none;border-top:0;box-shadow:none;pointer-events:none}
+/* منتجات فوق زرار الطلب (صفحة المنتج والوصفة): كل منتج في قبة بلون زرار الطلب، والصورة في دايرة بيضا، و− و+ تحته. من غير شريط ولا هالة */
+#product-dialog .pp4 .pp-dock{padding-top:0;background:none;-webkit-backdrop-filter:none;backdrop-filter:none;border-top:0;box-shadow:none;pointer-events:none}
 #product-dialog .pp4 .pp-dock>*{pointer-events:auto}
-.st-row{display:flex;gap:8px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;scrollbar-width:none;padding:2px 2px 4px}
+#product-dialog .pp4 .pp-dock .pp-cta{margin-inline:-14px;padding-inline:14px;background:#fff}
+@media (min-width:768px){#product-dialog .pp4 .pp-dock .pp-cta{margin-inline:-26px;padding-inline:26px}}
+.st-row{display:flex;gap:8px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;scrollbar-width:none;padding:2px 2px 0}
 .st-row::-webkit-scrollbar{display:none}
-.st{flex:1 0 96px;max-width:124px;box-sizing:border-box;display:grid;align-content:space-between;padding:8px 4px 2px;border:1.5px solid var(--c-gold);border-radius:48px 48px 16px 16px;background:#fff;text-align:center;scroll-snap-align:start;color:var(--c-olive-deep)}
+.st{flex:1 0 96px;max-width:124px;box-sizing:border-box;display:grid;align-content:space-between;padding:14px 4px 3px;border-radius:62px 62px 12px 12px;background:var(--c-honey);text-align:center;scroll-snap-align:start;color:#2A1806}
 .st-open{display:grid;justify-items:center;min-width:0;color:inherit;text-decoration:none}
-#product-dialog .pp4 .st-ph,.st .st-ph{box-sizing:border-box;width:44px;height:44px;aspect-ratio:auto;margin:0;padding:0;border-radius:0;object-fit:contain;background:none;box-shadow:none;overflow:hidden;font-size:.45rem}
+#product-dialog .pp4 .st-ph,.st .st-ph{box-sizing:border-box;width:58px;height:58px;aspect-ratio:auto;margin:0;padding:7px;border-radius:50%;object-fit:contain;background:#fff;box-shadow:none;overflow:hidden;font-size:.45rem}
 .st-name{max-width:84px;margin-top:2px;font-size:.74rem;font-weight:700;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.st-price{font-size:.74rem;font-weight:700;line-height:1.4;color:var(--c-honey-text)}
+.st-price{font-size:.74rem;font-weight:700;line-height:1.4;color:inherit}
 .st-q{display:flex;align-items:center;justify-content:space-between}
 .st-n{min-width:16px;font-size:.82rem;font-weight:800;text-align:center}
-.st-b{position:relative;z-index:0;width:34px;height:34px;padding:0;border:0;background:none;color:var(--c-olive-deep);font:inherit;font-size:1rem;font-weight:800;line-height:1;cursor:pointer}
-.st-b::before{content:"";position:absolute;inset:5px;border-radius:50%;background:#fff;box-shadow:0 0 0 1.5px var(--c-line);z-index:-1;transition:transform 120ms}
+.st-b{position:relative;z-index:0;width:34px;height:34px;padding:0;border:0;background:none;color:#2A1806;font:inherit;font-size:1rem;font-weight:800;line-height:1;cursor:pointer}
+.st-b::before{content:"";position:absolute;inset:5px;border-radius:50%;background:#fff;z-index:-1;transition:transform 120ms}
 .st-b::after{content:"";position:absolute;inset:-5px 0}
 .st-b:active::before{transform:scale(.86)}
-.st-b:disabled{opacity:.4;cursor:default}
-.st-b:focus-visible,.st-open:focus-visible,.pp-i:focus-visible{outline:3px solid var(--c-honey);outline-offset:0;border-radius:14px}
-.st.off .st-open{opacity:.4}
+.st-b:disabled{opacity:.5;cursor:default}
+.st-b:focus-visible,.st-open:focus-visible,.pp-i:focus-visible{outline:3px solid var(--c-olive-deep);outline-offset:-2px;border-radius:14px}
+.st.off .st-open{opacity:.55}
 /* علامة i: شرح سعر الباكدج */
 .pp-parts{position:relative}
 .pp-i{position:absolute;z-index:2;top:-22px;inset-inline-start:-6px;width:44px;height:44px;padding:0;border:0;background:none;color:#fff;font:italic 800 .85rem/1 Georgia,serif;cursor:pointer;isolation:isolate}
