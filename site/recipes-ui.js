@@ -19,8 +19,8 @@ const resolve = key => {
   return {key: skuFor(product, option), product, option};
 };
 const cleanTime = t => latin(String(t || "").replace(/\.$/, ""));
-const recipeCount = n => n === 1 ? "وصفة واحدة" : n === 2 ? "وصفتين" : n + (n <= 10 ? " وصفات" : " وصفة");
-const prodCount = n => n === 1 ? "منتج واحد" : n === 2 ? "منتجين" : n + " منتجات";
+const recipeCount = n => n === 1 ? "وصفة واحدة" : n === 2 ? "وصفتان" : n + (n <= 10 ? " وصفات" : " وصفة");
+const prodCount = n => n === 1 ? "منتج واحد" : n === 2 ? "منتجان" : n + " منتجات";
 const byId = new Map(recipes.map(r => [r.id, r]));
 const catLabel = new Map(recipeCategories);
 
@@ -29,7 +29,7 @@ window.recipesFor = productId => recipes.filter(r => r.products.some(k => resolv
 window.recipeStrip = productId => {
   const all = window.recipesFor(productId), list = all.slice(0, 4);
   if (!list.length) return "";
-  return `<section class="pp-rx" aria-labelledby="pp-rx-title"><h3 id="pp-rx-title">بيدخل في ${recipeCount(all.length)}</h3>
+  return `<section class="pp-rx" aria-labelledby="pp-rx-title"><h3 id="pp-rx-title">يدخل في ${recipeCount(all.length)}</h3>
     <div class="pp-rx-grid">${list.map(r => `<button type="button" class="pp-rx-card" data-recipe="${r.id}"><img src="${r.photo}" alt="" loading="lazy" width="320" height="200"><span><b>${esc(r.title)}</b><small>⏱ ${esc(cleanTime(r.time))}</small></span></button>`).join("")}</div></section>`;
 };
 
@@ -44,7 +44,7 @@ let rerenderPage = () => {};
 const card = (r, i) => `
   <button type="button" class="rx-card${saved.has(r.id) ? " is-saved" : ""}" data-recipe="${r.id}" style="--i:${Math.min(i, 8)}">
     <img src="${r.photo}" alt="" loading="lazy" width="320" height="240">
-    <span class="rx-body"><b>${esc(r.title)}</b><small>⏱ ${esc(cleanTime(r.time))} · ${prodCount(r.products.length)} من عندنا</small></span>
+    <span class="rx-body"><b>${esc(r.title)}</b><small>⏱ ${esc(cleanTime(r.time))} · ${prodCount(r.products.length)} من متجرنا</small></span>
   </button>`;
 const arrow = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
 
@@ -68,15 +68,15 @@ if (page) {
         return `<section class="rx-row" aria-labelledby="rx-row-${id}">
           <div class="rx-row-head"><h3 id="rx-row-${id}">${esc(label)}</h3><small>${recipeCount(list.length)}</small>
             <button type="button" class="rx-more" data-rx-cat-go="${id}">عرض القسم</button>
-            <span class="rx-arrows"><button type="button" class="rx-arr" data-rx-dir="-1" aria-label="اللي قبله">${arrow("M9 5l7 7-7 7")}</button><button type="button" class="rx-arr" data-rx-dir="1" aria-label="اللي بعده">${arrow("M15 5l-7 7 7 7")}</button></span></div>
-          <div class="rx-track" tabindex="0" role="region" aria-label="${esc(label)}، اسحب يمين وشمال">${list.map(card).join("")}</div>
+            <span class="rx-arrows"><button type="button" class="rx-arr" data-rx-dir="-1" aria-label="السابق">${arrow("M9 5l7 7-7 7")}</button><button type="button" class="rx-arr" data-rx-dir="1" aria-label="التالي">${arrow("M15 5l-7 7 7 7")}</button></span></div>
+          <div class="rx-track" tabindex="0" role="region" aria-label="${esc(label)}، اسحب يمينًا ويسارًا">${list.map(card).join("")}</div>
         </section>`;
       }).join("");
       grid.querySelectorAll(".rx-track").forEach(syncArrows);
       return;
     }
     const list = recipes.filter(r => cat === "saved" ? saved.has(r.id) : r.cat === cat);
-    if (cat === "saved" && !list.length) { grid.innerHTML = `<p class="rx-empty">لسه مفيش وصفات محفوظة. افتح أي وصفة ودوس «حفظ» عشان ترجعلها هنا.</p>`; return; }
+    if (cat === "saved" && !list.length) { grid.innerHTML = `<p class="rx-empty">لا توجد وصفات محفوظة حتى الآن. افتح أي وصفة واضغط «حفظ» لتعود إليها هنا.</p>`; return; }
     grid.innerHTML = `<p class="rx-count">${recipeCount(list.length)}</p>` + list.map(card).join("");
   };
   /* أسهم الصف على الكمبيوتر: في RTL الـscrollLeft بيبقى سالب */
@@ -117,8 +117,8 @@ if (page) {
   const pick = [...recipeCategories.filter(([id]) => id !== "all").map(([id]) => recipes.find(r => r.cat === id)).filter(Boolean), ...recipes].filter((r, i, a) => a.indexOf(r) === i).slice(0, 6);
   if (teaser) teaser.innerHTML = pick.map(r => `<button type="button" class="rxb-card" data-recipe="${r.id}">
     <img src="${r.photo}" alt="" loading="lazy" width="640" height="480">
-    <span class="rxb-txt"><b>${esc(r.title)}</b><small>⏱ ${esc(cleanTime(r.time))} · ${prodCount(r.products.length)} من عندنا</small></span>
-    <span class="rxb-go" aria-hidden="true">شوف الوصفة</span></button>`).join("");
+    <span class="rxb-txt"><b>${esc(r.title)}</b><small>⏱ ${esc(cleanTime(r.time))} · ${prodCount(r.products.length)} من متجرنا</small></span>
+    <span class="rxb-go" aria-hidden="true">عرض الوصفة</span></button>`).join("");
 }
 function headerH() { return document.querySelector("body>header")?.offsetHeight || 0; }
 /* الفلتر يفضل ثابت تحت الهيدر: نقيس الهيدر + شريط الروابط اللي بيتدلّى منه على الكمبيوتر */
@@ -172,15 +172,8 @@ function openRecipe(id, {push = true} = {}) {
       <ul class="rx-ings rx-method">${steps(latin(r.method)).map(t => `<li>${emph(esc(t), 2, "em-a")}</li>`).join("")}</ul>
     </div></div>
     ${items.length ? `<div class="rx-bar">
-      <p class="rx-bar-h" id="rx-bar-h"><b>منتجات الوصفة</b> من عندنا</p>
-      <div class="rx-bchips" role="list" aria-labelledby="rx-bar-h">${items.map(it => `<div class="rx-bchip" role="listitem">
-          <button type="button" class="rx-bchip-open" data-rx-open="${it.key}" aria-label="افتح ${esc(it.product.name)}، ${esc(latin(it.option[0]))}، ${price(it.option[1])}">
-            ${photo(imageOf(it.key) ?? it.product.image, "rx-bchip-ph")}
-            <span class="rx-bchip-name">${esc(it.product.name)}</span>
-          </button>
-          <button type="button" class="rx-bplus" data-rx-plus="${it.key}" aria-label="ضيف واحدة كمان من ${esc(it.product.name)} للسلة"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
-        </div>`).join("")}</div>
-      <button type="button" class="cta-honey rx-addall" data-rx-add="${items.map(it => it.key).join(",")}">ضيف كل المكونات للسلة <bdi>${price(items.reduce((s, it) => s + it.option[1], 0))}</bdi></button>
+      <div class="st-row" role="list" aria-label="منتجات الوصفة من بيت الهنا">${items.map(it => cartChip({key: it.key})).join("")}</div>
+      <button type="button" class="cta-honey rx-addall" data-rx-add="${items.map(it => it.key).join(",")}">أضف كل المكونات إلى السلة <bdi>${price(items.reduce((s, it) => s + it.option[1], 0))}</bdi></button>
     </div>` : ""}
     </div>`;
   setState("partial");
@@ -338,28 +331,18 @@ dlg.addEventListener("click", e => {
     persistSaved();
     sv.setAttribute("aria-pressed", String(on));
     sv.classList.remove("is-added"); void sv.offsetWidth; sv.classList.add("is-added");
-    toast(on ? "اتحفظت الوصفة. تلاقيها في «الوصفات المحفوظة»" : "اتشالت من المحفوظة");
+    toast(on ? "حُفظت الوصفة. ستجدها في «الوصفات المحفوظة»" : "حُذفت من الوصفات المحفوظة");
     rerenderPage();
     return;
   }
   const sh = e.target.closest("[data-rx-share]");
   if (sh) { shareRecipe(sh.dataset.rxShare); return; }
-  const plus = e.target.closest("[data-rx-plus]");
-  if (plus) {
-    const key = plus.dataset.rxPlus, name = variants.get(key)?.product.name ?? "";
-    if (addCartSelection([key])) {
-      renderCart?.();
-      window.bhFlyToCart?.(plus);
-      toast(`اتضاف ${name} للسلة 🛒`);
-      window.hannoSay?.(`حلو! ${name} في السلة`);
-      plus.classList.remove("is-added"); void plus.offsetWidth; plus.classList.add("is-added");
-    } else toast("مش هينفع نضيف أكتر من كده");
-    return;
-  }
+  const chip = e.target.closest(".st-open");
+  if (chip) { e.preventDefault(); e.stopPropagation(); openProduct(chip.closest("[data-cart-key]").dataset.cartKey); return; }
   const add = e.target.closest("[data-rx-add]");
   if (add) {
     const keys = add.dataset.rxAdd.split(",");
-    if (addCartSelection(keys)) { renderCart?.(); window.bhFlyToCart?.(add); toast("اتضافت مكونات الوصفة للسلة 🛒"); add.textContent = "اتضافت ✓"; }
+    if (addCartSelection(keys)) { renderCart?.(); window.bhFlyToCart?.(add); toast("أُضيفت مكونات الوصفة إلى السلة 🛒"); add.textContent = "أُضيفت ✓"; }
     return;
   }
   const op = e.target.closest("[data-rx-open]");
@@ -408,7 +391,7 @@ async function shareRecipe(id) {
     try { await navigator.share({title, text: title, url}); return; }
     catch (err) { if (err && err.name === "AbortError") return; }
   }
-  toast(await copyText(url) ? "اتنسخ رابط الوصفة، ابعته لحد بتحبه" : "رابط الوصفة: " + url);
+  toast(await copyText(url) ? "نُسخ رابط الوصفة، أرسله إلى من تحب" : "رابط الوصفة: " + url);
 }
 /* فتح وصفة من الرابط: #recipe=<id> → نفتح صفحة الوصفات تحتها، والرجوع يقفلها */
 const recipeFromHash = () => {

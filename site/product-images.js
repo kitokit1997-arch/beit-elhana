@@ -72,7 +72,7 @@ const refreshedProductImages = {
       "drive-nov19-26",
       "drive-nov19-27"
     ],
-    "note": "الصورة للتعريف بنوع العسل؛ اختار وزن العبوة من القائمة."
+    "note": "الصورة للتعريف بنوع العسل؛ اختر وزن العبوة من القائمة."
   }
 };
 for (const product of products) {

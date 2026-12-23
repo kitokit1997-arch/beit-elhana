@@ -40,7 +40,7 @@ async function draw(inv) {
     if (mark) { box(R - 130, 40, 130, 130, 65, "#fff"); if (live) { const k = Math.min(96 / mark.width, 96 / mark.height); c.drawImage(mark, R - 65 - mark.width * k / 2, 105 - mark.height * k / 2, mark.width * k, mark.height * k); } }
     const hx = R - (mark ? 158 : 0);
     text("بيت الهنا", hx, 104, {size: 52, weight: 700, color: "#fff"});
-    text("بدّل أكلك… مش عاداتك", hx, 150, {size: 26, color: "#CFE2DF"});
+    text("بدّل أكلك… لا عاداتك", hx, 150, {size: 26, color: "#CFE2DF"});
     text(inv.no ? "فاتورة" : "فاتورة مبدئية", LFT, 96, {size: 42, weight: 700, color: "#F3C77A", align: "left"});
     text(inv.no ? "رقم " + inv.no : "قبل تأكيد الطلب", LFT, 144, {size: 28, weight: 600, color: "#fff", align: "left"});
 
@@ -102,7 +102,7 @@ async function draw(inv) {
       text("توصيل مجاني", R - 20, y + 60, {size: 38, weight: 700, color: C.honeyText});
       text("مجانًا", LFT + 20, y + 60, {size: 38, weight: 700, color: C.honeyText, align: "left"});
       y += 104;
-    } else sum("التوصيل", inv.shipping === null ? "بيتحدد حسب المنطقة" : egp(inv.shipping));
+    } else sum("التوصيل", inv.shipping === null ? "يُحدد حسب المنطقة" : egp(inv.shipping));
     if (inv.discount > 0) sum("خصم الكود", "− " + egp(inv.discount), C.honeyText);
     if (inv.cashback > 0) sum("كاش باك مستخدم", "− " + egp(inv.cashback), C.honeyText);
     y += 16;
@@ -119,7 +119,7 @@ async function draw(inv) {
   paint(true);
   c.fillStyle = C.line; c.fillRect(M, height - 92, W - M * 2, 2);
   font(24, 600); c.fillStyle = C.muted; c.textAlign = "center"; c.direction = "rtl";
-  c.fillText("شكرًا إنك اخترت بيت الهنا · للتواصل \u200E01556099092", W / 2, height - 44);
+  c.fillText("شكرًا لاختيارك بيت الهنا · للتواصل \u200E01556099092", W / 2, height - 44);
   return cv;
 }
 
@@ -159,7 +159,7 @@ async function open(kind, orderNo) {
   const inv = window.bhInvoiceData ? window.bhInvoiceData(orderNo) : window.bhInvoiceDraft();
   if (!inv?.items?.length) return;
   current = {inv, cv: await draw(inv)};
-  if (kind === "pdf") { await download("pdf"); toast("الفاتورة اتحمّلت PDF"); return; }
+  if (kind === "pdf") { await download("pdf"); toast("تم تحميل الفاتورة PDF"); return; }
   const url = URL.createObjectURL(await new Promise(ok => current.cv.toBlob(ok, "image/png")));
   if (shown) URL.revokeObjectURL(shown);
   shown = url;
@@ -173,7 +173,7 @@ document.addEventListener("click", async event => {
   if (!b || b.disabled) return;
   b.disabled = true;
   try { await open(b.dataset.invoice, b.dataset.order); }
-  catch { toast("الفاتورة ما اتفتحتش، جرّب تاني"); }
+  catch { toast("تعذر فتح الفاتورة، حاول مرة أخرى"); }
   finally { b.disabled = false; }
 });
 dlg.addEventListener("click", event => {

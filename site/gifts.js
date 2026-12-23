@@ -56,7 +56,7 @@ window.giftBarUpdate = subtotal => {
   marks.forEach(mark => mark.classList.toggle("on", subtotal >= Number(mark.dataset.min)));
   bar.dataset.state = !open.length ? "start" : upcoming ? "mid" : "won";
   text.innerHTML = upcoming
-    ? `فاضل لك <b><bdi>${money(upcoming.min - subtotal)}</bdi></b> على <b>${short[upcoming.min] ?? upcoming.title}</b>`
+    ? `يتبقى لك <b><bdi>${money(upcoming.min - subtotal)}</bdi></b> على <b>${short[upcoming.min] ?? upcoming.title}</b>`
     : `كسبت كل الهدايا! 🎉`;
   bar.setAttribute("aria-label", text.textContent + "، افتح السلة");
   if (last >= 0 && open.length > unlocked(last).length) {

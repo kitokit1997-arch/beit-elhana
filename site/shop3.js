@@ -39,7 +39,7 @@ if ("IntersectionObserver" in window) {
     {rootMargin: `-${parseInt(getComputedStyle(document.documentElement).getPropertyValue("--hdr-h")) + 1 || 72}px 0px 0px 0px`}).observe(sentinel);
 }
 
-/* اختيار قسم وانت نازل في النتايج (من الشريط أو "شوف الكل" في صف القسم): نرجع لأول النتايج تحت الشريط */
+/* اختيار قسم وانت نازل في النتايج (من الشريط أو "عرض الكل" في صف القسم): نرجع لأول النتايج تحت الشريط */
 const toResults = event => {
   if (!event.target.closest("[data-filter]")) return;
   requestAnimationFrame(() => {
@@ -76,7 +76,7 @@ grid.addEventListener("click", event => {
   const track = arrow.closest(".pc-row-wrap").querySelector(".pc-track");
   const card = track.querySelector(".pc3");
   const step = card ? (card.getBoundingClientRect().width + 12) * Math.max(1, Math.floor(track.clientWidth / (card.getBoundingClientRect().width + 12))) : track.clientWidth * .8;
-  /* RTL: "اللي بعده" يعني نروح ناحية الشمال (scrollLeft بالسالب) */
+  /* RTL: "التالي" يعني نروح ناحية الشمال (scrollLeft بالسالب) */
   track.scrollBy({left: -Number(arrow.dataset.pcr) * step, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"});
 });
 
@@ -98,7 +98,7 @@ grid.addEventListener("click", event => {
     if (pcImg && img) img.src = "assets/" + pcImg + ".webp";
     const add = card.querySelector(".pc3-add");
     add.dataset.addCard = pcSku;
-    add.setAttribute("aria-label", "أضف " + name + " " + pcLabel + " للسلة");
+    add.setAttribute("aria-label", "أضف " + name + " " + pcLabel + " إلى السلة");
     return;
   }
   const add = event.target.closest(".pc3-add");
@@ -106,9 +106,9 @@ grid.addEventListener("click", event => {
     /* الإضافة نفسها في shop.js (data-add-card)، هنا بس تأكيد بصري */
     add.classList.remove("done"); void add.offsetWidth; add.classList.add("done");
     const label = add.querySelector("span");
-    label.textContent = "اتضاف ✓";
+    label.textContent = "أُضيف ✓";
     clearTimeout(add._t);
-    add._t = setTimeout(() => { add.classList.remove("done"); label.textContent = "أضف للسلة"; }, 1400);
+    add._t = setTimeout(() => { add.classList.remove("done"); label.textContent = "أضف إلى السلة"; }, 1400);
     return;
   }
   /* أي دوسة على الكارت نفسه (مش الأزرار) بتفتح صفحة المنتج */
@@ -137,7 +137,7 @@ if (offers) {
     const row = arrow.closest(".oc-wrap").querySelector(".oc-row");
     const card = row.querySelector(".oc-card");
     const step = (card ? card.getBoundingClientRect().width + 14 : row.clientWidth * .8);
-    /* RTL: "اللي بعده" يعني نروح ناحية الشمال (scrollLeft بالسالب) */
+    /* RTL: "التالي" يعني نروح ناحية الشمال (scrollLeft بالسالب) */
     row.scrollBy({left: -Number(arrow.dataset.oc) * step, behavior: reduce() ? "auto" : "smooth"});
   });
 }

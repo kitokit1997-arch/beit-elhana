@@ -1,9 +1,9 @@
 const budgetNeeds = [
-  {id: "breakfast", label: "فطار", categories: ["honey", "spread"], products: [
+  {id: "breakfast", label: "إفطار", categories: ["honey", "spread"], products: [
     "breakfast", "clover", "citrus", "peanut", "sku-22", "sku-23", "sku-50",
     "sku-56", "sku-57", "sku-62", "sku-65", "sku-66", "dates", "sku-77"
   ]},
-  {id: "kitchen", label: "مطبخ وطبخ", categories: ["olive-oil", "pantry", "flour", "spices", "sweeteners"], products: [
+  {id: "kitchen", label: "المطبخ والطهي", categories: ["olive-oil", "pantry", "flour", "spices", "sweeteners"], products: [
     "sku-23", "sku-74", "sku-50", "sku-52", "sku-54", "sku-56", "sku-57"
   ]},
   {id: "snacks", label: "سناكس", categories: ["nuts"], products: [
@@ -136,17 +136,17 @@ function renderBudget() {
       Math.round(candidate[1] * 100) <= remaining + budgetPrice(item));
     return `<li class="budget-item">
       <div><strong>${product.name}</strong><small>${option[0]} · ${money(option[1])}</small>
-        ${eligibleSizes.length > 1 ? `<select data-budget-size="${key}" aria-label="غيّر حجم ${product.name}">
+        ${eligibleSizes.length > 1 ? `<select data-budget-size="${key}" aria-label="تغيير حجم ${product.name}">
           ${eligibleSizes.map(candidate => `<option value="${skuFor(product, candidate)}"${candidate === option ? " selected" : ""}>${candidate[0]} · ${money(candidate[1])}</option>`).join("")}
         </select>` : ""}</div>
-      <button class="secondary" type="button" data-budget-remove="${key}" aria-label="شيل ${product.name} من التشكيلة">شيل</button>
+      <button class="secondary" type="button" data-budget-remove="${key}" aria-label="حذف ${product.name} من التشكيلة">حذف</button>
     </li>`;
   }).join("");
 
   const used = new Set(budgetItems.map(item => item.product.id));
   const addable = budgetChoices.filter(item => !used.has(item.product.id) && budgetPrice(item) <= remaining);
   get("budget-add-choice").hidden = !addable.length;
-  budgetAddChoice.replaceChildren(new Option("اختار منتج", ""));
+  budgetAddChoice.replaceChildren(new Option("اختر منتجًا", ""));
   for (const item of addable) {
     budgetAddChoice.add(new Option(`${item.product.name} · ${item.option[0]} · ${money(item.option[1])}`, choiceKey(item)));
   }
@@ -163,20 +163,20 @@ function renderBudget() {
 
   if (budgetLimit === null) {
     budgetFeedback.textContent = budgetInput.value.trim()
-      ? "اكتب ميزانية أكبر من صفر بالجنيه." : "اكتب الميزانية عشان تظهر التشكيلة هنا.";
+      ? "اكتب ميزانية أكبر من صفر بالجنيه." : "اكتب الميزانية لتظهر التشكيلة هنا.";
   } else if (!checkedValues("budget-needs").length) {
-    budgetFeedback.textContent = "اختار نوع الطلب عشان نكوّن لك التشكيلة المناسبة.";
+    budgetFeedback.textContent = "اختر نوع الطلب لنكوّن لك التشكيلة المناسبة.";
   } else if (!budgetItems.length && !addable.length) {
     const minimum = Math.min(...budgetChoices.map(budgetPrice));
     budgetFeedback.textContent = Number.isFinite(minimum)
-      ? `أقل عبوة بتناسب اختياراتك سعرها ${money(minimum / 100)}`
-      : "مفيش منتجات مطابقة. جرّب تغيّر الاحتياجات أو الاستبعادات.";
+      ? `أقل عبوة تناسب اختياراتك سعرها ${money(minimum / 100)}`
+      : "لا توجد منتجات مطابقة. جرّب تغيير الاحتياجات أو الاستبعادات.";
   } else if (budgetUncovered.length) {
-    budgetFeedback.textContent = `الاحتياجات اللي لسه من غير اقتراح هي ${budgetUncovered.map(need => need.label).join("، ")}.`;
+    budgetFeedback.textContent = `الاحتياجات التي لا يوجد لها اقتراح هي ${budgetUncovered.map(need => need.label).join("، ")}.`;
   } else {
     budgetFeedback.textContent = proposedTotal > budgetLimit
-      ? `اقتراح قريب من ميزانيتك: زوّدناها بحوالي ${money((proposedTotal - budgetLimit) / 100)}. تقدر تعدّل التشكيلة أو تشيل أي منتج.`
-      : (budgetItems.length ? "" : "اختار عبوات تانية تناسب الميزانية.");
+      ? `اقتراح قريب من ميزانيتك: زدناها بنحو ${money((proposedTotal - budgetLimit) / 100)}. يمكنك تعديل التشكيلة أو حذف أي منتج.`
+      : (budgetItems.length ? "" : "اختر عبوات أخرى تناسب الميزانية.");
   }
   budgetFeedback.hidden = !budgetFeedback.textContent;
 }
@@ -218,7 +218,7 @@ function renderBudgetCheckboxes(id, choices) {
 
 renderBudgetCheckboxes("budget-needs", budgetNeeds.map(({id, label}) => [id, label]));
 renderBudgetCheckboxes("budget-excluded-categories", categories);
-excludeProduct.add(new Option("اختار منتج للاستبعاد", ""));
+excludeProduct.add(new Option("اختر منتجًا للاستبعاد", ""));
 for (const product of products) excludeProduct.add(new Option(product.name, product.id));
 
 budgetInput.addEventListener("input", refreshBudget);
@@ -267,7 +267,7 @@ budgetAddCart.addEventListener("click", () => {
     openCart();
   } else {
     budgetFeedback.hidden = false;
-    budgetFeedback.textContent = "في عبوة وصلت للحد الأقصى في السلة. عدّل الكمية قبل إضافة التشكيلة.";
+    budgetFeedback.textContent = "وصلت إحدى العبوات إلى الحد الأقصى في السلة. عدّل الكمية قبل إضافة التشكيلة.";
   }
 });
 

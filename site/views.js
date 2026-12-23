@@ -1,4 +1,4 @@
-/* أجزاء صغيرة للصفحات: خريطة "أماكننا" بالفروع + كارت هدايا العروض */
+/* أجزاء صغيرة للصفحات: خريطة "فروعنا" بالفروع + كارت هدايا العروض */
 (() => {
 /* ---------- أماكننا: خريطة جوجل + شيبس الفروع ---------- */
 const box = document.getElementById("loc-box");
@@ -18,12 +18,12 @@ function pick(chip, load) {
   map.title = "خريطة " + place + "، " + area;
   info.innerHTML = `<h3>${esc(place)} <small>${esc(area)}</small></h3>
     <p class="bi-addr">${esc(addr)}</p>
-    <p class="bi-hours">مواعيد العمل: <span>هتتضاف قريبًا</span></p>
+    <p class="bi-hours">مواعيد العمل: <span>ستُضاف قريبًا</span></p>
     <a class="bi-link" href="${esc(link)}" target="_blank" rel="noopener">افتح في خرائط جوجل</a>`;
 }
 if (box && map && chips.length) {
   pick(chips[0], false);
-  /* الخريطة مش بتتحمّل غير لما "أماكننا" يتفتح */
+  /* الخريطة مش بتتحمّل غير لما "فروعنا" يتفتح */
   box.addEventListener("toggle", () => {
     if (box.open && !map.getAttribute("src")) map.setAttribute("src", map.dataset.src);
   });

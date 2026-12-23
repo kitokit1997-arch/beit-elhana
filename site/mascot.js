@@ -30,7 +30,7 @@ const art = () => window.BH_MASCOT_IMG
 const root = document.createElement("div");
 root.className = "mascot"; root.id = "mascot"; root.hidden = hidden;
 root.innerHTML = `<div class="mascot-bubble" id="mascot-bubble" role="dialog" aria-label="هنّو" hidden></div>
-  <button type="button" class="mascot-face" id="mascot-btn" aria-label="هنّو، مساعد بيت الهنا. اضغط تشوف تقدر تعمل إيه، واسحبه لأي مكان" aria-expanded="false" aria-controls="mascot-bubble">${art()}</button>`;
+  <button type="button" class="mascot-face" id="mascot-btn" aria-label="هنّو، مساعد بيت الهنا. اضغط لترى ما يمكنه فعله، واسحبه إلى أي مكان" aria-expanded="false" aria-controls="mascot-bubble">${art()}</button>`;
 document.body.append(root);
 const bubble = root.querySelector("#mascot-bubble"), btn = root.querySelector("#mascot-btn");
 let timer, open = false, lastSay = 0;
@@ -171,7 +171,7 @@ function link(cls, href, label, icon) {
     : `<a class="m-soc ${cls}" href="#" data-todo="social-url" data-soon aria-label="${label} (قريبًا)">${icon}<small>${label}</small></a>`;
 }
 function menu() {
-  show(`<b class="m-title">أهلًا! أنا هنّو 👋 تحب نعمل إيه؟</b>
+  show(`<b class="m-title">أهلًا! أنا هنّو 👋 كيف أساعدك؟</b>
     <span class="m-socials">
       ${link("m-wa", WA, "واتساب", ic.wa)}
       ${link("m-ms", socialHref("ماسنجر"), "ماسنجر", ic.ms)}
@@ -188,7 +188,7 @@ btn.addEventListener("click", e => {
 bubble.addEventListener("click", e => {
   e.stopPropagation();
   if (e.target.closest("[data-open-menu]")) return menu();
-  if (e.target.closest("[data-soon]")) { e.preventDefault(); close(); say("الصفحة دي هتتضاف قريبًا، كلّمنا على واتساب لحد ما تجهز 💬"); return; }
+  if (e.target.closest("[data-soon]")) { e.preventDefault(); close(); say("ستُضاف هذه الصفحة قريبًا، تواصل معنا عبر واتساب حتى تجهز 💬"); return; }
   if (e.target.closest("[data-mascot-hide]")) { hidden = true; root.hidden = true; try { sessionStorage.setItem(HIDE_KEY, "1"); } catch {} return; }
   if (e.target.closest("[data-open-cart]")) { close(); typeof openCart === "function" && openCart(); return; }
   /* stopPropagation فوق بيمنع هاندلر quiz.js العام، فبنفتح اللعبة هنا مباشرة */
@@ -221,11 +221,11 @@ addEventListener("scroll", () => {
 
 /* ---------- ترحيب لكل صفحة (مرة في الجلسة) ---------- */
 const WELCOME = {
-  home: "أهلًا بيك! أنا هنّو، مساعدك الذكي في بيت الهنا 👋",
-  shop: "جرّب المتسوّق السريع، أو دوس + على أي منتج يتضاف للسلة على طول 🛒",
-  offers: "كل ما طلبك يكبر تكسب هدية: 500 و1000 و2000 ج.م. 🎁",
-  recipes: "اختار وصفة، ومكوّناتها كلها تتضاف للسلة بدوسة واحدة 🍯",
-  about: "دي حكايتنا. لو عايز تكلّمنا، دوس عليّا وهتلاقي واتساب 💬"
+  home: "أهلًا بك! أنا هنّو، مساعدك الذكي في بيت الهنا 👋",
+  shop: "جرّب المتسوّق السريع، أو اضغط + على أي منتج ليُضاف إلى السلة فورًا 🛒",
+  offers: "كلما كبر طلبك كسبت هدية: 500 و1000 و2000 ج.م. 🎁",
+  recipes: "اختر وصفة، وأضف كل مكوّناتها إلى السلة بضغطة واحدة 🍯",
+  about: "هذه حكايتنا. وإذا أردت التواصل معنا، فاضغط عليّ وستجد واتساب 💬"
 };
 const welcomed = new Set(store.get(WELCOME_KEY, []));
 let welcomeT;
@@ -274,11 +274,11 @@ function setMood(subtotal) {
 document.addEventListener("bh:cart", e => { setMood(e.detail.subtotal); bounce(); });
 document.addEventListener("bh:gift", e => {
   bounce("cheer");
-  show(`<b class="m-title">${e.detail.final ? "إنت كسبت معانا! 🎉" : "كسبت هدية! 🎁"}</b><span class="m-actions"><a href="#gift-picker" data-goto-gift><span>🎁</span>اختار هديتك</a></span>`, {menu: true});
+  show(`<b class="m-title">${e.detail.final ? "لقد كسبت معنا! 🎉" : "كسبت هدية! 🎁"}</b><span class="m-actions"><a href="#gift-picker" data-goto-gift><span>🎁</span>اختر هديتك</a></span>`, {menu: true});
 });
 document.addEventListener("bh:quiz", e => {
   const s = e.detail.state;
-  if (s === "right") bounce("cheer"); else if (s === "won") { bounce("cheer"); say("مبروك! هديتك جاية معاك 🎁"); }
+  if (s === "right") bounce("cheer"); else if (s === "won") { bounce("cheer"); say("مبروك! هديتك في الطريق إليك 🎁"); }
 });
 setMood(typeof currentLines === "function" ? currentLines().reduce((s, l) => s + l.price * l.quantity, 0) : 0);
 })();

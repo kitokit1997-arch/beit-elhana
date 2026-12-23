@@ -293,9 +293,9 @@ function ensureOrderUi() {
     box.id = "bh-cashback-box";
     box.className = "bh-cb";
     box.hidden = true;
-    box.innerHTML = `<label for="bh-cb-use">استخدم كاش باك (متاح <b id="bh-cb-bal">0</b> ج.م.)</label>
+    box.innerHTML = `<label for="bh-cb-use">استخدم الكاش باك (متاح <b id="bh-cb-bal">0</b> ج.م.)</label>
       <input id="bh-cb-use" type="number" min="0" step="1" value="0" inputmode="numeric">
-      <p class="bh-hint">أقصى حاجة 20% من الطلب.</p>`;
+      <p class="bh-hint">الحد الأقصى 20% من الطلب.</p>`;
     const totals = controls.querySelector("#cart-totals");
     if (totals) totals.after(box); else controls.appendChild(box);
   }
@@ -338,11 +338,11 @@ async function checkCode(raw) {
   codeInfo = null;
   if (had) renderCart();
   if (!code) { codeMsg(""); try { localStorage.removeItem(CODE_KEY); } catch {} return; }
-  codeMsg("بنتأكد من الكود…");
+  codeMsg("جارٍ التحقق من الكود…");
   try {
     const info = await db.rpc("app_code_public", {p_code: code}, {anon: true});
     if (!info || !info.found) {
-      codeMsg("الكود مش صح. اتأكد منه وجرب تاني.", true);
+      codeMsg("الكود غير صحيح. تأكد منه وحاول مرة أخرى.", true);
       try { localStorage.removeItem(CODE_KEY); } catch {}
       return;
     }
@@ -352,7 +352,7 @@ async function checkCode(raw) {
     codeMsg("كود " + (info.owner_name || "") + (info.owner_level ? " · " + info.owner_level : "") + " · خصم " + pct + "% على الطلب", false);
     try { localStorage.setItem(CODE_KEY, code); } catch {}
   } catch (e) {
-    codeMsg("مش قادرين نتأكد من الكود دلوقتي، جرّب تاني.", true);
+    codeMsg("تعذر التحقق من الكود الآن، حاول مرة أخرى.", true);
   }
 }
 
@@ -466,19 +466,19 @@ async function placeOrder() {
   const first = showCheckoutErrors();
   if (first) { orderError(""); first.focus(); return; }
   if (name.length < 2) return orderError("اكتب اسمك.");
-  if (!/^01[0125]\d{8}$/.test(phone)) return orderError("رقم الموبايل لازم 11 رقم ويبدأ بـ 010 أو 011 أو 012 أو 015.");
+  if (!/^01[0125]\d{8}$/.test(phone)) return orderError("يجب أن يتكوّن رقم الموبايل من 11 رقمًا ويبدأ بـ 010 أو 011 أو 012 أو 015.");
   if (address.length < 8) return orderError("اكتب العنوان بالتفصيل.");
-  if (!zone) return orderError("اختار منطقة التوصيل.");
+  if (!zone) return orderError("اختر منطقة التوصيل.");
   orderError("");
 
   const cart = readCart();
   const keys = Object.keys(cart).filter(k => cart[k] > 0);
-  if (!keys.length) return orderError("السلة فاضية.");
+  if (!keys.length) return orderError("السلة فارغة.");
 
   const place = document.getElementById("bh-place-order");
   const original = place.innerHTML;
   place.disabled = true;
-  place.innerHTML = `<span>بنأكد طلبك…</span>`;
+  place.innerHTML = `<span>جارٍ تأكيد طلبك…</span>`;
   try {
     const products = await loadProducts();
     const bySku = new Map(products.map(p => [p.site_sku, p]));
@@ -486,9 +486,9 @@ async function placeOrder() {
     const items = [];
     for (const k of keys) {
       const p = bySku.get(k) || byCode.get(String(k));
-      if (!p) throw new Error("فيه منتج في سلتك مش موجود في المتجر، شيله وجرب تاني.");
-      if (!p.in_stock) throw new Error(p.name + " خلص من المخزن دلوقتي، شيله من السلة.");
-      if (!(Number(p.price) > 0)) throw new Error(p.name + " من غير سعر معتمد، شيله من السلة أو كلّمنا.");
+      if (!p) throw new Error("في سلتك منتج غير متوفر في المتجر، احذفه وحاول مرة أخرى.");
+      if (!p.in_stock) throw new Error(p.name + " نفد من المخزون حاليًا، احذفه من السلة.");
+      if (!(Number(p.price) > 0)) throw new Error(p.name + " ليس له سعر معتمد، احذفه من السلة أو تواصل معنا.");
       items.push({product_id: p.id, qty: cart[k]});
     }
     /* القاعدة هي اللي بتحسب الهدية والتوصيل المجاني. لو لسه على النسخة القديمة، بنكتبهم للفريق في الملاحظة */
@@ -522,16 +522,16 @@ async function placeOrder() {
           result.total = Math.max(0, Number(result.total) - result.discount);
           result.codeOwner = applied.owner_name || "";
         } else if (applied && applied.reason === "not_found") {
-          result.codeNote = "الكود مش صح، الطلب اتسجل من غير خصم.";
+          result.codeNote = "الكود غير صحيح، وسُجّل الطلب دون خصم.";
         }
       } catch (e) {
-        result.codeNote = "الطلب اتسجل، بس الكود محتاج مراجعة من الفريق.";
+        result.codeNote = "سُجّل الطلب، لكن الكود يحتاج إلى مراجعة من الفريق.";
       }
     }
     if (quiz) window.quizUsed?.();
     showPlaced(result, draft);
   } catch (e) {
-    orderError(e.message || "حصلت مشكلة، جرّب تاني.");
+    orderError(e.message || "حدثت مشكلة، حاول مرة أخرى.");
     place.disabled = false;
     place.innerHTML = original;
   }
@@ -556,11 +556,11 @@ function showPlaced(result, draft) {
       ${result.codeNote ? `<div><dt>كود الخصم</dt><dd>${esc(result.codeNote)}</dd></div>` : ""}
       <div class="bh-done-total"><dt>الإجمالي</dt><dd>${money(result.total)}</dd></div>
     </dl>
-    <p class="bh-hint">هنكلمك على ${esc(db.norm(document.getElementById("ck-phone")?.value || ""))} لتأكيد الميعاد. الدفع كاش عند الاستلام.</p>
-    <div class="inv-box"><p><b>شوف الفاتورة</b><small>صورة أو PDF</small></p><button type="button" data-invoice="view">معاينة</button><button type="button" data-invoice="pdf">تحميل</button></div>
+    <p class="bh-hint">سنتصل بك على ${esc(db.norm(document.getElementById("ck-phone")?.value || ""))} لتأكيد الموعد. الدفع نقدًا عند الاستلام.</p>
+    <div class="inv-box"><p><b>عرض الفاتورة</b><small>صورة أو PDF</small></p><button type="button" data-invoice="view">معاينة</button><button type="button" data-invoice="pdf">تحميل</button></div>
     ${db.signedIn() ? `<button type="button" class="cta-honey" data-bh-done="track">تابع طلبك</button>
-    <button type="button" class="bh-ghost" data-bh-done="finish">رجوع للمتجر</button>` : `<p class="bh-hint">احتفظ برقم الطلب. المتابعة من الموقع متاحة للي طالب وهو داخل بحسابه.</p>
-    <button type="button" class="cta-honey" data-bh-done="finish">تمام</button>`}
+    <button type="button" class="bh-ghost" data-bh-done="finish">العودة إلى المتجر</button>` : `<p class="bh-hint">احتفظ برقم الطلب. المتابعة من الموقع متاحة لمن طلب وهو مسجّل الدخول.</p>
+    <button type="button" class="cta-honey" data-bh-done="finish">حسنًا</button>`}
   </div>`;
   if (body) body.innerHTML = html;
   const place = document.getElementById("bh-place-order");
@@ -718,7 +718,7 @@ function openFeedback(button) {
   closeFeedback();
   let draft = "";
   try { draft = sessionStorage.getItem(FB_KEY) || ""; } catch {}
-  fbBox.innerHTML = `<form novalidate><label for="fb-text">اكتب شكوتك أو اقتراحك، وهيوصل للإدارة على طول</label>
+  fbBox.innerHTML = `<form novalidate><label for="fb-text">اكتب شكواك أو اقتراحك، وسيصل إلى الإدارة مباشرة</label>
     <textarea id="fb-text" name="message" rows="4" maxlength="1500" required>${esc(draft)}</textarea>
     <p class="lg-err" role="alert"></p>
     <div class="fb-row"><button type="submit" class="fb-send">إرسال</button><button type="button" class="fb-cancel" data-fb-close>إلغاء</button></div></form>`;
@@ -731,17 +731,17 @@ function openFeedback(button) {
 async function sendFeedback() {
   const err = fbBox.querySelector(".lg-err"), go = fbBox.querySelector(".fb-send");
   const text = fbBox.querySelector("textarea").value.trim();
-  if (text.length < 5) { err.textContent = "اكتب رسالتك الأول."; return; }
+  if (text.length < 5) { err.textContent = "اكتب رسالتك أولًا."; return; }
   err.textContent = "";
   if (!db.signedIn()) { dlg.showModal(); viewLogin(); sendAfterLogin = true; return; }
   go.disabled = true;
   try {
     await db.rpc("site_send_feedback", {p_message: text});
     try { sessionStorage.removeItem(FB_KEY); } catch {}
-    fbBox.innerHTML = `<p class="fb-ok" role="status" tabindex="-1"><b>وصلتنا رسالتك 💚</b> شكرًا إنك كتبت لنا، الإدارة هتراجعها.</p>`;
+    fbBox.innerHTML = `<p class="fb-ok" role="status" tabindex="-1"><b>وصلتنا رسالتك 💚</b> شكرًا لأنك كتبت لنا، ستراجعها الإدارة.</p>`;
     fbBox.firstElementChild.focus({preventScroll: true});
   } catch (e) {
-    err.textContent = /[\u0600-\u06FF]/.test(e.message) && !/site_send_feedback/.test(e.message) ? e.message : "الرسالة ما اتبعتتش. جرّب تاني، أو كلّمنا على واتساب.";
+    err.textContent = /[\u0600-\u06FF]/.test(e.message) && !/site_send_feedback/.test(e.message) ? e.message : "لم تُرسل الرسالة. حاول مرة أخرى، أو تواصل معنا عبر واتساب.";
     go.disabled = false;
   }
 }

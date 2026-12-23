@@ -149,45 +149,45 @@ const kidImg = {
 /* ===== البدايل والكلام: قصير ودافي، من غير أرقام ومن غير تخويف ===== */
 const items = [
   {name: "الشيبسي", glyph: "bag", sku: "sku-48", img: "assets/hero/crisps.webp", back: "assets/hero/bh-nuts-mix.webp",
-    before: [["salt", "ملح كتير"], ["drop", "زيت مقلي"], ["batteryLow", "شبع بيطير"]],
-    after: [["nut", "قرمشة طبيعية"], ["muscle", "طاقة تكمّل"], ["leaf", "من غير إضافات"]],
-    line: "قرمشة بجد، وتشبّعك لحد الغدا."},
+    before: [["salt", "ملح كثير"], ["drop", "زيت مقلي"], ["batteryLow", "شبع لا يدوم"]],
+    after: [["nut", "قرمشة طبيعية"], ["muscle", "طاقة تدوم"], ["leaf", "دون إضافات"]],
+    line: "قرمشة حقيقية تشبعك حتى الغداء."},
   {name: "سبريد الشوكولاتة", glyph: "jar", sku: "sku-20", img: "assets/hero/cocoa-spread.webp", back: "assets/hero/gp-hazelnut-spread.webp",
-    before: [["cubes", "سكر زيادة"], ["drop", "زيوت تقيلة"], ["sleepy", "فطار تقيل"]],
-    after: [["heart", "نفس المتعة"], ["leaf", "مكونات بسيطة"], ["battery", "صباح نشيط"]],
-    line: "طعم الشوكولاتة اللي بتحبه، بمكونات تقدر تقراها."},
+    before: [["cubes", "سكر زائد"], ["drop", "زيوت ثقيلة"], ["sleepy", "إفطار ثقيل"]],
+    after: [["heart", "المتعة نفسها"], ["leaf", "مكونات بسيطة"], ["battery", "صباح نشيط"]],
+    line: "طعم الشوكولاتة الذي تحبه، بمكونات تعرفها."},
   {name: "زيت الطبخ المكرر", glyph: "oil", sku: "sku-4", img: "assets/hero/cooking-oil.webp", back: "assets/hero/bh-olive-oil.webp",
-    before: [["drop", "زيت مكرر"], ["flask", "تكرير كتير"], ["sleepy", "طعمه تقيل"]],
-    after: [["olive", "زيت زيتون"], ["heart", "قلب مطمّن"], ["sparkle", "طبخة أهنى"]],
-    line: "نفس طبختك اللي بتحبها، بزيت تثق فيه."},
+    before: [["drop", "زيت مكرر"], ["flask", "تكرير زائد"], ["sleepy", "طعم ثقيل"]],
+    after: [["olive", "زيت زيتون"], ["heart", "قلب مطمئن"], ["sparkle", "طبخة أهنأ"]],
+    line: "طبختك المفضلة نفسها، بزيت تثق به."},
   {name: "المربى", glyph: "jar", sku: "sku-31", img: "assets/hero/jam.webp", back: "assets/hero/bh-clover-honey.webp",
-    before: [["cubes", "سكر كتير"], ["flask", "ألوان صناعية"], ["batteryLow", "طاقة بتقع"]],
-    after: [["honey", "من خلية النحل"], ["sparkle", "حلاوة طبيعية"], ["battery", "طاقة رايقة"]],
-    line: "معلقة عسل تحلّي الفطار والزبادي."},
+    before: [["cubes", "سكر كثير"], ["flask", "ألوان صناعية"], ["batteryLow", "طاقة تهبط"]],
+    after: [["honey", "من خلية النحل"], ["sparkle", "حلاوة طبيعية"], ["battery", "طاقة هادئة"]],
+    line: "ملعقة عسل تحلّي الإفطار والزبادي."},
   {name: "الشوكولاتة والبارات", glyph: "bar", sku: "sku-39", img: "assets/hero/chocolate-bar.webp", back: "assets/hero/bh-sukkari-dates.webp",
-    before: [["cubes", "سكر زيادة"], ["batteryLow", "طاقة بتقع"], ["sleepy", "خمول بعدها"]],
-    after: [["leaf", "من النخلة"], ["muscle", "طاقة ثابتة"], ["heart", "سناك يشبّع"]],
-    line: "سناك حلو في الشنطة، يشبّع ويفرّح."},
+    before: [["cubes", "سكر زائد"], ["batteryLow", "طاقة تهبط"], ["sleepy", "خمول بعدها"]],
+    after: [["leaf", "من النخلة"], ["muscle", "طاقة ثابتة"], ["heart", "وجبة تشبع"]],
+    line: "وجبة خفيفة حلوة في حقيبتك، تشبع وتُسعد."},
   {name: "الكورن فليكس", glyph: "box", sku: "sku-65", img: "assets/hero/cornflakes.webp",
     before: [["cubes", "سكر مضاف"], ["flask", "نكهات مضافة"], ["batteryLow", "جوع بسرعة"]],
     after: [["grain", "حبة كاملة"], ["battery", "شبع أطول"], ["muscle", "صباح قوي"]],
-    line: "طبق دافي في دقايق، ويشبّعك لحد الغدا."},
+    line: "طبق دافئ في دقائق يشبعك حتى الغداء."},
   {name: "الدقيق الأبيض", glyph: "box", sku: "sku-66", img: "assets/hero/flour-sack.webp", back: "assets/hero/bh-oat-flour.webp",
-    before: [["flask", "دقيق مكرر"], ["batteryLow", "جوع بسرعة"], ["sleepy", "تقيل عالمعدة"]],
-    after: [["grain", "حبة كاملة"], ["battery", "شبع أطول"], ["heart", "أكل بيتي"]],
-    line: "عجين وفطاير وتغطية مقرمشة، من دقيق الشوفان."},
+    before: [["flask", "دقيق مكرر"], ["batteryLow", "جوع بسرعة"], ["sleepy", "ثقيل على المعدة"]],
+    after: [["grain", "حبة كاملة"], ["battery", "شبع أطول"], ["heart", "طعام منزلي"]],
+    line: "عجين وفطائر وتغطية مقرمشة، من دقيق الشوفان."},
   {name: "المايونيز", glyph: "jar", sku: "sku-23", img: "assets/hero/mayonnaise.webp", back: "assets/hero/bh-tahini.webp",
-    before: [["drop", "دهون كتير"], ["flask", "مواد حافظة"], ["sleepy", "تقيل عالمعدة"]],
+    before: [["drop", "دهون كثيرة"], ["flask", "مواد حافظة"], ["sleepy", "ثقيل على المعدة"]],
     after: [["leaf", "سمسم خام"], ["muscle", "دسم مفيد"], ["sparkle", "صوص في دقيقة"]],
-    line: "طحينة ولمون وميّة: صوص جاهز في دقيقة."},
+    line: "طحينة وليمون وماء: صوص جاهز في دقيقة."},
   {name: "الخل الأبيض", glyph: "bottle", sku: "sku-9", img: "assets/hero/white-vinegar.webp", back: "assets/hero/bh-apple-vinegar.webp",
-    before: [["salt", "طعم حاد"], ["leaf", "من غير فاكهة"], ["drop", "حموضة قوية"]],
-    after: [["leaf", "من التفاح"], ["sparkle", "طعم ألطف"], ["heart", "سلطة أهنى"]],
+    before: [["salt", "طعم حاد"], ["leaf", "دون فاكهة"], ["drop", "حموضة قوية"]],
+    after: [["leaf", "من التفاح"], ["sparkle", "طعم ألطف"], ["heart", "سلطة أهنأ"]],
     line: "لمسة حامضة للسلطة والتتبيلة، من خل التفاح الطبيعي."},
   {name: "السكر الأبيض", glyph: "sugar", sku: "sku-76", img: "assets/hero/sugar-cubes.webp", back: "assets/hero/stevia.webp",
-    before: [["cubes", "سكر أبيض"], ["batteryLow", "طاقة بتقع"], ["sleepy", "نفخة وكسل"]],
+    before: [["cubes", "سكر أبيض"], ["batteryLow", "طاقة تهبط"], ["sleepy", "انتفاخ وخمول"]],
     after: [["leaf", "من ورقة نبات"], ["heart", "حلاوة خفيفة"], ["calm", "شاي أخف"]],
-    line: "حلّي الشاي والقهوة والحلو من غير سكر أبيض."}
+    line: "حلِّ الشاي والقهوة والحلوى دون سكر أبيض."}
 ].filter(item => variants.has(item.sku));
 if (!items.length) return;
 
@@ -212,7 +212,7 @@ function slide(item, index) {
     <div class="caption">
       <p class="cap-before"><small>بدل</small><b>${item.name}</b></p>
       <div class="cap-after"><small>بديل بيت الهنا</small><b>${product.name}</b><p>${item.line}</p>
-        <a class="hero-link" data-product="${product.id}" href="#sku=${option[3] ?? ""}">شوف المنتج ←</a></div>
+        <a class="hero-link" data-product="${product.id}" href="#sku=${option[3] ?? ""}">عرض المنتج ←</a></div>
     </div>
   </div>`;
 }
@@ -279,7 +279,7 @@ window.heroStep = step;
 /* ===== منتجاتنا في الرئيسية: الأصناف بصورها، والدوسة تفتح المتجر على الصنف ===== */
 const strip = document.getElementById("hp-scroll");
 /* كل قسم: كولاج من ٣–٤ صور منتجات من نفس القسم، بنفس مقاس كروت الوصفات الكبيرة */
-const countLabel = n => n === 1 ? "منتج واحد" : n === 2 ? "منتجين" : number.format(n) + (n <= 10 ? " منتجات" : " منتج");
+const countLabel = n => n === 1 ? "منتج واحد" : n === 2 ? "منتجان" : number.format(n) + (n <= 10 ? " منتجات" : " منتج");
 const catImages = (id, fallback) => {
   const list = products.filter(p => p.category === id)
     .flatMap(p => [p.options.find(o => o[4])?.[4] ?? p.image]).filter(Boolean);
@@ -329,7 +329,7 @@ if (strip && typeof categories !== "undefined") {
   let endT;
   const settle = () => { clearTimeout(endT); endT = setTimeout(wrap, 140); };
   if ("onscrollend" in window) strip.addEventListener("scrollend", wrap); else strip.addEventListener("scroll", settle, {passive: true});
-  /* أسهم يمين وشمال: "اللي بعده" في اتجاه القراءة (شمال في العربي) */
+  /* أسهم يمين وشمال: "التالي" في اتجاه القراءة (شمال في العربي) */
   document.querySelectorAll("[data-hpc]").forEach(btn => btn.addEventListener("click", () => {
     wrap();
     strip.scrollBy({left: Number(btn.dataset.hpc) * sign() * step(), behavior: motionOK ? "smooth" : "auto"});

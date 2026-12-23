@@ -98,7 +98,7 @@ function renderFeatured() {
     return `<article class="product-card">
       <a class="featured-link" data-product="${product.id}" href="${optionHash(product, option)}">
         ${photo(image, "featured-photo")}
-        <div class="featured-copy"><h3>${product.name}</h3><p>${size}</p><strong>${money(price)}</strong><span class="card-cta">شوف المنتج ←</span></div>
+        <div class="featured-copy"><h3>${product.name}</h3><p>${size}</p><strong>${money(price)}</strong><span class="card-cta">عرض المنتج ←</span></div>
       </a>
     </article>`;
   }).join("");
@@ -126,18 +126,18 @@ function offerCard(offer, index) {
       <div class="ob-over"><h3>${offer.name}</h3></div>
       <div class="ob-foot">
         <div class="ob-price"><strong class="price">${money(price)}</strong>${original > price ? `<del aria-label="سعر العبوات منفردة">${money(original)}</del><span class="ob-save">وفّر ${money(original - price)}</span>` : ""}</div>
-        <a class="cta-honey ob-cta" data-product="${offer.id}" href="${href}">شوف العرض</a>
+        <a class="cta-honey ob-cta" data-product="${offer.id}" href="${href}">عرض التفاصيل</a>
       </div>
     </article>`;
 }
 function renderHoneyOffers() {
   get("offer-grid").innerHTML = offerGroups().map(group => `
     <div class="oc-group" data-group="${group.id}">
-      <div class="oc-head"><h3 id="oc-${group.id}">${group.title}</h3><span class="oc-n">${group.items.length === 1 ? "عرض واحد" : group.items.length === 2 ? "عرضين" : number.format(group.items.length) + " عروض"}</span></div>
+      <div class="oc-head"><h3 id="oc-${group.id}">${group.title}</h3><span class="oc-n">${group.items.length === 1 ? "عرض واحد" : group.items.length === 2 ? "عرضان" : number.format(group.items.length) + " عروض"}</span></div>
       <div class="oc-wrap">
-        <button type="button" class="oc-arrow oc-prev" data-oc="-1" aria-label="العرض اللي قبله"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+        <button type="button" class="oc-arrow oc-prev" data-oc="-1" aria-label="العرض السابق"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
         <div class="oc-row" tabindex="0" role="region" aria-labelledby="oc-${group.id}" aria-roledescription="شريط متحرك">${group.items.map(offerCard).join("")}</div>
-        <button type="button" class="oc-arrow oc-next" data-oc="1" aria-label="العرض اللي بعده"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <button type="button" class="oc-arrow oc-next" data-oc="1" aria-label="العرض التالي"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
       </div>
     </div>`).join("");
 }
@@ -167,7 +167,7 @@ const productCard3 = ({product, options}) => {
       <h3 class="pc3-name">${product.name}</h3>
       <div class="pc3-meta"><strong class="pc3-price price">${money(first[1])}</strong>${options.length === 1 ? `<span class="pc3-size">${first[0]}</span>` : ""}</div>
       ${options.length > 1 ? `<div class="pc3-sizes" role="group" aria-label="حجم ${name}">${options.map((option, i) => `<button type="button" class="pc3-pill" aria-pressed="${i === 0}" data-pc-sku="${skuFor(product, option)}" data-pc-price="${money(option[1])}" data-pc-img="${imageOf3(option) ?? ""}" data-pc-href="${optionHash(product, option)}" data-pc-label="${attr(option[0])}">${option[0]}</button>`).join("")}</div>` : ""}
-      <button type="button" class="pc3-add" data-add-card="${skuFor(product, first)}" aria-label="أضف ${name} ${attr(first[0])} للسلة"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>أضف للسلة</span></button>
+      <button type="button" class="pc3-add" data-add-card="${skuFor(product, first)}" aria-label="أضف ${name} ${attr(first[0])} إلى السلة"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>أضف إلى السلة</span></button>
     </article>`;
   };
 function renderCatalog() {
@@ -195,18 +195,18 @@ function renderCatalog() {
     const items = visible.filter(({product}) => product.category === id);
     if (!items.length) return "";
     return `<section class="pc-row" aria-labelledby="pcr-${id}">
-      <div class="pc-row-head"><h3 id="pcr-${id}">${label}</h3><span class="pc-row-n">${number.format(items.length)} ${items.length > 10 || items.length < 3 ? "منتج" : "منتجات"}</span><button type="button" class="pc-row-all" data-filter="${id}">شوف الكل</button></div>
+      <div class="pc-row-head"><h3 id="pcr-${id}">${label}</h3><span class="pc-row-n">${number.format(items.length)} ${items.length > 10 || items.length < 3 ? "منتج" : "منتجات"}</span><button type="button" class="pc-row-all" data-filter="${id}">عرض الكل</button></div>
       <div class="pc-row-wrap">
-        <button type="button" class="pc-arrow pc-prev" data-pcr="-1" aria-label="المنتجات اللي قبل" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+        <button type="button" class="pc-arrow pc-prev" data-pcr="-1" aria-label="المنتجات السابقة" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
         <div class="pc-track">${items.map(productCard3).join("")}</div>
-        <button type="button" class="pc-arrow pc-next" data-pcr="1" aria-label="المنتجات اللي بعد"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <button type="button" class="pc-arrow pc-next" data-pcr="1" aria-label="المنتجات التالية"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
       </div>
     </section>`;
   }).join("");
   const visibleSkuCount = visible.reduce((count, {options}) => count + options.filter(option => option[3] !== null).length, 0);
   get("catalog-count").textContent = !hasFilter ? "" : activeCategory === "all" && !terms.length
     ? `${number.format(shopSize)} عبوة في ${number.format(shopCategories.length)} أقسام`
-    : `${visible.length === 1 ? "نتيجة واحدة" : visible.length === 2 ? "نتيجتين" : number.format(visible.length) + (visible.length <= 10 ? " نتايج" : " نتيجة")}${visibleSkuCount ? " · " + number.format(visibleSkuCount) + " عبوة" : ""}`;
+    : `${visible.length === 1 ? "نتيجة واحدة" : visible.length === 2 ? "نتيجتان" : number.format(visible.length) + (visible.length <= 10 ? " نتائج" : " نتيجة")}${visibleSkuCount ? " · " + number.format(visibleSkuCount) + " عبوة" : ""}`;
   get("no-results").hidden = !!visible.length || !hasFilter;
 }
 
@@ -249,9 +249,9 @@ function reviewCard(r) {
   const img = safeUrl(r.image), link = safeUrl(r.link), name = r.name || "عميل بيت الهنا";
   return `<li class="pp-rv">${img ? `<a class="rv-shot" href="${img}" target="_blank" rel="noopener"><img src="${img}" alt="صورة تعليق ${attr(name)}" loading="lazy"></a>` : ""}
     ${r.name || r.body || r.stars ? `<div class="pp-rv-top"><span class="pp-rv-av" aria-hidden="true">${attr(name.charAt(0))}</span><span class="pp-rv-who"><b>${attr(name)}</b></span>${r.stars ? `${starRow(r.stars)}<span class="sr-only">${r.stars} من 5</span>` : ""}</div>` : ""}
-    ${r.body ? `<p>${attr(r.body)}</p>` : ""}${link ? `<a class="pp-link rv-link" href="${link}" target="_blank" rel="noopener">شوف التعليق الأصلي</a>` : ""}</li>`;
+    ${r.body ? `<p>${attr(r.body)}</p>` : ""}${link ? `<a class="pp-link rv-link" href="${link}" target="_blank" rel="noopener">عرض التعليق الأصلي</a>` : ""}</li>`;
 }
-const reviewCount = n => n === 1 ? "تقييم واحد" : n === 2 ? "تقييمين" : number.format(n) + (n <= 10 ? " تقييمات" : " تقييم");
+const reviewCount = n => n === 1 ? "تقييم واحد" : n === 2 ? "تقييمان" : number.format(n) + (n <= 10 ? " تقييمات" : " تقييم");
 function reviewsBlock(product) {
   const reviews = reviewsOf(product);
   if (!reviews.length) return "";
@@ -296,19 +296,43 @@ function recipesRow(product) {
   const direct = productRecipes(product);
   const list = direct.length ? direct : relatedRecipes(product);
   if (!list.length) return "";
-  return `<section class="pp-rx2" aria-labelledby="pp-rx2-title"><h3 id="pp-rx2-title">${direct.length ? "وصفات <b>بتستخدم المنتج ده</b>" : "وصفات <b>تحلو معاه</b>"} <span class="pp-rx2-n">${number.format(Math.min(list.length, 10))}</span></h3>
+  return `<section class="pp-rx2" aria-labelledby="pp-rx2-title"><h3 id="pp-rx2-title">${direct.length ? "وصفات <b>تستخدم هذا المنتج</b>" : "وصفات <b>تناسبه</b>"} <span class="pp-rx2-n">${number.format(Math.min(list.length, 10))}</span></h3>
     <div class="pp-rx2-row">${list.slice(0, 10).map(r => `<button type="button" class="pp-rx2-card" data-recipe="${attr(r.id)}"><img src="${attr(r.photo)}" alt="" loading="lazy" width="160" height="120"><b>${attr(latinDigits(r.title))}</b>${r.time ? `<small>${attr(latinDigits(String(r.time).replace(/\.$/, "")))}</small>` : ""}</button>`).join("")}</div></section>`;
 }
-/* شرايح المنتجات المكمّلة فوق شريط الطلب: صورة + سعر، الضغط يفتح المنتج، و+ تضيف واحدة */
-function complementChip({key, why}) {
+/* دايرة منتج في الشريط البرتقاني (صفحة المنتج، مكونات الباكدج، الوصفة): + والصورة و− والاسم والسعر */
+function stepChip(key, attrs, {why = "", plus, minus, qty}) {
   const variant = variants.get(key);
   if (!variant) return "";
   const {product: item, option} = variant;
-  const image = option[4] ?? item.image ?? null;
-  return `<div class="pp-chip${cart[key] ? " in" : ""}" data-chip="${key}">
-    <a class="pp-chip-open" data-product="${item.id}" href="${optionHash(item, option)}" title="${attr(item.name + (why ? "، " + why : ""))}" aria-label="${attr([item.name, option[0], money(option[1]), why].filter(Boolean).join("، "))}">${image ? `<img src="assets/${image}.webp" alt="" loading="lazy" width="96" height="96">` : `<span class="pp-chip-ph" aria-hidden="true"></span>`}<span class="pp-chip-name">${item.name}</span><b class="price">${money(option[1])}</b></a>
-    <button type="button" class="pp-chip-add" data-chip-add="${key}" aria-label="أضف ${attr(item.name)} للسلة">+</button></div>`;
+  return `<div class="st" role="listitem" ${attrs}="${key}">
+    <a class="st-open" data-product="${item.id}" href="${optionHash(item, option)}" title="${attr(item.name + (why ? "، " + why : ""))}" aria-label="${attr([item.name, option[0], money(option[1]), why].filter(Boolean).join("، "))}">${photo(option[4] ?? item.image ?? null, "st-ph")}<span class="st-name">${item.name}</span><b class="st-price price">${money(option[1])}</b></a>
+    <div class="st-q" role="group" aria-label="كمية ${attr(item.name)}"><button type="button" class="st-b" ${minus} aria-label="تقليل ${attr(item.name)}"${qty ? "" : " disabled"}>−</button><output class="st-n">${number.format(qty)}</output><button type="button" class="st-b" ${plus} aria-label="زيادة ${attr(item.name)}">+</button></div></div>`;
 }
+/* منتج بيزيد ويقل في السلة على طول */
+const cartChip = window.cartChip = ({key, why}) => stepChip(key, "data-cart-key", {why, plus: "data-step-q=\"1\"", minus: "data-step-q=\"-1\"", qty: cart[key] ?? 0});
+function syncSteps() {
+  document.querySelectorAll("[data-cart-key]").forEach(chip => {
+    const n = cart[chip.dataset.cartKey] ?? 0;
+    chip.querySelector("output").textContent = number.format(n);
+    chip.querySelector('[data-step-q="-1"]').disabled = !n;
+  });
+}
+document.addEventListener("click", event => {
+  const button = event.target.closest("[data-step-q]");
+  if (!button) return;
+  const chip = button.closest("[data-cart-key]"), key = chip.dataset.cartKey, name = variants.get(key)?.product.name;
+  if (!name) return;
+  if (button.dataset.stepQ === "1") {
+    if (!addCartSelection([key])) { toast("وصلت إلى الحد الأقصى من هذا المنتج في السلة"); return; }
+    window.bhFlyToCart?.(chip.querySelector("img") ?? button);
+    toast("أُضيف إلى السلة: " + name);
+    if (chip.closest(".rx-bar")) window.hannoSay?.(`رائع! ${name} في السلة`);
+  } else {
+    changeQuantity(key, -1);
+    toast("حُذفت قطعة من السلة: " + name);
+    if (button.disabled) chip.querySelector('[data-step-q="1"]').focus({preventScroll: true});
+  }
+});
 let displayedProduct;
 let returnHash = "", returnScroll = null;
 const cartIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2.5l2.2 11h10.6L20.5 7H7"/><circle cx="9.5" cy="19.5" r="1.4"/><circle cx="17" cy="19.5" r="1.4"/></svg>';
@@ -324,7 +348,7 @@ const spinIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8
 /* إبراز الكلمة المهمة في كل سطر: بولد وأكبر ولونها مختلف (طلب المالك).
    بنختار كلمة من قايمة كلمات مهمة لو موجودة، وإلا أطول كلمة "معنى" في السطر (مش حروف جر وكلام عام) */
 const EMPH_STOP = new Set("من في على عن مع إلى الى أو او و ثم كل بعد قبل حسب لكل ده دي اللي التي الذي هو هي هذا هذه ممكن يمكن بيتم يتم لما عشان علشان بدل غير زي مثل بين جدا كمان".split(" "));
-const EMPH_KEYS = /طبيعي|طبيعية|صحي|صحية|طاقة|مشبع|يشبع|ألياف|بروتين|فيتامين|معادن|خام|نقي|بكر|عسل|زيت|زيتون|سكر|حلاوة|فطار|سناك|سلطة|طبخ|قرمش|طعم|نكهة|مضاد|هضم|مناعة|قلب|دهون|خفيف|غني|غنية|سريع|سهل|بيتي|أطفال|ريجيم/;
+const EMPH_KEYS = /طبيعي|طبيعية|صحي|صحية|طاقة|مشبع|يشبع|ألياف|بروتين|فيتامين|معادن|خام|نقي|بكر|عسل|زيت|زيتون|سكر|حلاوة|إفطار|للإفطار|سناك|سلطة|طبخ|قرمش|طعم|نكهة|مضاد|هضم|مناعة|قلب|دهون|خفيف|غني|غنية|سريع|سهل|بيتي|أطفال|ريجيم/;
 function emph(text, _n, cls) {
   if (!text || /<[a-z]/i.test(text)) return text ?? "";
   const words = String(text).split(" ");
@@ -339,7 +363,7 @@ function emph(text, _n, cls) {
 }
 function showProduct(product, selectedOption) {
   displayedProduct = product.id;
-  get("wa-float-product").href = whatsappLink("عايز أسأل عن " + product.name);
+  get("wa-float-product").href = whatsappLink("أود الاستفسار عن " + product.name);
   const badge = badgeFor(product);
   const content = product.content;
   const intro = content ? content.intro : (product.description ?? "");
@@ -348,7 +372,7 @@ function showProduct(product, selectedOption) {
   const list = items => `<ul class="pp-list">${items.map((text, i) => `<li>${emph(text, 2, "em-a")}</li>`).join("")}</ul>`;
   get("product-details").innerHTML = `
     <div class="pp pp4">
-    <div class="pp-media" id="pp-media"><div id="variant-photo"></div>${badge ? `<span class="pp-badge">${badge}</span>` : ""}<p class="pp-spin-hint" aria-hidden="true">${spinIcon}<span>اسحب الصورة <b>يمين وشمال</b> وشوفه من كل ناحية</span></p></div>
+    <div class="pp-media" id="pp-media"><div id="variant-photo"></div>${badge ? `<span class="pp-badge">${badge}</span>` : ""}<p class="pp-spin-hint" aria-hidden="true">${spinIcon}<span>اسحب الصورة <b>يمينًا ويسارًا</b> لتراه من كل جهة</span></p></div>
     <div class="pp-main">
       <div class="pp-head">
         <h2 id="product-title">${product.name}</h2>
@@ -359,11 +383,6 @@ function showProduct(product, selectedOption) {
         <span class="pp-sizes-label" id="sizes-label">${many ? "الحجم" : "العبوة"}</span>
         <div class="pp-sizes" role="radiogroup" aria-labelledby="sizes-label">${product.options.map(option => `<button type="button" class="pp-size" role="radio" aria-checked="false" data-sku="${skuFor(product, option)}">${option[0]}</button>`).join("")}</div>
       </div>
-      ${bundleParts(product).length ? `<section class="pp-parts" aria-labelledby="pp-parts-t"><h3 id="pp-parts-t">مكونات <b>الباكدج</b></h3><ul>${bundleParts(product).map(key => {
-        const {product: item, option} = variants.get(key), image = option[4] ?? item.image ?? null;
-        return `<li data-part="${key}"><a data-product="${item.id}" href="${optionHash(item, option)}">${photo(image, "pp-part-ph")}<span><b>${item.name}</b><small>${option[0]} · ${money(option[1])}</small></span></a>
-          <div class="pp-part-q" role="group" aria-label="كمية ${attr(item.name)}"><button type="button" data-part-q="1" aria-label="زيادة ${attr(item.name)}">+</button><output>1</output><button type="button" data-part-q="-1" aria-label="تقليل ${attr(item.name)}">−</button></div></li>`;
-      }).join("")}</ul><p class="pp-parts-note" id="pp-parts-note" role="status"></p></section>` : ""}
       <div class="pp-rx-host pp-rx-top" id="pp-rx-host">${recipesRow(product)}</div>
       ${intro ? `<div class="pp-intro"><p class="product-intro">${emph(intro, 3, "em-a")}</p></div>` : ""}
     </div>
@@ -378,14 +397,15 @@ function showProduct(product, selectedOption) {
       <div id="pp-rv-host">${reviewsBlock(product)}</div>
     </div>
     <div class="pp-dock">
-      <section class="pp-recs" id="pp-recs" aria-labelledby="pp-recs-title" hidden><h3 id="pp-recs-title">كمّل <b>اختياراتك</b></h3><div class="pp-chips" id="pp-chips"></div></section>
-      <div class="pp-cta" role="group" aria-label="اطلب المنتج">
+      ${bundleParts(product).length ? `<section class="pp-parts" aria-label="مكونات الباكدج"><div class="st-row" role="list">${bundleParts(product).map(key => stepChip(key, "data-part", {plus: 'data-part-q="1"', minus: 'data-part-q="-1"', qty: 1})).join("")}</div><button type="button" class="pp-i" id="pp-i" aria-label="كيف يُحسب سعر الباكدج؟" aria-expanded="false" aria-controls="pp-i-text">i</button><p class="pp-i-text" id="pp-i-text" role="status" hidden>سعر الباكدج يشمل كل المكونات، وأي زيادة تُحسب بسعرها العادي. وإذا أزلت أحد المكونات، تُحسب بقية المنتجات بسعرها العادي.</p></section>` : ""}
+      <section class="pp-recs" id="pp-recs" aria-label="منتجات تكمّل اختيارك" hidden><div class="st-row" id="pp-chips" role="list"></div></section>
+      <div class="pp-cta" role="group" aria-label="طلب المنتج">
         <div class="pp-qty" role="group" aria-label="الكمية">
-          <button type="button" class="pp-qbtn" data-pp-q="1" aria-label="زوّد الكمية">+</button>
+          <button type="button" class="pp-qbtn" data-pp-q="1" aria-label="زيادة الكمية">+</button>
           <output id="pp-qty" aria-live="polite">1</output>
-          <button type="button" class="pp-qbtn" data-pp-q="-1" aria-label="قلّل الكمية" disabled>−</button>
+          <button type="button" class="pp-qbtn" data-pp-q="-1" aria-label="تقليل الكمية" disabled>−</button>
         </div>
-        <button type="button" class="pp-add" id="add-product">${cartIcon}<span>أضف للسلة</span><b id="pp-add-total" class="price"></b></button>
+        <button type="button" class="pp-add" id="add-product">${cartIcon}<span>أضف إلى السلة</span><b id="pp-add-total" class="price"></b></button>
       </div>
     </div>
     </div>`;
@@ -411,8 +431,6 @@ function showProduct(product, selectedOption) {
       row.querySelector('[data-part-q="-1"]').disabled = !n || sum === 1;
       row.querySelector('[data-part-q="1"]').disabled = n >= 10 || !!variants.get(row.dataset.part).option.hidden;
     });
-    get("pp-parts-note").textContent = values.some(n => !n) ? "من غير كل المكونات، المنتجات بتتحسب بسعرها العادي مش بسعر الباكدج."
-      : sum > values.length ? "سعر الباكدج زي ما هو، والزيادة بتتحسب بسعرها." : "";
   };
   const syncQty = () => {
     qtyOut.textContent = number.format(qty);
@@ -434,7 +452,7 @@ function showProduct(product, selectedOption) {
     }
     const chips = get("pp-chips");
     const picks = window.complementPicks ? window.complementPicks([selectedSku]) : [];
-    chips.innerHTML = picks.map(complementChip).join("");
+    chips.innerHTML = picks.map(cartChip).join("");
     get("pp-recs").hidden = !chips.children.length;
     sizeButtons.forEach(button => {
       const on = button.dataset.sku === selectedSku;
@@ -478,6 +496,12 @@ function showProduct(product, selectedOption) {
     syncQty();
     qtyOut.classList.remove("bump"); void qtyOut.offsetWidth; qtyOut.classList.add("bump");
   }));
+  const info = get("pp-i");
+  if (info) {
+    const show = on => { info.setAttribute("aria-expanded", String(on)); get("pp-i-text").hidden = !on; };
+    info.addEventListener("click", event => { event.stopPropagation(); show(info.getAttribute("aria-expanded") !== "true"); });
+    root.querySelector(".pp4").addEventListener("click", () => show(false));
+  }
   root.querySelectorAll("[data-part-q]").forEach(button => button.addEventListener("click", () => {
     const key = button.closest("[data-part]").dataset.part;
     parts.set(key, Math.max(0, parts.get(key) + Number(button.dataset.partQ)));
@@ -487,20 +511,20 @@ function showProduct(product, selectedOption) {
     const button = event.currentTarget;
     if (parts.size) {
       const list = order();
-      if (list.some(([key, n]) => (cart[key] ?? 0) + n > 99)) { toast("وصلت للحد الأقصى من المنتج ده في السلة"); return; }
+      if (list.some(([key, n]) => (cart[key] ?? 0) + n > 99)) { toast("وصلت إلى الحد الأقصى من هذا المنتج في السلة"); return; }
       addCartSelection(list.flatMap(([key, n]) => Array(n).fill(key)));
       window.bhFlyToCart?.(root.querySelector(".detail-photo") ?? button);
-      toast("اتضاف للسلة: " + product.name);
+      toast("أُضيف إلى السلة: " + product.name);
       setTimeout(() => { if (get("product-dialog").open && displayedProduct === product.id) get("product-dialog").close(); }, 650);
       return;
     }
     const have = cart[selectedSku] ?? 0;
     const add = Math.min(qty, 99 - have);
-    if (add < 1) { toast("وصلت للحد الأقصى من المنتج ده في السلة"); return; }
+    if (add < 1) { toast("وصلت إلى الحد الأقصى من هذا المنتج في السلة"); return; }
     changeQuantity(selectedSku, add);
     window.bhFlyToCart?.(root.querySelector(".detail-photo") ?? button);
     button.classList.remove("done"); void button.offsetWidth; button.classList.add("done");
-    toast("اتضاف للسلة: " + (add > 1 ? number.format(add) + " × " : "") + product.name);
+    toast("أُضيف إلى السلة: " + (add > 1 ? number.format(add) + " × " : "") + product.name);
     setTimeout(() => { if (get("product-dialog").open && displayedProduct === product.id) get("product-dialog").close(); }, 650);
   });
   ppRerender = () => {
@@ -553,24 +577,12 @@ function setupTilt(media) {
   media.addEventListener("pointercancel", end);
   media.addEventListener("lostpointercapture", end);
 }
-/* + على شريحة منتج مكمّل: بيزوّد واحدة في السلة من غير ما يفتح المنتج */
 get("product-details").addEventListener("click", event => {
   const jump = event.target.closest("[data-pp-jump]");
   if (jump) {
     get(jump.dataset.ppJump)?.scrollIntoView({behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start"});
     return;
   }
-  const add = event.target.closest("[data-chip-add]");
-  if (!add) return;
-  const key = add.dataset.chipAdd;
-  const variant = variants.get(key);
-  if (!variant) return;
-  if (!addCartSelection([key])) { toast("وصلت للحد الأقصى من المنتج ده في السلة"); return; }
-  const chip = add.closest(".pp-chip");
-  window.bhFlyToCart?.(chip?.querySelector("img") ?? add);
-  chip?.classList.add("in");
-  add.classList.remove("done"); void add.offsetWidth; add.classList.add("done");
-  toast("اتضاف للسلة: " + variant.product.name);
 });
 
 function currentLines() {
@@ -631,8 +643,9 @@ function renderCart() {
   const totalQty = lines.reduce((sum, line) => sum + line.quantity, 0);
   get("cart-count").textContent = number.format(totalQty);
   get("cart-count").toggleAttribute("data-zero", !totalQty);
-  get("open-cart").setAttribute("aria-label", totalQty ? "السلة، فيها " + number.format(totalQty) + (totalQty === 1 ? " منتج" : " منتجات") : "السلة فاضية");
+  get("open-cart").setAttribute("aria-label", totalQty ? "السلة، فيها " + number.format(totalQty) + (totalQty === 1 ? " منتج" : " منتجات") : "السلة فارغة");
   updateFreeShip(subtotal);
+  syncSteps();
   const upsell = get("cart-upsell");
   if (upsell) {
     /* شريط الترشيحات بيفضل واقف مكانه بعد الإضافة */
@@ -645,28 +658,30 @@ function renderCart() {
   const row = line => `
     <div class="cart-line">${photo(thumb(line.key), "cl-thumb")}
     <div class="cl-info"><strong>${line.name}</strong><small>${line.label}</small>
-    <div class="quantity"><button type="button" data-quantity="${line.key}" data-change="-1" aria-label="${line.quantity === 1 ? "شيل" : "تقليل كمية"} ${line.name}">${line.quantity === 1 ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"/></svg>' : "−"}</button><span aria-live="polite">${number.format(line.quantity)}</span><button type="button" data-quantity="${line.key}" data-change="1" aria-label="زيادة كمية ${line.name}">+</button></div></div>
+    <div class="quantity"><button type="button" data-quantity="${line.key}" data-change="-1" aria-label="${line.quantity === 1 ? "حذف" : "تقليل كمية"} ${line.name}">${line.quantity === 1 ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"/></svg>' : "−"}</button><span aria-live="polite">${number.format(line.quantity)}</span><button type="button" data-quantity="${line.key}" data-change="1" aria-label="زيادة كمية ${line.name}">+</button></div></div>
     <b class="cl-total price">${money(line.price * line.quantity)}</b></div>`;
   const goods = lines.filter(line => !lineIsOffer(line)), offers = lines.filter(lineIsOffer);
   get("cart-lines").innerHTML = !lines.length
-    ? `<div class="cart-empty"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M10 14h7l6 28h26l5-20H20" fill="none" stroke="#0F3D3E" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="26" cy="50" r="3.5" fill="#C9822F"/><circle cx="45" cy="50" r="3.5" fill="#C9822F"/></svg><p>سلتك فاضية لسه.</p><a class="cta-honey" href="#shop" data-close-cart>ابدأ التسوق</a></div>`
-    : goods.map(row).join("") + (window.cartGiftRow?.(base) ?? "")
-      + (offers.length ? `<section class="cl-offers" aria-labelledby="cl-offers-t"><h3 id="cl-offers-t">عروض <b>بيت الهنا</b></h3><p>العروض سعرها مخفّض، فمش بتتحسب في هدايا الطلب.</p>${offers.map(row).join("")}</section>` : "");
+    ? `<div class="cart-empty"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M10 14h7l6 28h26l5-20H20" fill="none" stroke="#0F3D3E" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="26" cy="50" r="3.5" fill="#C9822F"/><circle cx="45" cy="50" r="3.5" fill="#C9822F"/></svg><p>سلتك فارغة حتى الآن.</p><a class="cta-honey" href="#shop" data-close-cart>ابدأ التسوق</a></div>`
+    : goods.map(row).join("")
+      + (offers.length ? `<section class="cl-offers" aria-labelledby="cl-offers-t"><h3 id="cl-offers-t">عروض <b>بيت الهنا</b></h3><p>أسعار العروض مخفّضة، لذلك لا تُحسب ضمن هدايا الطلب.</p>${offers.map(row).join("")}</section>` : "");
   get("cs-count").textContent = totalQty ? number.format(totalQty) : "";
   get("cs-total").textContent = money(subtotal);
   get("cart-dialog").classList.toggle("is-empty", !lines.length);
   get("shipping-info").textContent = zone && lines.length
     ? "التوصيل (" + zone[0] + ")" + (zone[2] ? " خلال " + zone[2] : "")
-    : (lines.length ? "اختار المنطقة عشان يظهر سعر الشحن." : "");
+    : (lines.length ? "اختر المنطقة ليظهر سعر الشحن." : "");
+  const gift = lines.length ? window.swapGiftFor?.(base) ?? null : null;
   const sums = [
     ["المنتجات", money(linesTotal(goods)), goods.length || !offers.length],
     ["العروض", money(linesTotal(offers)), offers.length],
-    [zone && shipping !== 0 ? "التوصيل (" + zone[0] + ")" : "التوصيل", shipping === 0 ? "مجاني 🎁" : shipping !== null ? money(shipping) : "اختار المنطقة", true],
+    [zone && shipping !== 0 ? "التوصيل (" + zone[0] + ")" : "التوصيل", shipping === 0 ? "مجاني 🎁" : shipping !== null ? money(shipping) : "اختر المنطقة", true],
     ["خصم الكود", "− " + money(discount), discount],
     ["كاش باك", "− " + money(cashback), cashback],
+    ["هديتك 🎁", gift?.pick && !gift.pick.ship ? gift.pick.title : "", gift?.pick && !gift.pick.ship],
     [shipping !== null ? "الإجمالي" : "الإجمالي قبل التوصيل", money(total), true]
   ];
-  get("cart-totals").innerHTML = sums.filter(([, , on]) => on).map(([dt, dd]) => `<div><dt>${dt}</dt><dd>${dd}</dd></div>`).join("");
+  get("cart-totals").innerHTML = sums.filter(([, , on]) => on).map(([dt, dd]) => `<div${dt.startsWith("هديتك") ? ' class="ct-gift"' : ""}><dt>${dt}</dt><dd>${dd}</dd></div>`).join("");
 }
 
 function syncProductFromUrl() {
@@ -852,7 +867,7 @@ function updateFreeShip(subtotal) {
   const left = Math.max(0, FREE_SHIPPING_MIN - subtotal);
   box.hidden = false;
   get("free-ship-text").textContent = left > 0
-    ? "باقيلك " + money(left) + " للشحن المجاني"
+    ? "يتبقى لك " + money(left) + " للشحن المجاني"
     : "الشحن مجاني على طلبك";
   get("free-ship-fill").style.width = Math.min(100, subtotal / FREE_SHIPPING_MIN * 100) + "%";
 }
@@ -865,7 +880,7 @@ document.addEventListener("click", event => {
   const variant = variants.get(key);
   if (!variant || !addCartSelection([key])) return;
   window.bhFlyToCart?.(button.closest(".pc3")?.querySelector(".pc3-photo img") ?? button);
-  toast("اتضاف للسلة: " + variant.product.name);
+  toast("أُضيف إلى السلة: " + variant.product.name);
 });
 
 /* instant search suggestions */
@@ -877,7 +892,7 @@ function renderSuggestions() {
     .map(product => ({product, options: matchingOptions(product, terms)}))
     .filter(({options}) => options.length);
   if (!hits.length) {
-    suggBox.innerHTML = '<p class="sugg-empty">مفيش منتج بالاسم ده. جرّب كلمة تانية أو اسأل على واتساب.</p>';
+    suggBox.innerHTML = '<p class="sugg-empty">لا يوجد منتج بهذا الاسم. جرّب كلمة أخرى أو اسألنا عبر واتساب.</p>';
     suggBox.hidden = false;
     return;
   }
@@ -886,7 +901,7 @@ function renderSuggestions() {
     const href = options.length === 1 ? optionHash(product, options[0]) : productHash(product.id);
     const image = options.find(option => option[4])?.[4] ?? product.image;
     return `<a role="option" class="sugg-item" data-product="${product.id}" href="${href}">${image ? `<img src="assets/${image}.webp" alt="" loading="lazy">` : `<span class="sugg-noimg"></span>`}<span class="sugg-name">${product.name}</span><span class="sugg-price">${options.length > 1 ? "من " : ""}${money(cheapest)}</span></a>`;
-  }).join("") + (hits.length > 6 ? `<a class="sugg-all" href="#shop">شوف كل النتائج (${number.format(hits.length)})</a>` : "");
+  }).join("") + (hits.length > 6 ? `<a class="sugg-all" href="#shop">عرض كل النتائج (${number.format(hits.length)})</a>` : "");
   suggBox.hidden = false;
 }
 get("search").addEventListener("input", renderSuggestions);
@@ -921,9 +936,9 @@ function checkoutErrors() {
   const {name, phone, address} = checkoutValues();
   return {
     "ck-name": name.length < 2 ? "اكتب اسمك (حرفين على الأقل)." : "",
-    "ck-phone": !phone ? "اكتب رقم الموبايل." : !/^01[0125]\d{8}$/.test(phone) ? "الرقم لازم يكون 11 رقم ويبدأ بـ 010 أو 011 أو 012 أو 015." : "",
+    "ck-phone": !phone ? "اكتب رقم الموبايل." : !/^01[0125]\d{8}$/.test(phone) ? "يجب أن يتكوّن الرقم من 11 رقمًا ويبدأ بـ 010 أو 011 أو 012 أو 015." : "",
     "ck-address": address.length < 8 ? "اكتب العنوان بالتفصيل (الشارع ورقم العمارة)." : "",
-    "shipping-zone": get("shipping-zone").value ? "" : "اختار المنطقة عشان نحسب الشحن."
+    "shipping-zone": get("shipping-zone").value ? "" : "اختر المنطقة لنحسب سعر الشحن."
   };
 }
 function showCheckoutErrors(only) {
