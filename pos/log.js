@@ -14,7 +14,7 @@ function vLog(){
   S.logQ=S.logQ||"";S.logKind=S.logKind||"";logF.lim=100;
   const emps=[...new Set(S.names.map(x=>x.name).filter(Boolean))];
   const more=()=>[...(mgr?[{k:"loc",opts:locOpts()}]:[]),{k:"cat",opts:catOpts(false)},{k:"emp",opts:[["","كل الموظفين"],...emps.map(e=>[e,e])]}];
-  $("#main").innerHTML=`<div id="logroot"><h2>الحركة</h2>
+  $("#main").innerHTML=`<div id="logroot"><div class="row pghead lk-head"><h2 class="sp">الحركة</h2></div>
   <div class="log-bar"><div class="search"><input type="search" id="lq" aria-label="بحث في الحركة" placeholder="صنف، كود، أو اسم موظف" value="${esc(S.logQ)}"></div>
     <div class="log-basic"><div id="lper"></div><button type="button" class="log-more" id="lmf" aria-controls="lf"></button></div></div>
   <div id="ldates"></div><div id="lf"></div>
@@ -65,7 +65,7 @@ async function loadLog(){
   if(error){$("#lsum").innerHTML="";host.innerHTML=`<div class="card log-err"><b>الحركة ما اتحمّلتش</b><span class="muted">${esc(error.message)}</span><button type="button" class="btn" id="lre">جرّب تاني</button></div>`;$("#lre").onclick=loadLog;return}
   const l=data||[],tot=count??l.length,more=tot>l.length;
   drawLogSum(l,tot);
-  if(!l.length){host.innerHTML=`<div class="card log-none">${ic.log}<b>مفيش حركة مطابقة</b></div>`;return}
+  if(!l.length){host.innerHTML=lkEmpty("log","مفيش حركة مطابقة","غيّر الفترة أو امسح الفلاتر.");return}
   const days=new Map();
   for(const m of l){const d=cairoInput(m.created_at).slice(0,10);days.has(d)?days.get(d).push(m):days.set(d,[m])}
   const all=[...days],pill=(n,c)=>n?`<span class="${c}">${logSign(n)}</span>`:"";

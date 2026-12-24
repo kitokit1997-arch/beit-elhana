@@ -6,7 +6,7 @@ const odDay=d=>new Date(d+"T00:00:00Z").toLocaleDateString("ar-EG-u-nu-latn",{da
 const odRange=o=>!o.from?"من غير مدة":!o.to||o.to===o.from?odDay(o.from):`من ${odDay(o.from)} لـ ${odDay(o.to)}`;
 const odTag=o=>{const s=OD_STATE[o.state]||[o.state,""];return `<span class="tag ${s[1]}">${esc(s[0])}</span>`};
 const odSum=(l,k)=>(l||[]).reduce((a,x)=>a+(Number(x[k])||0),0);
-const odWait=`<div class="muted">جاري التحميل...</div>`;
+const odWait=lkLoad(2);
 function odErr(host,msg,retry){
   host.innerHTML=`<div class="card"><div>${esc(msg)}</div><button type="button" class="btn" data-re>جرّب تاني</button></div>`;
   host.querySelector("[data-re]").onclick=retry;
@@ -34,8 +34,8 @@ function odPage(html){
 
 /* ---------- القايمة ---------- */
 async function vOd(){
-  if(!odOk()){$("#main").innerHTML=`<div class="card muted">مفيش صلاحية للصفحة دي.</div>`;return}
-  const root=odPage(`<h2>أوبن داي</h2><button type="button" class="btn cta" id="odadd" hidden>+ إضافة أوبن داي</button><div id="odl">${odWait}</div>`);
+  if(!odOk()){$("#main").innerHTML=lkEmpty("shield","مفيش صلاحية للصفحة دي");return}
+  const root=odPage(`<div class="row pghead lk-head"><h2 class="sp">أوبن داي</h2><button type="button" class="btn cta" id="odadd" hidden>+ أوبن داي</button></div><div id="odl">${odWait}</div>`);
   const host=$("#odl"),seq=++odSeq;
   try{await odFetch()}
   catch(e){
@@ -51,7 +51,7 @@ async function vOd(){
     <span class="muted">${esc(odRange(o))}${o.source_name?" · من "+esc(o.source_name):""}</span>
     <span class="muted">${num((o.users||[]).length)} موظف · الباقي ${num(odSum(o.items,"left"))} من ${num(odSum(o.items,"sent"))}</span>
     <span class="row"><span class="sp">${num(Number(o.sales_count)||0)} فاتورة</span><b>${money2(o.sales_total)}</b></span></button>`).join("")
-    ||`<div class="card muted od-empty">مفيش أوبن داي لسه. دوس «إضافة أوبن داي» وابدأ أول واحد.</div>`;
+    ||lkEmpty("bag","مفيش أوبن داي لسه","دوس «+ أوبن داي» وابدأ أول واحد.");
   host.querySelectorAll("[data-od]").forEach(b=>b.onclick=()=>odOpen(b.dataset.od));
 }
 
@@ -128,7 +128,7 @@ async function odNew(v){
   navPush("odNew",v||"new");
   const today=cairoDay(0),srcs=S.locs.filter(l=>!l.id.startsWith("od-"));
   const d=odDraft??={name:"",from:today,to:today,source:(srcs.find(l=>l.id==="main")||srcs[0]||{}).id||"",items:new Map(),users:new Set(),req:null};
-  const root=odPage(`${odBackBtn}<h2>إضافة أوبن داي</h2>
+  const root=odPage(`${odBackBtn}<div class="row pghead lk-head"><h2 class="sp">إضافة أوبن داي</h2></div>
     <div class="card od-form"><label>الاسم<input type="text" id="odname" maxlength="60" placeholder="مثلا: أوبن داي النادي" value="${esc(d.name)}"></label>
       <div class="od-two"><label>من يوم<input type="date" id="odfrom" value="${d.from}" min="${today}"></label><label>لحد يوم<input type="date" id="odto" value="${d.to}" min="${d.from}"></label></div>
       <label>البضاعة هتتسحب من<select id="odsrc">${srcs.map(l=>`<option value="${esc(l.id)}" ${l.id===d.source?"selected":""}>${esc(locShort(l.id))}</option>`).join("")}</select></label></div>
@@ -200,7 +200,7 @@ async function odOpen(id){
   const host=$("#odd"),o=await odLoad(host,id,()=>odOpen(id));
   if(!o)return;
   const items=o.items||[],edit=o.can_edit&&o.state!=="closed";
-  host.innerHTML=`<div class="row pghead"><h2 class="sp">${esc(o.name)}</h2>${odTag(o)}</div>
+  host.innerHTML=`<div class="row pghead lk-head"><h2 class="sp">${esc(o.name)}</h2>${odTag(o)}</div>
     <div class="card od-info"><div>${esc(odRange(o))}</div>${o.source_name?`<div class="muted">البضاعة من ${esc(o.source_name)}</div>`:""}
       <div class="muted">الموظفين: ${esc((o.users||[]).map(u=>u.name).join("، ")||"—")}</div></div>
     <div class="od-kpi"><div><span>المبيعات</span><b>${money2(o.sales_total)}</b></div><div><span>الفواتير</span><b>${num(Number(o.sales_count)||0)}</b></div>
@@ -233,7 +233,7 @@ async function odMore(id){
   try{await refreshStock()}catch(e){if(host.isConnected)odErr(host,e.message,()=>odMore(id));return}
   if(!host.isConnected)return;
   const d={source:o.source,items:new Map(),req:null};
-  host.innerHTML=`<h2>سحب زيادة</h2><div class="muted">${esc(o.name)} · من ${esc(o.source_name||locShort(o.source))}</div><div id="odpl"></div><div class="mvbar"><button type="button" class="btn cta" id="odgo">تأكيد السحب</button></div>`;
+  host.innerHTML=`<div class="row pghead lk-head"><h2 class="sp">سحب زيادة</h2></div><div class="muted">${esc(o.name)} · من ${esc(o.source_name||locShort(o.source))}</div><div id="odpl"></div><div class="mvbar"><button type="button" class="btn cta" id="odgo">تأكيد السحب</button></div>`;
   odPicker($("#odpl"),d,()=>{$("#odgo").textContent=d.items.size?`تأكيد السحب · ${num(odPieces(d))} قطعة`:"تأكيد السحب"});
   $("#odgo").onclick=()=>{
     if(!d.items.size){toast("اختار المنتجات الأول",true);return}
@@ -254,7 +254,7 @@ async function odEdit(id){
   const host=$("#ode"),o=await odLoad(host,id,()=>odEdit(id));
   if(!o)return;
   const users=new Set((o.users||[]).map(u=>u.user_id)),today=cairoDay(0),from=o.from||today,to=o.to||from;
-  host.innerHTML=`<h2>تعديل الأوبن داي</h2><div class="card od-form"><label>الاسم<input type="text" id="odname" maxlength="60" value="${esc(o.name)}"></label>
+  host.innerHTML=`<div class="row pghead lk-head"><h2 class="sp">تعديل الأوبن داي</h2></div><div class="card od-form"><label>الاسم<input type="text" id="odname" maxlength="60" value="${esc(o.name)}"></label>
     <div class="od-two"><label>من يوم<input type="date" id="odfrom" value="${from}"></label><label>لحد يوم<input type="date" id="odto" value="${to}"></label></div></div>
     <h3>الموظفين</h3><div id="odusers">${odWait}</div><div class="mvbar"><button type="button" class="btn cta" id="odsave">حفظ التعديل</button></div>`;
   odUsers($("#odusers"),users,()=>{});

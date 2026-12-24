@@ -40,7 +40,7 @@ const rpScope=l=>rpMine(l).filter(r=>!repState.loc||r.location_id===repState.loc
 function vRep(){
   const mine=myLocs(),multi=mine.length>1;
   if(!mine.some(l=>l.id===repState.loc))repState.loc=multi||!mine.length?"":mine[0].id;
-  $("#main").innerHTML=`<div id="rproot"><h2 class="rp-sr">التقرير</h2><div class="rp-top"><div id="rptabs"></div><div id="rpper" class="rp-per"></div></div>
+  $("#main").innerHTML=`<div id="rproot"><div class="row pghead lk-head"><h2 class="sp">التقرير</h2></div><div class="rp-top"><div id="rptabs"></div><div id="rpper" class="rp-per"></div></div>
   ${multi?`<div class="chips" id="rplocs" role="group" aria-label="الفرع">${[["","كل الفروع"],...mine.map(l=>[l.id,locShort(l.id)])].map(([v,t])=>`<button type="button" class="chip" data-l="${esc(v)}">${esc(t)}</button>`).join("")}</div>`:""}
   <div id="rpbody"></div></div>`;
   document.querySelectorAll("#rplocs [data-l]").forEach(b=>b.onclick=()=>rpLoc(b.dataset.l));
@@ -325,7 +325,7 @@ function drawBills(){
       <div class="rp-it">${esc(r.items||"—")}</div>
       <div class="muted">${esc(rpDot([r.employee||"من غير اسم",multi&&locShort(r.loc),rpPcs(rpN(r.qty)),...(r.cuts.length?r.cuts.map(c=>discT(c)+" "+money2(c.amount)):[rpN(r.discount)>0&&"خصم "+money2(r.discount)])]))}</div>
       <div class="rp-acts"><button type="button" class="chip" data-rc="${esc(r.sale_id)}">الفاتورة</button>${ed?`<button type="button" class="chip" data-edit="${esc(r.sale_id)}">تعديل</button>`:""}</div></article>`).join("")
-    ||`<div class="card muted">${all.length?"مفيش فواتير مطابقة للفلتر":"مفيش فواتير في اليوم ده"}</div>`);
+    ||lkEmpty("rep",all.length?"مفيش فواتير مطابقة للفلتر":"مفيش فواتير في اليوم ده"));
   const busy=(b,fn)=>b.onclick=async()=>{b.disabled=true;try{await fn()}catch(e){toast(e.message,true)}b.disabled=false};
   document.querySelectorAll("#db [data-rc]").forEach(b=>busy(b,()=>receiptFromSale(b.dataset.rc)));
   document.querySelectorAll("#db [data-edit]").forEach(b=>busy(b,async()=>{await need("names");await openSaleEdit(b.dataset.edit)}));

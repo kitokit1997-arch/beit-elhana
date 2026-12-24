@@ -11,7 +11,7 @@ const adIc={
   go:adSvg('<path d="m14.5 6-6 6 6 6"/>'),
   pct:adSvg('<path d="M6 18 18 6"/><circle cx="7.5" cy="7.5" r="2.5"/><circle cx="16.5" cy="16.5" r="2.5"/>')
 };
-const adNo=()=>{$("#main").innerHTML=`<div class="card muted">مفيش صلاحية للصفحة دي.</div>`};
+const adNo=()=>{$("#main").innerHTML=lkEmpty("shield","مفيش صلاحية للصفحة دي")};
 const adBack=`<button type="button" class="chip ad-back" id="adback">→ رجوع</button>`;
 const adN=v=>Number(v)||0;
 const adInt=n=>num(Math.round(adN(n)));
@@ -61,7 +61,7 @@ const jbChip=lv=>`<span class="jb-lv lv${lv}">${JB_LV[lv][1]}<b>${JB_LV[lv][0]}<
 async function vJobs(){
   if(!can("jobs"))return adNo();
   const seq=++jb.seq,mgr=isMgr();
-  $("#main").innerHTML=`<div id="jbroot"><div class="row pghead"><h2 class="sp">الوظايف والصلاحيات</h2>${mgr?`<button type="button" class="btn" id="jbnew" disabled>+ وظيفة جديدة</button>`:""}</div>
+  $("#main").innerHTML=`<div id="jbroot"><div class="row pghead lk-head"><h2 class="sp">الوظايف والصلاحيات</h2>${mgr?`<button type="button" class="btn" id="jbnew" disabled>+ وظيفة</button>`:""}</div>
     <div class="jb-key"><span class="jb-keyt">${mgr?"كل ضغطة على الخانة بتجيب اللي بعدها، والحفظ لوحده":"للعرض بس. المدير هو اللي بيعدّل"}</span><span class="jb-keys">${JB_LV.map((x,i)=>`<span title="${x[2]}">${jbChip(i)}</span>`).join(`<i aria-hidden="true">←</i>`)}</span></div>
     <div id="jbl"><div class="ad-sk" aria-label="جاري التحميل"></div></div>
     <div class="ad-bar" id="jbbar" hidden></div></div>`;
@@ -249,7 +249,7 @@ function loOdSpan(id,o){
 
 async function vLocs(){
   if(!loOk())return adNo();
-  $("#main").innerHTML=`<div id="loroot"><div class="row pghead"><h2 class="sp">الفروع</h2>${odOk()?`<button type="button" class="btn cta" id="loodnew">+ أوبن داي</button>`:""}</div>
+  $("#main").innerHTML=`<div id="loroot"><div class="row pghead lk-head"><h2 class="sp">الفروع</h2>${odOk()?`<button type="button" class="btn cta" id="loodnew">+ أوبن داي</button>`:""}</div>
     <div id="loper"></div><div id="lomsg"></div><div id="lolist"></div>
     <p class="muted lo-note">الصافي = المبيعات بعد المرتجع ناقص المصروفات. مش ربح، لأن سعر الشراء مش متسجل في النظام.</p></div>`;
   if($("#loodnew"))$("#loodnew").onclick=()=>{odDraft=null;odNew("new")};
@@ -302,7 +302,7 @@ async function locOpen(id){
   navPush("locOpen",id);
   if(lo.id!==id){lo.id=id;lo.st={q:"",cat:""}}
   lo.card=lo.err=lo.team=null;lo.tab="over";
-  $("#main").innerHTML=`<div id="loroot" class="lo-pg">${adBack}<div class="row pghead"><h2 class="sp">${esc(locShort(id))}</h2>${isOd(id)?`<span class="tag">أوبن داي</span>`:""}${l.closed?`<span class="tag out">مقفول</span>`:""}</div>
+  $("#main").innerHTML=`<div id="loroot" class="lo-pg">${adBack}<div class="row pghead lk-head"><h2 class="sp">${esc(locShort(id))}</h2>${isOd(id)?`<span class="tag">أوبن داي</span>`:""}${l.closed?`<span class="tag out">مقفول</span>`:""}</div>
     <div id="lotabs"></div><div id="loper"></div><div id="lobody"></div><div id="logeo"></div></div>`;
   scrollTo(0,0);$("#adback").onclick=navBack;
   loPeriod($("#loper"),loLoad);
@@ -356,7 +356,7 @@ const LO_DRAW={
     if($("#lochart"))loChart($("#lochart"),c.days||[],r);
     const top=c.top||[],max=Math.max(0,...top.map(x=>adN(x.total)));
     $("#lotop").innerHTML=top.map(x=>{const q=S.byId.get(x.product_id)||{code:"",image:x.image},pic=picOf(q);
-      return `<div class="lo-row"><span class="lo-pic">${pic?`<img src="${thumb(pic)}" alt="" loading="lazy">`:ic.box}</span><span class="lo-main"><b>${esc(x.name)}</b><small>${esc([x.size_label,num(adN(x.qty))+" قطعة"].filter(Boolean).join(" · "))}</small></span><b class="lo-v">${adInt(x.total)}</b><i class="lo-bar"><i style="width:${max?Math.max(2,adN(x.total)/max*100):0}%"></i></i></div>`}).join("")||`<div class="muted">مفيش مبيعات في الفترة دي</div>`;
+      return `<div class="lo-row"><span class="lo-pic">${pic?`<img src="${thumb(pic)}" alt="" loading="lazy">`:ic.box}</span><span class="lo-main"><b>${esc(x.name)}</b><small>${esc([x.size_label,num(adN(x.qty))+" قطعة"].filter(Boolean).join(" · "))}</small></span><b class="lo-v">${adInt(x.total)}</b><i class="lo-bar"><i style="width:${max?Math.max(2,adN(x.total)/max*100):0}%"></i></i></div>`}).join("")||lkEmpty("rep","مفيش مبيعات في الفترة دي");
     if($("#lorep"))$("#lorep").onclick=()=>{if(typeof repState==="object")repState.loc=lo.id;goPage("rep")};
   },
   staff(host){
@@ -396,7 +396,7 @@ const LO_DRAW={
       const pool=()=>S.prods.filter(p=>!isBundle(p.id)&&hasRow(id,p.id)),low=p=>getQty(id,p.id)<=LOW_QTY;
       const l=pool(),n=l.filter(low).length,pcs=l.reduce((a,p)=>a+Math.max(0,getQty(id,p.id)),0),val=l.reduce((a,p)=>a+Math.max(0,getQty(id,p.id))*adN(p.price),0);
       $("#losum").innerHTML=`<dl class="lo-kpi lo-kpi3"><div><dt>القطع</dt><dd>${num(pcs)}</dd></div><div><dt>الأصناف</dt><dd>${num(l.length)}</dd></div><div><dt>قيمتها بسعر البيع</dt><dd>${adInt(val)}</dd></div></dl>`;
-      if(!l.length){box.innerHTML=`<div class="card muted">مفيش رصيد متسجل في الفرع ده</div>`;return}
+      if(!l.length){box.innerHTML=lkEmpty("box","مفيش رصيد متسجل في الفرع ده");return}
       let only=false;
       prodList(box,{st:lo.st,loc:id,pool,filter:p=>!only||low(p),stickyTop:false,
         cls:p=>getQty(id,p.id)<=0?"out":"",
@@ -410,7 +410,7 @@ const LO_DRAW={
 function loChart(host,days,r){
   const n=loLen(r),by=new Map(days.map(d=>[String(d.day).slice(0,10),adN(d.total)])),l=[...Array(n)].map((_,i)=>{const d=loAdd(r.from,i);return {d,v:by.get(d)||0}});
   const max=Math.max(0,...l.map(x=>x.v));
-  if(!max){host.innerHTML=`<div class="muted">مفيش مبيعات في الفترة دي</div>`;return}
+  if(!max){host.innerHTML=lkEmpty("rep","مفيش مبيعات في الفترة دي");return}
   const top=l.findIndex(x=>x.v===max),txt=x=>`${loDay(x.d,{weekday:"long",day:"numeric",month:"long"})}: ${money(x.v)}`,step=Math.ceil(n/5);
   host.innerHTML=`<div class="lo-read" id="loread"></div><ol class="lo-days" tabindex="0" role="slider" aria-label="مبيعات كل يوم" aria-valuemin="1" aria-valuemax="${n}">${l.map(x=>`<li><i style="height:${x.v>0?Math.max(2,x.v/max*100):0}%"></i></li>`).join("")}</ol>
     <div class="lo-axis" aria-hidden="true">${l.map((x,i)=>`<span>${i%step===0&&(i===0||n-i>step/2)?loDay(x.d,{day:"numeric",month:"numeric"}):""}</span>`).join("")}</div>`;
@@ -458,7 +458,7 @@ const znOrig=()=>Object.entries(zonesNow()).sort((a,b)=>(a[1].sort??a[1].fee)-(b
 function vZones(){
   if(!can("zones"))return adNo();
   const d=adDraft("zones",znOrig()),ed=canEdit("zones"),open=new Set();
-  $("#main").innerHTML=`<div id="znroot"><div class="row pghead"><h2 class="sp">مناطق الشحن</h2>${ed?`<button type="button" class="btn ghost" id="za">+ منطقة</button>`:""}</div>
+  $("#main").innerHTML=`<div id="znroot"><div class="row pghead lk-head"><h2 class="sp">مناطق الشحن</h2>${ed?`<button type="button" class="btn ghost" id="za">+ منطقة</button>`:""}</div>
     <div class="muted">الأسعار والأماكن دي اللي العميل بيختار منها في الموقع.</div>
     <fieldset class="plain" ${ed?"":"disabled"}><div class="zn" role="table" aria-label="مناطق الشحن"><div class="zn-r zn-h" role="row"><span role="columnheader">المنطقة</span><span role="columnheader">السعر</span><span role="columnheader">المدة</span><span role="columnheader">الأماكن</span></div><div id="znl" role="rowgroup"></div></div></fieldset>${ed?adBarHtml:""}</div>`;
   const cnt=z=>num(znSplit(z.areas).length);
@@ -515,13 +515,13 @@ const ST_PAGES={
 };
 function vSet(){
   if(!can("set"))return adNo();
-  $("#main").innerHTML=`<div id="stroot"><h2>الإعدادات</h2><div class="st-menu">${Object.entries(ST_PAGES).map(([k,[t,i,now]])=>`<button type="button" data-s="${k}"><i class="st-ic">${i}</i><span class="lo-main"><b>${t}</b><small ${k==="qr"?'dir="ltr"':""}>${esc(now())}</small></span><i class="lo-go">${adIc.go}</i></button>`).join("")}</div></div>`;
+  $("#main").innerHTML=`<div id="stroot"><div class="row pghead lk-head"><h2 class="sp">الإعدادات</h2></div><div class="st-menu">${Object.entries(ST_PAGES).map(([k,[t,i,now]])=>`<button type="button" data-s="${k}"><i class="st-ic">${i}</i><span class="lo-main"><b>${t}</b><small ${k==="qr"?'dir="ltr"':""}>${esc(now())}</small></span><i class="lo-go">${adIc.go}</i></button>`).join("")}</div></div>`;
   document.querySelectorAll("#stroot [data-s]").forEach(b=>b.onclick=()=>setOpen(b.dataset.s));
 }
 async function setOpen(k){
   if(!can("set")||!ST_PAGES[k])return adNo();
   navPush("setOpen",k);
-  $("#main").innerHTML=`<div id="stroot" class="st-pg">${adBack}<h2>${ST_PAGES[k][0]}</h2><div id="stbody">${loWait}</div></div>`;
+  $("#main").innerHTML=`<div id="stroot" class="st-pg">${adBack}<div class="row pghead lk-head"><h2 class="sp">${ST_PAGES[k][0]}</h2></div><div id="stbody">${loWait}</div></div>`;
   scrollTo(0,0);$("#adback").onclick=navBack;
   /* إعادة التحميل بتفتح الصفحة دي مباشرة، فالبيانات ممكن لسه ما وصلتش */
   try{await Promise.all([need("settings"),need("levels")])}

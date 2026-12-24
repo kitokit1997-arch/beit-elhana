@@ -8,8 +8,8 @@ const mn={tab:"exp",
 function vExp(){
   const tabs=[["exp","مصروف"],["wd","مسحوبات"]].filter(t=>can(t[0]));
   if(!tabs.some(t=>t[0]===mn.tab))mn.tab=tabs.length?tabs[0][0]:"";
-  $("#main").innerHTML=`<h2>المصروفات</h2><div id="odsw"></div><div id="extabs"></div><div id="exloc"></div><div id="exbody"></div>`;
-  if(!tabs.length){$("#exbody").innerHTML=`<div class="card muted">مفيش صلاحية للصفحة دي.</div>`;return}
+  $("#main").innerHTML=`<div class="row pghead lk-head"><h2 class="sp">المصروفات</h2></div><div id="odsw"></div><div id="extabs"></div><div id="exloc"></div><div id="exbody"></div>`;
+  if(!tabs.length){$("#exbody").innerHTML=lkEmpty("shield","مفيش صلاحية للصفحة دي");return}
   subTabs(tabs,mn.tab,k=>{mn.tab=k;vExp()},$("#extabs"));
   odSwitch($("#odsw"));
   locPick($("#exloc"),()=>{mn.exp.req=mn.wd.req=null;vExp()});

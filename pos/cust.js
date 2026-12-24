@@ -19,7 +19,7 @@ async function refreshCusts(){
   if(error)throw error;S.custs=data||[];
 }
 function vCust(){
-  $("#main").innerHTML=`<div class="row pghead"><h2 class="sp">العملاء</h2>${canEdit("cust")?`<button class="btn" id="add">عميل جديد</button>`:""}</div>
+  $("#main").innerHTML=`<div class="row pghead lk-head"><h2 class="sp">العملاء</h2>${canEdit("cust")?`<button class="btn" id="add">عميل جديد</button>`:""}</div>
   <div class="muted" style="margin-bottom:8px">كل عميل له كود خصم وكيو آر خاص بيه. دوس على العميل تفتح صفحته.</div>
   <div class="plbar"><div class="search"><input type="search" id="q" placeholder="رقم التليفون أو الاسم أو الكود" value="${esc(custState.q)}"></div><button type="button" class="plscan" id="cscan" aria-label="امسح كيو آر العميل">${ic.scan}</button></div><div id="cf"></div><div class="muted" id="ccnt" style="margin-bottom:8px"></div>
   <div id="cl" class="muted">جاري التحميل...</div>`;

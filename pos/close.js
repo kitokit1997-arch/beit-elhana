@@ -35,7 +35,7 @@ async function vClose(){
   const mgr=isMgr(),ls=myLocs(),today=cairoDay(0),[a,b]=czRange();
   if(cz.bloc&&!ls.some(l=>l.id===cz.bloc))cz.bloc="";
   if(!mgr)cz.emp="";
-  $("#main").innerHTML=`<div id="czroot"><h2>التقفيلة</h2>
+  $("#main").innerHTML=`<div id="czroot"><div class="row pghead lk-head"><h2 class="sp">التقفيلة</h2></div>
   <div class="cz-days" role="group" aria-label="اليوم">${[["today","النهارده"],["yday","امبارح"],["custom","تاريخ معين"]].map(([v,t])=>`<button type="button" class="chip ${cz.per===v?"on":""}" aria-pressed="${cz.per===v}" data-per="${v}">${t}</button>`).join("")}</div>
   ${cz.per==="custom"?`<div class="cz-range"><label>من<input type="date" id="czfrom" value="${a}" max="${today}"></label><label>إلى<input type="date" id="czto" value="${b}" min="${a}" max="${today}"></label></div>`:""}
   ${mgr||ls.length>1?`<div class="cz-bar">${mgr?`<select id="czemp" aria-label="الموظف"><option value="">كل الموظفين</option></select>`:""}${ls.length>1?`<select id="czbloc" aria-label="الفرع"><option value="">كل الفروع</option>${ls.map(l=>`<option value="${esc(l.id)}" ${l.id===cz.bloc?"selected":""}>${esc(locShort(l.id))}</option>`).join("")}</select>`:""}</div>`:""}
@@ -153,7 +153,7 @@ function czOld(){
   if(cz.day&&(cz.day>=today||(!full&&cz.day!==yday)))cz.day=null;
   if(cz.loc===null||(cz.loc===""?!all:!ls.some(l=>l.id===cz.loc)))cz.loc=S.loc;
   const opts=[...(all?[["","كل الفروع"]]:[]),...ls.map(l=>[l.id,locShort(l.id)])];
-  $("#main").innerHTML=`<div id="czroot"><h2>تقفيلة اليوم</h2>
+  $("#main").innerHTML=`<div id="czroot"><div class="row pghead lk-head"><h2 class="sp">تقفيلة اليوم</h2></div>
   <div class="cz-bar">${ls.length>1?`<select id="czloc" aria-label="الفرع">${opts.map(([v,t])=>`<option value="${esc(v)}" ${v===cz.loc?"selected":""}>${esc(t)}</option>`).join("")}</select>`:`<b class="cz-loc">${esc(locShort(cz.loc))}</b>`}
   ${full?`<input type="date" id="czday" aria-label="اليوم" value="${cz.day||today}" max="${today}">`:`<div class="cz-days" role="group" aria-label="اليوم">${[[null,"النهارده"],[yday,"امبارح"]].map(([v,t])=>`<button type="button" class="chip ${cz.day===v?"on":""}" aria-pressed="${cz.day===v}" data-d="${v||""}">${t}</button>`).join("")}</div>`}</div>
   <div class="muted">${esc(czDate())}</div>
@@ -175,7 +175,7 @@ async function czLoad(root){
     return czErr(body,e.message);
   }
   body.className="";
-  body.innerHTML=cz.loc===""?czAll(czData):czData.length?czBranch(czData[0]):`<div class="card muted">مفيش بيانات</div>`;
+  body.innerHTML=cz.loc===""?czAll(czData):czData.length?czBranch(czData[0]):lkEmpty("close","مفيش بيانات");
   czWire(()=>czPrint(`${cz.loc?locShort(cz.loc):"كل الفروع"} · ${czDate()}`),czText);
 }
 
@@ -188,7 +188,7 @@ function czProduct(x,price){
 /* كل خصم باسمه ومصدره. قبل تحديث القاعدة القايمة فاضية */
 const czDisc=d=>(d.discount_by||[]).map(r=>[discT(r),num(czN(r.bills))+" فاتورة",r.amount]);
 function czBranch(d){
-  if(czEmpty(d))return `<div class="card cz-empty">مفيش أي حركة في اليوم ده</div>`;
+  if(czEmpty(d))return lkEmpty("close","مفيش أي حركة في اليوم ده");
   const pay=d.pay||{},ret=d.returns||{},sold=d.sold||[],cats=d.by_category||[],stock=d.stock||[],moves=d.moves||[],exps=d.expenses||[];
   const qty=cats.reduce((a,c)=>a+czN(c.qty),0);
   return `<div class="card cz-cash"><span>الكاش المفروض يكون في الدرج</span><b class="cz-big">${money2(d.expected_cash)}</b>
@@ -208,7 +208,7 @@ function czBranch(d){
     +(czN(d.withdrawals_total)?czRow(`مسحوبات بضاعة<span class="muted cz-meta">مش من فلوس الدرج</span>`,money2(d.withdrawals_total)):""),true);
 }
 function czAll(list){
-  if(!list.length)return `<div class="card muted">مفيش بيانات</div>`;
+  if(!list.length)return lkEmpty("close","مفيش بيانات");
   const cols=[d=>czN(d.expected_cash),d=>czN(d.bills),czSales,d=>czN(d.expenses_total)];
   const cells=v=>v.map(n=>`<td>${n.toLocaleString("ar-EG-u-nu-latn",{maximumFractionDigits:2})}</td>`).join("");
   return `<div class="table-wrap cz-sum"><table><thead><tr><th class="l">الفرع</th><th>الكاش المتوقع</th><th>فواتير</th><th>المبيعات</th><th>المصروفات</th></tr></thead>

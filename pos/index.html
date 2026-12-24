@@ -11,8 +11,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <script src="qrcode.js?v=1.4.4" defer></script>
-<script src="ui.js?v=8" defer></script>
-<script src="receipt.js?v=8" defer></script>
+<script src="ui.js?v=9" defer></script>
+<script src="receipt.js?v=9" defer></script>
 <script src="bill.js?v=1" defer></script>
 <script type="module">preview()</script>
 <script src="supabase.js?v=2.121.0" defer></script>
@@ -256,8 +256,8 @@ main.enter{animation:rise .16s var(--ease)}.top .logo.hello{animation:hello .8s 
 </head>
 <body>
 <div id="root"><div class="app"><header class="top"><img class="logo" src="brand.webp" alt="بيت الهنا" width="54" height="50"></header><main class="muted">جاري التحميل...</main></div></div>
-<link rel="stylesheet" href="ui.css?v=8">
-<link rel="stylesheet" href="receipt.css?v=8">
+<link rel="stylesheet" href="ui.css?v=9">
+<link rel="stylesheet" href="receipt.css?v=9">
 <link rel="stylesheet" href="bill.css?v=1">
 <link rel="stylesheet" href="land.css?v=2">
 <link rel="stylesheet" href="look.css?v=1">
@@ -382,8 +382,8 @@ function need(k){const n=needs;return n[k]??=LOADERS[k]().then(()=>{n[k].done=tr
 /* ملفات باقي الصفحات: بتتحمّل بالترتيب بعد ما الشاشة الأولى تظهر، أو قبلها لو الصفحة المفتوحة محتاجاها */
 const EXTRA=["log","move","money","people","cust","close","notif","rep","disc","od","admin"],extraDone={};
 function extras(){return extras.p??=Promise.all(EXTRA.map(n=>extraDone[n]||new Promise((ok,no)=>{
-  document.body.insertAdjacentHTML("beforeend",`<link rel="stylesheet" href="${n}.css?v=8">`);
-  const s=document.createElement("script");s.src=n+".js?v=8";s.async=false;
+  document.body.insertAdjacentHTML("beforeend",`<link rel="stylesheet" href="${n}.css?v=9">`);
+  const s=document.createElement("script");s.src=n+".js?v=9";s.async=false;
   s.onload=()=>{extraDone[n]=true;ok()};s.onerror=()=>{s.remove();extras.p=null;no(new Error("الصفحة ما اتحمّلتش. اتأكد من النت."))};document.head.append(s)}))).then(navPerson)}
 /* أول ما الصفحة تتفتح: آخر كتالوج محفوظ، للبحث والأسعار بس. البيع بيشتغل لما الأرصدة تيجي من السيرفر */
 const signedIn=()=>{try{return !!localStorage.getItem("sb-opbhdcrnmbrkdlioamen-auth-token")}catch(e){return true}};
@@ -1252,15 +1252,15 @@ async function vOrders(){
       const step=["new","confirmed","out_for_delivery"].indexOf(o.status),open=step>=0;
       const act=(a,t,c)=>`<button class="${c}" data-oa="${a}" data-o="${o.id}">${t}</button>`;
       const st=`<span class="lk-st st-${esc(o.status)}">${esc(ORDST[o.status]||o.status)}</span>`,adr=[zoneT(o.governorate),o.address].filter(Boolean).join(" — ");
-      const body=`${adr?`<div class="lo-adr">${ic.pin}<span>${esc(adr)}</span></div>`:""}${o.note?`<div class="lo-note">${ic.chat}<span>ملاحظة: ${esc(o.note)}</span></div>`:""}
-      <ul class="lo-items">${(o.order_items||[]).map(i=>`<li>${lkPic(pic(i))}<span class="lo-nm">${esc(i.name)} <small>${esc(i.size_label||"")}</small></span><b class="lo-q">× ${num(i.qty)}</b><span class="lo-pr">${money2(i.unit_price*i.qty)}</span></li>`).join("")}${o.gift_name?`<li class="gift"><span class="lk-pic">${GIFT_ICON}</span><span class="lo-nm">${esc(o.gift_name)} <span class="tag in">هدية</span></span><b class="lo-q">× ${num(1)}</b></li>`:""}</ul>
-      <div class="lo-sum"><span class="muted">${Number(o.shipping)>0?"شحن "+money2(o.shipping):"توصيل مجاني"}${Number(o.discount)>0?` · خصم ${money2(o.discount)}`:""}${Number(o.cashback_used)>0?` · كاش باك ${money2(o.cashback_used)}`:""}</span></div>`;
-      const who=`<span class="lo-who"><b>${esc(o.name||"عميل")}</b><small>${esc(qDate(o.placed_at))}</small></span>`;
-      if(!open)return `<details class="card lo shut" data-od="${esc(o.id)}" ${ordOpen.has(String(o.id))?"open":""}><summary><span class="lo-no">#${esc(o.order_no)}</span>${who}<span class="lo-end">${st}<b class="lo-tot">${money2(o.total)}</b></span></summary>${lkTel(o.phone)}${body}</details>`;
-      return `<article class="card lo"><div class="lo-h"><span class="lo-no">طلب #${esc(o.order_no)}</span>${st}<b class="lo-tot">${money2(o.total)}</b></div>
-      <div class="lo-steps" aria-hidden="true">${[0,1,2,3].map(i=>`<i class="${i<=step?"on":""}"></i>`).join("")}</div>
-      <div class="lo-cu">${lkAv(o.name)}${who}${lkTel(o.phone)}</div>${body}
-      ${canEdit("ord")?`<div class="lo-acts">${o.status==="new"?act("confirm","تأكيد","btn cta"):""}${o.status==="confirmed"?act("out","خرج للتوصيل","btn cta"):""}${act("deliver","تسليم",o.status==="out_for_delivery"?"btn cta":"btn ghost")}${act("cancel","إلغاء","chip lk-no")}</div>`:""}</article>`}).join("")||lkNone("bag",ordState,"مفيش طلبات مطابقة","لسه مفيش طلبات","أي طلب جديد من الموقع هيظهر هنا لوحده.");
+      const body=`${adr?`<div class="lw-adr">${ic.pin}<span>${esc(adr)}</span></div>`:""}${o.note?`<div class="lw-note">${ic.chat}<span>ملاحظة: ${esc(o.note)}</span></div>`:""}
+      <ul class="lw-items">${(o.order_items||[]).map(i=>`<li>${lkPic(pic(i))}<span class="lw-nm">${esc(i.name)} <small>${esc(i.size_label||"")}</small></span><b class="lw-q">× ${num(i.qty)}</b><span class="lw-pr">${money2(i.unit_price*i.qty)}</span></li>`).join("")}${o.gift_name?`<li class="gift"><span class="lk-pic">${GIFT_ICON}</span><span class="lw-nm">${esc(o.gift_name)} <span class="tag in">هدية</span></span><b class="lw-q">× ${num(1)}</b></li>`:""}</ul>
+      <div class="lw-sum"><span class="muted">${Number(o.shipping)>0?"شحن "+money2(o.shipping):"توصيل مجاني"}${Number(o.discount)>0?` · خصم ${money2(o.discount)}`:""}${Number(o.cashback_used)>0?` · كاش باك ${money2(o.cashback_used)}`:""}</span></div>`;
+      const who=`<span class="lw-who"><b>${esc(o.name||"عميل")}</b><small>${esc(qDate(o.placed_at))}</small></span>`;
+      if(!open)return `<details class="card lw shut" data-od="${esc(o.id)}" ${ordOpen.has(String(o.id))?"open":""}><summary><span class="lw-no">#${esc(o.order_no)}</span>${who}<span class="lw-end">${st}<b class="lw-tot">${money2(o.total)}</b></span></summary>${lkTel(o.phone)}${body}</details>`;
+      return `<article class="card lw"><div class="lw-h"><span class="lw-no">طلب #${esc(o.order_no)}</span>${st}<b class="lw-tot">${money2(o.total)}</b></div>
+      <div class="lw-steps" aria-hidden="true">${[0,1,2,3].map(i=>`<i class="${i<=step?"on":""}"></i>`).join("")}</div>
+      <div class="lw-cu">${lkAv(o.name)}${who}${lkTel(o.phone)}</div>${body}
+      ${canEdit("ord")?`<div class="lw-acts">${o.status==="new"?act("confirm","تأكيد","btn cta"):""}${o.status==="confirmed"?act("out","خرج للتوصيل","btn cta"):""}${act("deliver","تسليم",o.status==="out_for_delivery"?"btn cta":"btn ghost")}${act("cancel","إلغاء","chip lk-no")}</div>`:""}</article>`}).join("")||lkNone("bag",ordState,"مفيش طلبات مطابقة","لسه مفيش طلبات","أي طلب جديد من الموقع هيظهر هنا لوحده.");
     lkClr($("#ol"),ordState,vOrders);
     $("#ol").querySelectorAll("[data-od]").forEach(d=>d.ontoggle=()=>ordOpen[d.open?"add":"delete"](d.dataset.od));
     $("#ol").querySelectorAll("[data-oa]").forEach(b=>b.onclick=async()=>{
@@ -1294,7 +1294,7 @@ async function vFb(){
     lkSeg($("#fs"),"حالة الرسالة",[["","كل الرسائل",base.length],["new","جديدة",cnt("new"),"st-new"],["done","اتراجعت",cnt("done"),"st-delivered"]],fbState.st,v=>{fbState.st=v;paint()});
     $("#fcnt").textContent=cnt("new")?lkCount(cnt("new"),"رسالة واحدة","رسالتين","رسايل","رسالة")+" مستنية مراجعة":base.length?"كل الرسايل اتراجعت":"";
     $("#fl").className="lk-cols";
-    $("#fl").innerHTML=l.map(m=>`<article class="card lf ${m.status==="done"?"done":"new"}"><div class="lk-who">${lkAv(m.name)}<span class="lo-who"><b>${esc(m.name||"عميل")}</b><small>${esc(qDate(m.created_at))}</small></span><span class="lk-st ${m.status==="done"?"st-delivered":"st-new"}">${m.status==="done"?"اتراجعت":"جديدة"}</span></div>
+    $("#fl").innerHTML=l.map(m=>`<article class="card lf ${m.status==="done"?"done":"new"}"><div class="lk-who">${lkAv(m.name)}<span class="lw-who"><b>${esc(m.name||"عميل")}</b><small>${esc(qDate(m.created_at))}</small></span><span class="lk-st ${m.status==="done"?"st-delivered":"st-new"}">${m.status==="done"?"اتراجعت":"جديدة"}</span></div>
       <p class="lf-msg">${esc(m.message)}</p>
       <div class="lf-acts">${lkTel(m.phone)}${canEdit("fb")?`<button class="${m.status==="done"?"chip":"btn"}" data-fd="${m.id}" data-to="${m.status==="done"?"":"1"}">${m.status==="done"?"رجّعها جديدة":"تمت المراجعة"}</button>`:""}</div></article>`).join("")||lkNone("chat",fbState,"مفيش رسائل مطابقة","مفيش رسائل لسه","الرسايل اللي العملاء بيبعتوها من الموقع بتظهر هنا.");
     lkClr($("#fl"),fbState,vFb);
@@ -1339,7 +1339,7 @@ async function vRevs(){
     lkSeg($("#rvs"),"ظهور الرأي",[["","كل الآراء",base.length],["on","ظاهر",on,"st-delivered"],["off","مخفي",base.length-on,"st-off"]],rvState.st,v=>{rvState.st=v;paint()});
     $("#rvcnt").textContent=base.length?num(on)+" ظاهر في الموقع":"";
     $("#rvl").className="lk-cols";
-    $("#rvl").innerHTML=l.map(r=>`<article class="card lr ${r.active?"":"off"}"><div class="lk-who">${r.product_id&&S.byId.get(r.product_id)?lkPic(S.byId.get(r.product_id)):`<span class="lk-pic logo"><img src="brand.webp" alt=""></span>`}<span class="lo-who"><b>${esc(r.name||"عميل")}</b><small>${esc(pname(r.product_id))}</small></span><span class="lk-st ${r.active?"st-delivered":"st-off"}">${r.active?"ظاهر":"مخفي"}</span></div>
+    $("#rvl").innerHTML=l.map(r=>`<article class="card lr ${r.active?"":"off"}"><div class="lk-who">${r.product_id&&S.byId.get(r.product_id)?lkPic(S.byId.get(r.product_id)):`<span class="lk-pic logo"><img src="brand.webp" alt=""></span>`}<span class="lw-who"><b>${esc(r.name||"عميل")}</b><small>${esc(pname(r.product_id))}</small></span><span class="lk-st ${r.active?"st-delivered":"st-off"}">${r.active?"ظاهر":"مخفي"}</span></div>
       <div class="lr-meta">${r.stars?`<span class="lr-stars" role="img" aria-label="${num(r.stars)} من 5 نجوم">${[1,2,3,4,5].map(i=>ic.star.replace("<svg",`<svg class="${i<=r.stars?"on":""}"`)).join("")}</span>`:""}<small>${esc(qDate(r.created_at))}</small></div>
       ${r.body?`<p class="lr-body">${esc(r.body)}</p>`:""}
       ${web(r.image)?`<img class="lr-img" src="${web(r.image)}" alt="صورة التعليق" loading="lazy">`:""}
