@@ -8,13 +8,20 @@ const repState={y:+cairoDay(0).slice(0,4),m:+cairoDay(0).slice(5,7),loc:""};
 const repF={cat:""};
 const dayState={d:cairoDay(0),pay:"",emp:""};
 /* mode: month أو day · d: ردود الدوال بتاعة الشهر · day: فواتير اليوم */
-const rp={mode:"month",seq:0,d:{},day:null,all:false,pick:null,load:null};
+/* grown: الأعمدة اتحركت مرة · dc: فواتير الأيام اللي اتداس عليها في الرسم */
+const rp={mode:"month",seq:0,d:{},day:null,all:false,pick:null,load:null,grown:false,dc:new Map()};
 
 const fday=d=>new Date(d+"T00:00:00Z").toLocaleDateString("ar-EG-u-nu-latn",{weekday:"long",day:"numeric",month:"long",timeZone:"UTC"});
 const rpN=v=>Number(v)||0;
 const rpSum=(l,k)=>l.reduce((a,r)=>a+rpN(r[k]),0);
-const rpBig=n=>`<b class="rp-big">${money2(n).replace(" ج.م.","")} <small>ج.م.</small></b>`;
+const rpBig=n=>`<b class="rp-big${Math.abs(n)>=1e6?" long":""}">${money2(n).replace(" ج.م.","")} <small>ج.م.</small></b>`;
 const rpBar=(v,max)=>`<i class="rp-bar"><i style="width:${max>0?Math.max(v>0?1.5:0,v/max*100):0}%"></i></i>`;
+/* شريط ومعاه نصيبه من المجموع */
+const rpPct=(v,t)=>t>0&&v>0?(v/t<.01?`<bdi dir="ltr">&lt;1%</bdi>`:num(Math.round(v/t*100))+"%"):"";
+const rpShare=(v,max,t)=>`<span class="rp-sh">${rpBar(v,max)}<small>${rpPct(v,t)}</small></span>`;
+const rpH=(icon,t)=>`<h3><i aria-hidden="true">${ic[icon]}</i>${t}</h3>`;
+const rpLead=inner=>`<div class="rp-lead"><img class="rp-logo" src="brand.webp" alt="" width="54" height="50">${inner}</div>`;
+const rpClock=ts=>new Date(ts).toLocaleTimeString("ar-EG-u-nu-latn",{hour:"numeric",minute:"2-digit",timeZone:"Africa/Cairo"});
 const rpBills=n=>num(n)+" فاتورة",rpPcs=n=>num(n)+" قطعة";
 const rpStock=(t,n)=>n?t+num(n):"مفيش رصيد";
 const rpDays=(y,m)=>new Date(Date.UTC(y,m,0)).getUTCDate();
@@ -69,13 +76,13 @@ function rpStart(){
 const RP_USES={dr:["hero","locs"],st:["hero","cmp","days","staff","locs"],mr:["hero","locs","prods"],ex:["hero","exp"],sp:["cmp"],wd:["exp"],db:["disc"]};
 function loadMonth(){
   const seq=++rp.seq,{y,m}=repState,cur={p_year:y,p_month:m},prev=m===1?{p_year:y-1,p_month:12}:{p_year:y,p_month:m-1};
-  rp.d={};rp.pick=null;rp.all=false;
-  $("#rpbody").innerHTML=`<div class="rp-grid"><section class="card rp-hero"><div><div id="rphero"></div><div id="rpcmp"></div></div><div id="rpdays"></div></section>
-    ${myLocs().length>1?`<section class="card"><h3>الفروع</h3><div id="rplocsb"></div></section>`:""}
-    <section class="card rp-side"><h3>الأكتر مبيعًا</h3><div id="rpf"></div><div id="rpprods"></div></section>
-    <section class="card"><h3>الموظفين</h3><div id="rpstaff"></div></section>
-    <section class="card"><h3>المصروفات والمسحوبات</h3><div id="rpexp"></div></section>
-    <section class="card rp-wide" hidden><h3>الخصومات</h3><div id="rpdisc"></div></section></div>`;
+  rp.d={};rp.pick=null;rp.all=false;rp.grown=false;rp.dc.clear();
+  $("#rpbody").innerHTML=`<div class="rp-grid"><section class="rp-hero"><div>${rpLead(`<div id="rphero"></div><div id="rpcmp"></div>`)}<div id="rpkpi"></div></div><div class="card" id="rpdays"></div></section>
+    ${myLocs().length>1?`<section class="card">${rpH("pin","الفروع")}<div id="rplocsb"></div></section>`:""}
+    <section class="card rp-side">${rpH("box","الأكتر مبيعًا")}<div id="rpf"></div><div id="rpprods"></div></section>
+    <section class="card">${rpH("staff","الموظفين")}<div id="rpstaff"></div></section>
+    <section class="card">${rpH("exp","المصروفات والمسحوبات")}<div id="rpexp"></div></section>
+    <section class="card rp-wide" hidden>${rpH("prod","الخصومات")}<div id="rpdisc"></div></section></div>`;
   fbar($("#rpf"),repF,[{k:"cat",opts:catOpts()}],()=>{rp.all=false;RP_DRAW.prods()});
   const args={dr:["app_discount_report",cur],ex:["app_expense_report",cur],mr:["app_month_report",cur],st:["app_staff_report2",cur],sp:["app_staff_report2",prev],wd:["app_withdrawal_report",cur],db:["app_disc_report",cur]};
   rp.load=async k=>{
@@ -112,14 +119,14 @@ const RP_DRAW={
   },
   hero(){
     const host=$("#rphero"),s=rpSales(),{ex,mr}=rp.d;
-    if(!s){host.innerHTML=rpSk(190);return}
-    if(s.error)return rpErr(host,"إجمالي المبيعات",s.error,()=>{rp.load("dr");rp.load("st")});
+    const k=$("#rpkpi");
+    if(!s){host.innerHTML=rpSk(110);k.innerHTML=rpSk(150);return}
+    if(s.error){k.innerHTML="";return rpErr(host,"إجمالي المبيعات",s.error,()=>{rp.load("dr");rp.load("st")})}
     const l=rpScope(s.rows),net=rpSum(l,"net"),gross=rpSum(l,"gross"),disc=rpSum(l,"discount"),bills=rpSum(l,"bills");
     const it=mr&&!mr.error?rpScope(mr.data):null;
     host.innerHTML=`<span class="rp-lb">صافي المبيعات <span class="muted">بعد الخصم</span></span>${rpBig(net)}
-      <div class="muted">قبل الخصم <b data-v="gross">${money2(gross)}</b></div>
-      ${rpKpis([["الفواتير",num(bills)],["متوسط الفاتورة",bills?money2(net/bills):"—"],["الخصم",money2(disc)],["المصروفات",!ex?"...":ex.error?"—":money2(rpSum(rpScope(ex.data),"total"))]])}
-      <div class="muted">${it?`باع ${rpPcs(rpSum(it,"sold_qty"))} · الرصيد الحالي ${rpPcs(rpSum(it,"balance"))}`:"&nbsp;"}</div>`;
+      <div class="muted">قبل الخصم <b data-v="gross">${money2(gross)}</b></div>`;
+    k.innerHTML=rpKpis([["الفواتير",num(bills),it?`باع ${rpPcs(rpSum(it,"sold_qty"))}<br>الرصيد الحالي ${rpPcs(rpSum(it,"balance"))}`:"&nbsp;<br>&nbsp;"],["متوسط الفاتورة",bills?money2(net/bills):"—"],["الخصم",money2(disc)],["المصروفات",!ex?"...":ex.error?"—":money2(rpSum(rpScope(ex.data),"total"))]]);
   },
   /* المقارنة بأيام كاملة ومتساوية بس: الشهر الحالي لحد امبارح قصاد نفس الأيام من اللي فات */
   cmp(){
@@ -131,29 +138,40 @@ const RP_DRAW={
     const cut=l=>rpScope(l).filter(r=>+r.day.slice(8,10)<=k),a=cut(st.data),b=cut(sp.data),an=rpSum(a,"net"),bn=rpSum(b,"net");
     const span=k===1?"أول يوم":"أول "+num(k)+" يوم",name=MONTHS[pm-1];
     if(!b.length){host.innerHTML=`<div class="rp-cmp muted">مفيش مبيعات في ${name}${now?" ("+span+")":""} للمقارنة</div>`;return}
-    const pct=bn>0&&rpSum(b,"bills")>=RP_MIN_BILLS?Math.round((an-bn)/bn*100):null;
-    host.innerHTML=`<div class="rp-cmp">${pct===null?"":`<b class="${pct>0?"up":pct<0?"down":""}">${pct>0?"▲ أعلى ":pct<0?"▼ أقل ":"زي "}${pct?num(Math.abs(pct))+"% من ":""}${name}</b>`}<span class="muted">${now?`${span}: ${money2(an)} قصاد ${money2(bn)} في ${name}`:`${name} كله: ${money2(bn)}`}</span></div>`;
+    host.innerHTML=rpVs(an,bn,MONTHS[m-1],name,now?span+" من كل شهر":"الشهر كله",bn>0&&rpSum(b,"bills")>=RP_MIN_BILLS,name);
   },
   days(){
     const host=$("#rpdays"),{st}=rp.d;
-    if(!st){host.innerHTML=rpSk(170);return}
+    if(!st){host.innerHTML=rpSk(220);return}
     /* الخطأ نفسه بيتكتب في قسم الموظفين */
     const l=st.error?[]:rpScope(st.data);if(!l.length){host.innerHTML="";return}
     const {y,m}=repState,n=rpDays(y,m),by=new Map();
     for(const r of l){const d=+r.day.slice(8,10),o=by.get(d)||{net:0,bills:0};o.net+=rpN(r.net);o.bills+=rpN(r.bills);by.set(d,o)}
     const max=Math.max(...[...by.values()].map(o=>o.net)),top=[...by].find(([,o])=>o.net===max)[0];
-    const iso=d=>`${y}-${String(m).padStart(2,"0")}-${String(d).padStart(2,"0")}`;
-    const txt=d=>{const o=by.get(d)||{net:0,bills:0};return `${fday(iso(d))}: ${money2(o.net)}، ${rpBills(o.bills)}`};
-    host.innerHTML=`<div class="rp-lb">الصافي يوم بيوم</div><ol class="rp-days" id="rpch" tabindex="0" role="slider" aria-label="صافي كل يوم" aria-valuemin="1" aria-valuemax="${n}">${[...Array(n)].map((_,i)=>`<li><i style="height:${by.has(i+1)&&max>0?Math.max(2,by.get(i+1).net/max*100):0}%"></i></li>`).join("")}</ol>
-      <div class="rp-axis" aria-hidden="true">${[...Array(n)].map((_,i)=>`<span>${i%7===0?num(i+1):""}</span>`).join("")}</div>
-      <div class="rp-read"><span id="rpread"></span><button type="button" class="chip" id="rpgo">فواتير اليوم</button></div>`;
-    const ch=$("#rpch"),show=d=>{const on=rp.pick||0;d=d||on||top;
+    const iso=d=>`${y}-${String(m).padStart(2,"0")}-${String(d).padStart(2,"0")}`,day=d=>by.get(d)||{net:0,bills:0};
+    const txt=d=>`${fday(iso(d))}: ${money2(day(d).net)}، ${rpBills(day(d).bills)}`;
+    const today=cairoDay(0),td=today.slice(0,7)===iso(1).slice(0,7)?+today.slice(8):0,last=td||(iso(1)>today?0:n),step=rpStep(max);
+    const grid=[];for(let v=step;step>0&&v<=max;v+=step)grid.push(v);
+    host.innerHTML=`<div class="rp-dh">${rpH("rep","الصافي يوم بيوم")}</div><div class="rp-plot${rp.grown?"":" grow"}"><div class="rp-lines" aria-hidden="true">${grid.map(v=>`<span style="bottom:${v/max*100}%"><i>${rpK(v)}</i></span>`).join("")}</div>
+      <ol class="rp-days" id="rpch" tabindex="0" role="slider" aria-label="صافي كل يوم" aria-valuemin="1" aria-valuemax="${n}">${[...Array(n)].map((_,i)=>{const d=i+1,v=day(d).net;
+        return `<li class="${[d===top&&max>0&&"pk",d===td&&"now",v<=0&&(d>last?"fut":"zero")].filter(Boolean).join(" ")}" style="--i:${i}"><i style="height:${v>0&&max>0?Math.max(2,v/max*100):0}%"></i></li>`}).join("")}</ol>
+      ${max>0?`<b class="rp-peak${top<5?" s":top>n-5?" e":""}" style="right:${(top-.5)/n*100}%" aria-hidden="true">${money(max)}</b>`:""}</div>
+      <div class="rp-axis" aria-hidden="true">${[...Array(n)].map((_,i)=>`<span>${i%7===0||i+1===td?`<i>${num(i+1)}</i>`:""}</span>`).join("")}</div>
+      <div class="rp-read" aria-live="polite"><span id="rpread"></span><button type="button" class="chip" id="rpgo">كل فواتير اليوم</button></div><div id="rpdb"></div>`;
+    rp.grown=true;
+    const ch=$("#rpch"),ax=host.querySelector(".rp-axis");
+    const show=p=>{const on=rp.pick||0,d=p||on||top,o=day(d);
       [...ch.children].forEach((x,i)=>x.classList.toggle("on",i+1===d));
-      $("#rpread").innerHTML=(on?"":`<b>أعلى يوم</b> `)+esc(txt(d));ch.setAttribute("aria-valuenow",d);ch.setAttribute("aria-valuetext",txt(d));$("#rpgo").onclick=()=>rpDay(iso(d))};
-    const at=e=>{const r=ch.getBoundingClientRect();rp.pick=Math.min(n,Math.max(1,Math.ceil((r.right-e.clientX)/r.width*n)));show()};
-    ch.onpointerdown=at;ch.onpointermove=e=>{if(e.pointerType==="mouse"||e.buttons)at(e)};
-    ch.onkeydown=e=>{const s={ArrowLeft:1,ArrowUp:1,ArrowRight:-1,ArrowDown:-1}[e.key];if(!s)return;e.preventDefault();rp.pick=Math.min(n,Math.max(1,(rp.pick||top)+s));show()};
-    show();
+      [...ax.children].forEach((x,i)=>{const e=i+1,sel=e===d;x.className=sel?"on":Math.abs(e-d)<3?"near":e===td?"now":td&&Math.abs(e-td)<3?"near":"";if(sel&&!x.firstChild){x.innerHTML=`<i>${num(e)}</i>`;x.dataset.tmp=1}else if(!sel&&x.dataset.tmp){x.innerHTML="";delete x.dataset.tmp}});
+      $("#rpread").innerHTML=`<small>${d===top&&max>0?"أعلى يوم · ":""}${d===td?"النهارده · ":""}${esc(fday(iso(d)))}</small><b>${money2(o.net)}</b><small>${o.bills?rpBills(o.bills):"مفيش فواتير"}</small>`;
+      ch.setAttribute("aria-valuenow",d);ch.setAttribute("aria-valuetext",txt(d));$("#rpgo").hidden=!o.bills;$("#rpgo").onclick=()=>rpDay(iso(d))};
+    /* الضغطة بتختار اليوم وتجيب فواتيره. السكرول باللمس مش بيختار */
+    const at=e=>{const r=ch.getBoundingClientRect();return Math.min(n,Math.max(1,Math.ceil((r.right-e.clientX)/r.width*n)))};
+    const pick=(d,ms)=>{rp.pick=d;show();rpDayBills(iso(d),day(d).bills,ms)};
+    ch.onclick=e=>pick(at(e),0);
+    ch.onpointermove=e=>{if(e.pointerType==="mouse")show(at(e))};ch.onpointerleave=()=>show();
+    ch.onkeydown=e=>{const s={ArrowLeft:1,ArrowUp:1,ArrowRight:-1,ArrowDown:-1}[e.key];if(!s)return;e.preventDefault();pick(Math.min(n,Math.max(1,(rp.pick||top)+s)),350)};
+    show();if(rp.pick)rpDayBills(iso(rp.pick),day(rp.pick).bills,0);
   },
   locs(){
     const host=$("#rplocsb");if(!host)return;
@@ -185,8 +203,8 @@ const RP_DRAW={
     if(st.error)return rpErr(host,"تقرير الموظفين",st.error,()=>rp.load("st"));
     const by=new Map();
     for(const r of rpScope(st.data)){const k=r.location_id+"|"+r.employee;by.has(k)?by.get(k).push(r):by.set(k,[r])}
-    const l=[...by.values()].map(d=>({d,net:rpSum(d,"net")})).sort((a,b)=>b.net-a.net),max=l.length?l[0].net:0;
-    host.innerHTML=l.map(({d,net})=>`<details class="rp-emp"><summary class="rp-row"><span class="rp-nm"><b>${esc(d[0].employee)}</b><span class="muted">${esc(rpDot([!repState.loc&&locShort(d[0].location_id),rpBills(rpSum(d,"bills")),rpPcs(rpSum(d,"qty"))]))}</span></span><b class="rp-v">${money2(net)}</b>${rpBar(net,max)}</summary>
+    const l=[...by.values()].map(d=>({d,net:rpSum(d,"net")})).sort((a,b)=>b.net-a.net),max=l.length?l[0].net:0,tot=rpSum(l,"net");
+    host.innerHTML=l.map(({d,net})=>`<details class="rp-emp"><summary class="rp-row"><i class="rp-av" aria-hidden="true">${esc(firstLetter(d[0].employee))}</i><span class="rp-nm"><b>${esc(d[0].employee)}</b><span class="muted">${esc(rpDot([!repState.loc&&locShort(d[0].location_id),rpBills(rpSum(d,"bills")),rpPcs(rpSum(d,"qty"))]))}</span></span><b class="rp-v">${money2(net)}</b>${rpShare(net,max,tot)}</summary>
       <div class="muted rp-note">${rpDisc(rpSum(d,"gross"),rpSum(d,"discount"))}</div>
       ${d.sort((a,b)=>a.day<b.day?1:-1).map(r=>`<div class="rp-row"><span class="rp-nm"><b>${fday(r.day)}</b><span class="muted">${rpDot([rpBills(rpN(r.bills)),rpPcs(rpN(r.qty)),rpN(r.discount)>0&&rpDisc(r.gross,r.discount)])}</span></span><b class="rp-v">${money2(r.net)}</b></div>`).join("")}</details>`).join("")||`<div class="muted">مفيش مبيعات مسجلة في الشهر ده</div>`;
   },
@@ -209,11 +227,37 @@ const RP_DRAW={
     host.insertAdjacentHTML("beforeend",`<h4>بضاعة مسحوبة <span class="muted">${rpPcs(rpSum(w,"qty"))}</span></h4>${w.map(r=>`<div class="rp-row"><span class="rp-nm"><b>${esc(r.person)}</b><span class="muted">${esc(rpDot([RP_WD[r.kind]||r.kind,!repState.loc&&locShort(r.location_id),num(r.n)+" مرة"]))}</span></span><b class="rp-v">${rpPcs(r.qty)}</b></div>`).join("")}`);
   }
 };
-const rpKpis=l=>`<dl class="rp-kpi">${l.map(([t,v])=>`<div><dt>${t}</dt><dd>${v}</dd></div>`).join("")}</dl>`;
+const rpKpis=l=>`<dl class="rp-kpi">${l.map(([t,v,sub])=>`<div><dt>${t}</dt><dd>${v}</dd>${sub?`<dd class="rp-ks">${sub}</dd>`:""}</div>`).join("")}</dl>`;
+/* فترة قصاد اللي قبلها: النسبة، وشريطين على نفس المقياس. fair = الفترتين متساويين والأساس مش صغير */
+function rpVs(a,b,an,bn,note,fair,from){
+  const pct=fair?Math.round((a-b)/b*100):null,max=Math.max(a,b),row=(t,v,c)=>`<div class="rp-vr ${c}"><span>${t}</span>${rpBar(v,max)}<b>${money2(v)}</b></div>`;
+  return `<div class="rp-cmp">${pct===null?"":`<b class="rp-dl ${pct>0?"up":pct<0?"down":""}">${pct>0?"▲ أعلى ":pct<0?"▼ أقل ":"زي "}${pct?num(Math.abs(pct))+"% من ":""}${from}</b>`}${row(an,a,"cur")}${row(bn,b,"")}<small>${note}</small></div>`;
+}
+/* خطوط الرسم على أرقام مدورة */
+function rpStep(max){if(!(max>0))return 0;const r=max/2,p=10**Math.floor(Math.log10(r));return [5,2.5,2,1].map(k=>k*p).find(v=>v<=r)}
+const rpK=v=>v>=1000?num(Math.round(v/100)/10)+" ألف":num(v);
+/* فواتير اليوم اللي اتداس عليه، تحت الرسم */
+let rpDbT=0;
+function rpDayBills(d,bills,ms){
+  const host=$("#rpdb"),key=repState.loc+"|"+d,seq=rp.seq,alive=()=>host.isConnected&&seq===rp.seq&&host.dataset.k===key;clearTimeout(rpDbT);
+  host.dataset.k=key;if(!bills){host.innerHTML="";return}
+  const draw=l=>{const x=l.length>5?l.slice(0,4):l,rest=l.length-x.length;
+    host.innerHTML=x.map(r=>`<button type="button" class="rp-mini" data-rc="${esc(r.sale_id)}"><b>${esc(rpClock(r.at))}</b><span>${esc(r.items||"—")}</span><b class="rp-v">${money2(r.total)}</b></button>`).join("")+(rest?`<div class="muted rp-rest">و${rpBills(rest)} كمان</div>`:"");
+    host.querySelectorAll("[data-rc]").forEach(b=>b.onclick=()=>receiptFromSale(b.dataset.rc))};
+  if(rp.dc.has(key))return draw(rp.dc.get(key));
+  host.innerHTML=rpSk(120);
+  rpDbT=setTimeout(async()=>{
+    let r;try{r=await sb.rpc("app_day_sales2",{p_location:repState.loc||null,p_date:d})}catch(e){r={error:e}}
+    if(!r.error)rp.dc.set(key,rpMine(r.data,"loc"));
+    if(!alive())return;
+    if(r.error)return rpErr(host,"فواتير اليوم",r.error,()=>rpDayBills(d,bills,0));
+    draw(rp.dc.get(key));
+  },ms);
+}
 /* أعمدة الفروع: الضغط على الفرع بيختاره، وتاني مرة بيرجّع كل الفروع */
 function rpLocRows(host,l){
-  const max=Math.max(0,...l.map(o=>o.net));
-  host.innerHTML=l.map(o=>`<button type="button" class="rp-row rp-loc" data-l="${esc(o.id)}" aria-pressed="${o.id===repState.loc}"><span class="rp-nm"><b>${esc(locShort(o.id))}</b><span class="muted">${o.sub}</span>${o.sub2?`<span class="muted">${o.sub2}</span>`:""}</span><b class="rp-v">${money2(o.net)}</b>${rpBar(o.net,max)}</button>`).join("");
+  const max=Math.max(0,...l.map(o=>o.net)),tot=rpSum(l,"net");
+  host.innerHTML=l.map(o=>`<button type="button" class="rp-row rp-loc" data-l="${esc(o.id)}" aria-pressed="${o.id===repState.loc}"><span class="rp-nm"><b>${esc(locShort(o.id))}</b><span class="muted">${o.sub}</span>${o.sub2?`<span class="muted">${o.sub2}</span>`:""}</span><b class="rp-v">${money2(o.net)}</b>${rpShare(o.net,max,tot)}</button>`).join("");
   host.querySelectorAll("[data-l]").forEach(b=>b.onclick=()=>rpLoc(b.dataset.l===repState.loc?"":b.dataset.l));
 }
 
@@ -221,6 +265,7 @@ function rpLocRows(host,l){
 /* تعديل الفاتورة وحذفها بينادوا loadDay بعد الحفظ */
 async function loadDay(){
   const host=$("#rpbody");if(!host||rp.mode!=="day")return;
+  rp.dc.clear();
   const seq=++rp.seq,alive=()=>seq===rp.seq&&host.isConnected,loc=repState.loc||null;
   if($("#rpday"))host.classList.add("rp-dim");else host.innerHTML=`<div class="card">${rpSk(190)}</div>`;
   let r,pr={data:[]};
@@ -240,18 +285,31 @@ async function loadDay(){
 function drawDay(){
   const {rows:l,payErr}=rp.day,net=rpSum(l,"total"),disc=rpSum(l,"discount");
   const gross=l.reduce((a,r)=>a+(r.subtotal==null?rpN(r.total)+rpN(r.discount):rpN(r.subtotal)),0),multi=!repState.loc&&myLocs().length>1;
-  $("#rpbody").innerHTML=`<div id="rpday" class="rp-grid"><section class="card rp-hero"><div><span class="rp-lb">صافي المبيعات <span class="muted">بعد الخصم</span></span>${rpBig(net)}
-      <div class="muted">${fday(dayState.d)} · قبل الخصم <b>${money2(gross)}</b></div>
-      ${rpKpis([["الفواتير",num(l.length)],["متوسط الفاتورة",l.length?money2(net/l.length):"—"],["الخصم",money2(disc)],["القطع",num(rpSum(l,"qty"))]])}</div><div id="rppay"></div></section>
-    ${multi&&l.length?`<section class="card rp-wide"><h3>الفروع</h3><div id="rpdl"></div></section>`:""}
-    <section class="card rp-wide" hidden><h3>الخصومات</h3><div id="rpdisc"></div></section>
-    <section class="rp-wide"><h3>الفواتير</h3><div id="df"></div><div id="db"></div></section></div>`;
+  $("#rpbody").innerHTML=`<div id="rpday" class="rp-grid"><section class="rp-hero"><div>${rpLead(`<div id="rphero"><span class="rp-lb">صافي المبيعات <span class="muted">بعد الخصم</span></span>${rpBig(net)}
+      <div class="muted">${fday(dayState.d)} · قبل الخصم <b>${money2(gross)}</b></div></div><div id="rpcmp"></div>`)}
+      <div id="rpkpi">${rpKpis([["الفواتير",num(l.length),"باع "+rpPcs(rpSum(l,"qty"))],["متوسط الفاتورة",l.length?money2(net/l.length):"—"],["الخصم",money2(disc)]]) }</div></div><div class="card" id="rppay"></div></section>
+    ${multi&&l.length?`<section class="card rp-wide">${rpH("pin","الفروع")}<div id="rpdl"></div></section>`:""}
+    <section class="card rp-wide" hidden>${rpH("prod","الخصومات")}<div id="rpdisc"></div></section>
+    <section class="rp-wide">${rpH("close","الفواتير")}<div id="df"></div><div id="db"></div></section></div>`;
+  rpDayCmp(net,l.length);
   if($("#rpdl"))rpLocRows($("#rpdl"),myLocs().map(({id})=>{const b=l.filter(r=>r.loc===id);return {id,net:rpSum(b,"total"),sub:rpDot([rpBills(b.length),rpPcs(rpSum(b,"qty"))])}}).filter(o=>o.net||l.some(r=>r.loc===o.id)).sort((a,b)=>b.net-a.net));
   rpDiscs($("#rpdisc"),l.flatMap(r=>r.cuts.map(c=>({...c,bills:1}))));
   const em=[...new Set(l.map(r=>r.employee).filter(Boolean))];
   if(!em.includes(dayState.emp))dayState.emp="";
   if(l.length)fbar($("#df"),dayState,[...(payErr?[]:[{k:"pay",opts:[["","كل طرق الدفع"],...Object.entries(PAY),["none","مش مسجلة"]]}]),{k:"emp",opts:[["","كل الموظفين"],...em.map(e=>[e,e])]}],drawBills);
   drawBills();
+}
+/* قصاد اليوم اللي قبله. يوم النهارده لسه ما خلصش، فمن غير نسبة */
+async function rpDayCmp(net,bills){
+  const host=$("#rpcmp"),d=dayState.d,u=new Date(d+"T00:00:00Z");u.setUTCDate(u.getUTCDate()-1);const p=u.toISOString().slice(0,10),key=repState.loc+"|"+p,now=d===cairoDay(0);
+  if(d>cairoDay(0))return;
+  if(!rp.dc.has(key)){
+    let r;try{r=await sb.rpc("app_day_sales2",{p_location:repState.loc||null,p_date:p})}catch(e){return}
+    if(r.error)return;rp.dc.set(key,rpMine(r.data,"loc"));
+  }
+  if(!host.isConnected)return;
+  const l=rp.dc.get(key),b=rpSum(l,"total"),t=now?"امبارح":"اليوم اللي قبله";
+  host.innerHTML=l.length?rpVs(net,b,now?"النهارده":"اليوم ده",t,now?"النهارده لحد دلوقتي، وامبارح اليوم كله":fday(p),!now&&b>0&&l.length>=RP_MIN_BILLS,t):`<div class="rp-cmp muted">مفيش مبيعات ${now?"امبارح":"في اليوم اللي قبله"} للمقارنة</div>`;
 }
 /* الفلاتر بتغيّر طرق الدفع والقايمة. الرقم الكبير فوق لليوم كله */
 function drawBills(){
@@ -260,10 +318,10 @@ function drawBills(){
   const pay=[...Object.entries(PAY),["none","مش مسجلة"]].map(([k,t])=>{const x=l.filter(r=>r.pay===k);return {k,t,n:x.length,v:rpSum(x,"total")}}).filter(x=>x.n);
   const host=$("#rppay");
   if(payErr)rpErr(host,"طرق الدفع",payErr,loadDay);
-  else host.innerHTML=pay.length?`<div class="rp-lb">طرق الدفع${dayState.pay||dayState.emp?` <span class="muted">حسب الفلتر</span>`:""}</div><div class="rp-split" aria-hidden="true">${pay.filter(x=>x.v>0).map(x=>`<i class="p-${x.k}" style="flex-grow:${x.v}"></i>`).join("")}</div>
+  else host.innerHTML=pay.length?`<div class="rp-dh">${rpH("exp","طرق الدفع")}${dayState.pay||dayState.emp?` <span class="muted">حسب الفلتر</span>`:""}</div><div class="rp-split" aria-hidden="true">${pay.filter(x=>x.v>0).map(x=>`<i class="p-${x.k}" style="flex-grow:${x.v}"></i>`).join("")}</div>
     <ul class="rp-pay">${pay.map(x=>`<li><i class="p-${x.k}"></i><span>${x.t} <span class="muted">${rpBills(x.n)}</span></span><b>${money2(x.v)}</b></li>`).join("")}</ul>`:"";
   $("#db").innerHTML=(all.length?`<div class="muted rp-note">${rpDot([rpBills(l.length),rpPcs(rpSum(l,"qty")),money2(tot)])}</div>`:"")
-    +(l.map(r=>`<article class="rp-bill"><div class="rp-bt"><b>${esc(new Date(r.at).toLocaleTimeString("ar-EG-u-nu-latn",{hour:"2-digit",minute:"2-digit",timeZone:"Africa/Cairo"}))}</b>${payErr?"":`<span class="tag">${r.pay==="none"?"دفع مش مسجل":PAY[r.pay]}</span>`}<b class="rp-v">${money2(r.total)}</b></div>
+    +(l.map(r=>`<article class="rp-bill"><div class="rp-bt"><b>${esc(rpClock(r.at))}</b>${payErr?"":`<span class="tag">${r.pay==="none"?"دفع مش مسجل":PAY[r.pay]}</span>`}<b class="rp-v">${money2(r.total)}</b></div>
       <div class="rp-it">${esc(r.items||"—")}</div>
       <div class="muted">${esc(rpDot([r.employee||"من غير اسم",multi&&locShort(r.loc),rpPcs(rpN(r.qty)),...(r.cuts.length?r.cuts.map(c=>discT(c)+" "+money2(c.amount)):[rpN(r.discount)>0&&"خصم "+money2(r.discount)])]))}</div>
       <div class="rp-acts"><button type="button" class="chip" data-rc="${esc(r.sale_id)}">الفاتورة</button>${ed?`<button type="button" class="chip" data-edit="${esc(r.sale_id)}">تعديل</button>`:""}</div></article>`).join("")

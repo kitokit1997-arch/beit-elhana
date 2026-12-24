@@ -85,6 +85,7 @@ function custRing(c,name){
       <b class="cu-amt${amt.length>9?" sm":""}">${amt}</b><small>ج.م. في آخر ${span}</small></div></div>
   <div class="cu-next">${next}</div>`;
 }
+const CU_BILL='<svg viewBox="0 0 24 24"><path d="M5.500 3.500h13v17l-2.200-1.500-2.200 1.500-2.100-1.500-2.100 1.500-2.200-1.500-2.200 1.500z"/><path d="M9 8.500h6M9 12.500h6"/></svg>';
 function paintCustomer(body,c){
   const name=String(c.name||"").trim(),link=c.qr_token?custLink(c.qr_token):"";
   const fig=(t,v)=>`<div class="cu-fig"><b>${v}</b><span>${t}</span></div>`;
@@ -104,7 +105,8 @@ function paintCustomer(body,c){
   </div><div>
   ${pcts.length?`<div class="cu-figs cu-pcts">${pcts.map(([t,v])=>fig(t,pctT(v))).join("")}</div>`:""}
   <div class="cu-figs">${fig("نقاط",num(Math.round(c.points||0)))}${fig("كاش باك",money2(c.cashback))}${fig("عمولة متاحة",money2(c.commission_balance))}${fig("عمولة معلقة",money2(c.commission_pending))}</div>
-  <div class="card"><b>آخر مشترياته</b>${buys.map(p=>`<div class="line cu-buy"><div class="nm">${p.kind==="order"?"طلب موقع":"فاتورة كاشير"} <span dir="ltr">#${esc(p.no??"")}</span><div class="muted">${esc([qDate(p.at),p.place&&(S.locs.some(l=>l.id===p.place)?locShort(p.place):p.place),p.kind==="order"&&(ORDST[p.status]||p.status)].filter(Boolean).join(" · "))}</div></div><b>${money2(p.total)}</b></div>`).join("")||`<div class="muted" style="margin-top:6px">لسه مفيش مشتريات</div>`}</div>
+  <div class="card cu-buys"><b>آخر مشترياته</b>${buys.map((p,i)=>{const web=p.kind==="order",bad=p.status==="returned"||p.status==="cancelled";
+    return `<button type="button" class="cu-buy" data-buy="${i}" ${p.id?"":"disabled"}><span class="cu-bic${web?" web":""}" aria-hidden="true">${web?ic.bag:CU_BILL}</span><span class="cu-bnm"><b>${web?"طلب موقع":"فاتورة كاشير"} <bdi dir="ltr">#${esc(p.no??"")}</bdi></b><small>${esc([qDate(p.at),!web&&p.place&&(S.locs.some(l=>l.id===p.place)?locShort(p.place):p.place)].filter(Boolean).join(" · "))}</small>${bad||web?`<span class="tag${bad?" out":""}">${esc(p.status==="returned"?"مرتجع":ORDST[p.status]||p.status)}</span>`:""}</span><b class="cu-bv">${money2(p.total)}</b></button>`}).join("")||`<div class="muted" style="margin-top:6px">لسه مفيش مشتريات</div>`}</div>
   </div></div>`;
   if($("#cwa")){
     const ph=phoneOf(c.phone);
@@ -113,6 +115,7 @@ function paintCustomer(body,c){
     $("#cwa").href="https://wa.me/"+(isPhone(ph)?"2"+ph:"")+"?text="+encodeURIComponent(msg);
   }
   if($("#cqr"))$("#cqr").onclick=()=>qrCard({title:c.name||"",code:c.code,url:link,note:"أظهر هذه البطاقة عند الشراء",file:"beit-elhana-"+(c.code||"card"),copy:!!c.code});
+  body.querySelectorAll("[data-buy]").forEach(b=>b.onclick=()=>{const p=buys[b.dataset.buy];openBill(p.kind,p.id,{cust:{name,phone:c.phone||""},returned:p.status==="returned"})});
   if($("#cedit"))$("#cedit").onclick=()=>custEdit(c);
   if($("#csell"))$("#csell").onclick=()=>{
     S.cust={id:c.user_id,name:c.name||"",phone:c.phone||"",code:c.code||"",info:"عميل مسجل · "+num(Math.round(c.points||0))+" نقطة · كاش باك "+money2(c.cashback)};
