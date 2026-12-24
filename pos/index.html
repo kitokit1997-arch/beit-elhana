@@ -379,7 +379,7 @@ const PAGE_NEEDS={move:["sups"],sup:["sups"],log:["names"],ord:["settings"],zone
 let needs={};
 function need(k){const n=needs;return n[k]??=LOADERS[k]().then(()=>{n[k].done=true},e=>{delete n[k];throw e})}
 /* ملفات باقي الصفحات: بتتحمّل بالترتيب بعد ما الشاشة الأولى تظهر، أو قبلها لو الصفحة المفتوحة محتاجاها */
-const EXTRA=["move","money","people","cust","close","notif","rep","disc","od"],extraDone={};
+const EXTRA=["log","move","money","people","cust","close","notif","rep","disc","od"],extraDone={};
 function extras(){return extras.p??=Promise.all(EXTRA.map(n=>extraDone[n]||new Promise((ok,no)=>{
   document.body.insertAdjacentHTML("beforeend",`<link rel="stylesheet" href="${n}.css?v=8">`);
   const s=document.createElement("script");s.src=n+".js?v=8";s.async=false;
@@ -1171,52 +1171,6 @@ async function openSaleEdit(id){
   };
 }
 
-/* ---------- movements ---------- */
-const KIND={withdrawal:["سحب منتجات","out"],sale:["بيع","out"],gift:["هدية","out"],issue_out:["صرف","out"],issue_in:["وارد من إذن","in"],receive:["استلام","in"],adjust:["جرد","" ],web_order:["طلب موقع","out"]};
-const logF={loc:"",per:"",from:"",to:"",dir:"",cat:"",emp:"",lim:100};
-const LOG_KINDS=Object.keys(KIND);
-let logSeq=0;
-function vLog(){
-  const mgr=myLocs().length>1;
-  S.logQ=S.logQ||"";S.logKind=S.logKind||"";logF.lim=100;
-  const emps=[...new Set(S.names.map(x=>x.name).filter(Boolean))];
-  const defs=()=>[...(mgr?[{k:"loc",opts:locOpts()}]:[]),{k:"per",opts:[...PERIOD,["x","فترة محددة"]]},...(logF.per==="x"?[{k:"from",type:"date",t:"من"},{k:"to",type:"date",t:"إلى"}]:[]),{k:"dir",opts:[["","داخل وخارج"],["in","داخل بس"],["out","خارج بس"]]},{k:"cat",opts:catOpts(false)},{k:"emp",opts:[["","كل الموظفين"],...emps.map(e=>[e,e])]}];
-  $("#main").innerHTML=`<h2>الحركة</h2>
-  <div class="search"><input type="search" id="lq" placeholder="صنف، كود، أو اسم موظف" value="${esc(S.logQ)}"></div>
-  <div class="chips" id="kch"></div><div id="lf"></div><div class="muted" id="lsum" style="margin-bottom:8px"></div>
-  <div id="lb" class="muted">جاري التحميل...</div>`;
-  const kinds=()=>{$("#kch").innerHTML=[["","الكل"],...LOG_KINDS.map(k=>[k,KIND[k][0]])].map(([k,t])=>`<button class="chip ${S.logKind===k?"on":""}" data-k="${k}">${esc(t)}</button>`).join("");
-    $("#kch").querySelectorAll(".chip").forEach(b=>b.onclick=()=>{S.logKind=b.dataset.k;logF.lim=100;kinds();loadLog()})};
-  const bar=()=>fbar($("#lf"),logF,defs(),k=>{if(k==="per"||k===undefined){if(logF.per!=="x")logF.from=logF.to="";bar()}logF.lim=100;loadLog()});
-  $("#lq").oninput=e=>{S.logQ=e.target.value;clearTimeout(S.logT);S.logT=setTimeout(()=>{logF.lim=100;loadLog()},300)};
-  kinds();bar();loadLog();
-}
-async function loadLog(){
-  const seq=++logSeq,mine=myLocs();
-  let q=sb.from("movements").select("*",{count:"exact"}).order("created_at",{ascending:false}).range(0,logF.lim-1);
-  if(mine.some(l=>l.id===logF.loc))q=q.eq("location_id",logF.loc);else if(!isMgr())q=q.in("location_id",mine.map(l=>l.id));
-  if(S.logKind)q=q.eq("kind",S.logKind);
-  if(logF.dir)q=logF.dir==="in"?q.gt("qty",0):q.lt("qty",0);
-  if(logF.emp)q=q.eq("employee",logF.emp);
-  if(logF.per==="x"){if(logF.from)q=q.gte("created_at",dayStart(logF.from));if(logF.to)q=q.lt("created_at",dayStart(logF.to,1))}
-  else q=byPeriod(q,"created_at",logF.per);
-  if(logF.cat)q=q.in("product_id",S.prods.filter(p=>p.category===logF.cat).map(p=>p.id));
-  const nq=norm(S.logQ);
-  if(nq){
-    const ids=S.prods.filter(p=>matchP(p,S.logQ)||norm(p.name+" "+(p.size_label||"")+" "+p.code).includes(nq)).map(p=>p.id);
-    const safe=S.logQ.replace(/[^\p{L}\p{N} ]/gu," ").trim();
-    const em=S.names.map(x=>x.name).filter(n=>n&&norm(n).includes(nq)).map(n=>`"${n.replace(/["\\]/g,"")}"`);
-    const or=[...(ids.length?[`product_id.in.(${ids.join(",")})`]:[]),...(safe?[`employee.ilike."*${safe}*"`]:[]),...(em.length?[`employee.in.(${em.join(",")})`]:[])];
-    q=or.length?q.or(or.join(",")):q.in("product_id",[]);
-  }
-  const {data,error,count}=await q;
-  if(seq!==logSeq||!$("#lb"))return;
-  if(error){$("#lsum").textContent="";$("#lb").outerHTML=`<div id="lb" class="muted">${esc(error.message)}</div>`;return}
-  const l=data||[],tot=count??l.length,inn=l.reduce((a,m)=>a+(m.qty>0?m.qty:0),0),out=l.reduce((a,m)=>a+(m.qty<0?-m.qty:0),0);
-  $("#lsum").textContent=l.length?`${tot>l.length?"معروض "+num(l.length)+" من "+num(tot):num(tot)} حركة · داخل ${num(inn)} · خارج ${num(out)}${tot>l.length?" (في المعروض بس)":""}`:"";
-  $("#lb").outerHTML=`<div id="lb"><div class="table-wrap" style="max-height:70vh"><table><thead><tr><th>الوقت</th><th>المكان</th><th>النوع</th><th class="l">الصنف</th><th>الكمية</th></tr></thead><tbody>${l.map(m=>{const k=KIND[m.kind]||[m.kind,""];const p=S.byId.get(m.product_id);return `<tr><td>${esc(new Date(m.created_at).toLocaleString("ar-EG-u-nu-latn",{dateStyle:"short",timeStyle:"short",timeZone:"Africa/Cairo"}))}</td><td>${esc(locName(m.location_id))}</td><td><span class="tag ${k[1]}">${esc(k[0])}</span></td><td class="l">${esc(p?.name||"صنف موقوف")} <span class="muted">${esc(p?.size_label||"")}</span>${m.employee?`<div class="muted">${esc(m.employee)}</div>`:""}</td><td dir="ltr"><b>${m.qty>0?"+":""}${m.qty}</b></td></tr>`}).join("")||`<tr><td colspan="5" class="muted">مفيش حركة مطابقة</td></tr>`}</tbody></table></div>${tot>l.length?`<button class="wmore" id="lmore">عرض المزيد</button>`:""}</div>`;
-  if($("#lmore"))$("#lmore").onclick=e=>{e.target.disabled=true;logF.lim+=200;loadLog()};
-}
 window.addEventListener('error',e=>{window.__err=(window.__err||[]).concat(String(e.message||e))});
 
 /* ================= v2: payment methods, staff withdrawals, vouchers, returns, review ================= */
