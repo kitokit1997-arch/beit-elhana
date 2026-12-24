@@ -13,7 +13,7 @@
 <script src="qrcode.js?v=1.4.4" defer></script>
 <script src="ui.js?v=9" defer></script>
 <script src="receipt.js?v=9" defer></script>
-<script src="bill.js?v=1" defer></script>
+<script src="bill.js?v=2" defer></script>
 <script type="module">preview()</script>
 <script src="supabase.js?v=2.121.0" defer></script>
 <script type="module">start()</script>
@@ -258,7 +258,7 @@ main.enter{animation:rise .16s var(--ease)}.top .logo.hello{animation:hello .8s 
 <div id="root"><div class="app"><header class="top"><img class="logo" src="brand.webp" alt="بيت الهنا" width="54" height="50"></header><main class="muted">جاري التحميل...</main></div></div>
 <link rel="stylesheet" href="ui.css?v=9">
 <link rel="stylesheet" href="receipt.css?v=9">
-<link rel="stylesheet" href="bill.css?v=1">
+<link rel="stylesheet" href="bill.css?v=2">
 <link rel="stylesheet" href="land.css?v=2">
 <link rel="stylesheet" href="look.css?v=1">
 <div class="toast" id="toast"></div>
@@ -436,7 +436,7 @@ function renderLogin(msg){
     S.view=null;navCur={i:navCur.i};freshLogin=true;boot()};
 }
 /* ---------- shell ---------- */
-const PAGE_T={sell:"بيع",ord:"طلبات الموقع",move:"المخزون",stock:"مخزون الفرع",all:"المخزون",prod:"الأصناف",sup:"الموردين",review:"عكس الأذونات",cust:"العملاء",revs:"آراء العملاء",fb:"شكاوى ومقترحات",exp:"المصروفات",close:"التقفيلة",rep:"التقرير",log:"الحركة",people:"الموظفين",jobs:"الوظايف والصلاحيات",disc:"الخصومات",zones:"مناطق الشحن",set:"الإعدادات",me:"صفحتي",od:"أوبن داي",locs:"الفروع"};
+const PAGE_T={sell:"بيع",ord:"طلبات الموقع",move:"المخزون",stock:"مخزون الفرع",all:"المخزون",prod:"الأصناف",sup:"الموردين",review:"عكس الأذونات",cust:"العملاء",revs:"آراء العملاء",fb:"شكاوى ومقترحات",exp:"المصروفات",close:"التقفيلة",rep:"التقرير",log:"الحركة",people:"الموظفين",jobs:"الوظايف",disc:"الخصومات",zones:"مناطق الشحن",set:"الإعدادات",me:"صفحتي",od:"أوبن داي",locs:"الفروع"};
 const PAGE_SHORT={stock:"الرصيد",all:"الأرصدة",review:"عكس إذن",revs:"الآراء",fb:"الشكاوى",close:"التقفيلة",log:"السجل",jobs:"الوظايف",zones:"الشحن"};
 /* الصفحات موزعة على ملفات بتتحمّل بعد ده، فبنوصلها بالاسم */
 const PAGE_FN={sell:"vSell",ord:"vOrders",move:"vMove",stock:"vStock",all:"vAll",prod:"vProd",sup:"vSup",review:"vReview",cust:"vCust",revs:"vRevs",fb:"vFb",exp:"vExp",close:"vClose",rep:"vRep",log:"vLog",people:"vPeople",jobs:"vJobs",disc:"vDisc",zones:"vZones",set:"vSet",me:"vMe",od:"vOd",locs:"vLocs"};
