@@ -39,5 +39,9 @@
 .od-nm{flex:1;min-width:0;display:flex;flex-direction:column}
 .od-num{display:flex;flex-direction:column;align-items:center;min-width:44px;font-size:12px;color:var(--muted)}
 .od-num b{font-size:17px;color:var(--ink)}
+/* إضافة فئة كاملة */
+.od-bulk{display:flex;align-items:flex-end;gap:8px;margin-bottom:8px;padding:10px;border-radius:18px;background:var(--sand)}
+.od-bulk label{flex:0 0 104px;font-size:13px;font-weight:700}.od-bulk input{min-height:46px;padding:6px 8px;text-align:center}
+.od-bulk .btn{flex:1;min-width:0;min-height:46px;padding:6px 12px;font-size:14px;line-height:1.4}
 /* الموبايل بالعرض: زرار الحفظ في مكانه آخر الصفحة، عشان الثوابت ما تاكلش الشاشة */
 @media (orientation:landscape) and (max-height:500px){#odroot .mvbar{position:static}}

@@ -459,23 +459,7 @@ function ppAttendForm(st,d,del,done){
   });
 }
 
-/* ---------- الوظايف والصلاحيات ---------- */
-async function vJobs(){
-  if(!can("jobs")){toast("مش مسموح",true);return}
-  const seq=++ppSeq;
-  $("#main").innerHTML=`<div id="pproot"><div class="row pp-head"><h2 class="sp">الوظايف والصلاحيات</h2>${isMgr()?`<button class="btn" id="ppnj" disabled>وظيفة جديدة</button>`:""}</div>
-  <div class="muted">كل موظف بياخد صلاحيات وظيفته، إلا لو متحدد له صلاحيات مخصصة.</div><div id="ppjl" class="muted">جاري التحميل...</div></div>`;
-  try{
-    const jobs=await ppRpc("app_jobs");
-    if(seq!==ppSeq||!$("#ppjl"))return;
-    ppJobs=(jobs||[]).sort((a,b)=>(a.sort||0)-(b.sort||0));
-  }catch(e){if(seq===ppSeq&&$("#ppjl"))$("#ppjl").textContent=e.message;return}
-  if($("#ppnj")){$("#ppnj").disabled=false;$("#ppnj").onclick=()=>ppJobForm(null)}
-  $("#ppjl").className="pp-jobs";
-  $("#ppjl").innerHTML=ppJobs.map(j=>`<article class="card"><div class="row pp-head"><h3 class="sp">${esc(j.name)}</h3>${isMgr()&&j.key!=="gm"?`<button type="button" class="chip" data-j="${esc(j.key)}">تعديل</button>`:""}</div>
-    <div class="muted">عدد الموظفين: ${num(j.people||0)} · ${j.all_locs||j.key==="gm"?"كل الفروع":"فرعه بس"}</div>${j.key==="gm"?`<div class="pp-full">صلاحية كاملة على كل الصفحات</div>`:ppMatrix(j.perms||{})}</article>`).join("");
-  document.querySelectorAll("#ppjl [data-j]").forEach(b=>b.onclick=()=>ppJobForm(ppJobs.find(j=>j.key===b.dataset.j)));
-}
+/* ---------- ملخص الصلاحيات في «بياناتي». جدول الوظايف في admin.js ---------- */
 function ppMatrix(perms){
   const hidden=[];
   const body=PERM_SECTIONS.map(([t,keys])=>{
@@ -484,18 +468,4 @@ function ppMatrix(perms){
   }).join("");
   if(!body)return `<div class="pp-full">مفيش صفحات ظاهرة</div>`;
   return body+(hidden.length?`<div class="muted pp-hidden">مخفي: ${esc(hidden.join("، "))}</div>`:"");
-}
-function ppJobForm(j){
-  const key=j?j.key:"job_"+uid().slice(0,8);
-  ppSheetOpen(j?"تعديل وظيفة":"وظيفة جديدة",`<h2>${j?"تعديل وظيفة":"وظيفة جديدة"}</h2>
-  ${j?`<div class="muted">التغيير بيسري على كل اللي على الوظيفة دي ومالهمش صلاحيات مخصصة.</div>`:""}<div class="pp-form">
-  <label>اسم الوظيفة<input type="text" id="ppjn" value="${esc(j?j.name:"")}"></label>
-  <label class="pp-check"><input type="checkbox" id="ppja" ${j&&j.all_locs?"checked":""}>كل الفروع</label>
-  <div id="ppjp"></div></div>${ppButtons("حفظ")}`);
-  const perms=ppPermEditor($("#ppjp"),(j&&j.perms)||{});
-  ppBusy($("#ppok"),async()=>{
-    const name=$("#ppjn").value.trim();if(!name){toast("اكتب اسم الوظيفة",true);return}
-    await ppRpc("app_job_save",{p_key:key,p_name:name,p_all_locs:$("#ppja").checked,p_perms:perms()});
-    closeSheet();toast("اتحفظ");vJobs();
-  });
 }

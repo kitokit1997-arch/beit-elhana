@@ -5,7 +5,7 @@
 .pp-head{flex-wrap:wrap}
 .pp-head h2,.pp-head h3{min-width:0}
 
-.pp-list,.pp-jobs{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));align-items:start;margin-top:10px}
+.pp-list{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));align-items:start;margin-top:10px}
 .pp-item{display:flex;align-items:center;gap:12px;width:100%;min-width:0;text-align:start;background:#fff;border:1px solid var(--line);border-radius:16px;padding:10px 12px}
 .pp-item .tag{flex:0 0 auto}
 .pp-main{display:flex;flex-direction:column;flex:1;min-width:0}

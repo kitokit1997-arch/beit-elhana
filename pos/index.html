@@ -379,7 +379,7 @@ const PAGE_NEEDS={move:["sups"],sup:["sups"],log:["names"],ord:["settings"],zone
 let needs={};
 function need(k){const n=needs;return n[k]??=LOADERS[k]().then(()=>{n[k].done=true},e=>{delete n[k];throw e})}
 /* ملفات باقي الصفحات: بتتحمّل بالترتيب بعد ما الشاشة الأولى تظهر، أو قبلها لو الصفحة المفتوحة محتاجاها */
-const EXTRA=["move","money","people","cust","close","notif","rep","disc","od"],extraDone={};
+const EXTRA=["move","money","people","cust","close","notif","rep","disc","od","admin"],extraDone={};
 function extras(){return extras.p??=Promise.all(EXTRA.map(n=>extraDone[n]||new Promise((ok,no)=>{
   document.body.insertAdjacentHTML("beforeend",`<link rel="stylesheet" href="${n}.css?v=8">`);
   const s=document.createElement("script");s.src=n+".js?v=8";s.async=false;
@@ -435,11 +435,11 @@ function renderLogin(msg){
     S.view=null;navCur={i:navCur.i};freshLogin=true;boot()};
 }
 /* ---------- shell ---------- */
-const PAGE_T={sell:"بيع",ord:"طلبات الموقع",move:"المخزون",stock:"مخزون الفرع",all:"المخزون",prod:"الأصناف",sup:"الموردين",review:"عكس الأذونات",cust:"العملاء",revs:"آراء العملاء",fb:"شكاوى ومقترحات",exp:"المصروفات",close:"التقفيلة",rep:"التقرير",log:"الحركة",people:"الموظفين",jobs:"الوظايف والصلاحيات",disc:"الخصومات",zones:"مناطق الشحن",set:"الإعدادات",me:"صفحتي",od:"أوبن داي"};
+const PAGE_T={sell:"بيع",ord:"طلبات الموقع",move:"المخزون",stock:"مخزون الفرع",all:"المخزون",prod:"الأصناف",sup:"الموردين",review:"عكس الأذونات",cust:"العملاء",revs:"آراء العملاء",fb:"شكاوى ومقترحات",exp:"المصروفات",close:"التقفيلة",rep:"التقرير",log:"الحركة",people:"الموظفين",jobs:"الوظايف والصلاحيات",disc:"الخصومات",zones:"مناطق الشحن",set:"الإعدادات",me:"صفحتي",od:"أوبن داي",locs:"الفروع"};
 const PAGE_SHORT={stock:"الرصيد",all:"الأرصدة",review:"عكس إذن",revs:"الآراء",fb:"الشكاوى",close:"التقفيلة",log:"السجل",jobs:"الوظايف",zones:"الشحن"};
 /* الصفحات موزعة على ملفات بتتحمّل بعد ده، فبنوصلها بالاسم */
-const PAGE_FN={sell:"vSell",ord:"vOrders",move:"vMove",stock:"vStock",all:"vAll",prod:"vProd",sup:"vSup",review:"vReview",cust:"vCust",revs:"vRevs",fb:"vFb",exp:"vExp",close:"vClose",rep:"vRep",log:"vLog",people:"vPeople",jobs:"vJobs",disc:"vDisc",zones:"vZones",set:"vSet",me:"vMe",od:"vOd"};
-const GROUPS=[["sell","بيع","sell",["sell"]],["ord","الطلبات","bag",["ord"]],["inv","المخزون","box",["move","stock","all","prod","sup","review","od"]],["close","التقفيلة","close",["close"]],["exp","المصروفات","exp",["exp"]],["cust","العملاء","cust",["cust","revs","fb"]],["money","الحسابات","rep",["rep","log"]],["admin","الإدارة","gear",["people","jobs","disc","zones","set"]]];
+const PAGE_FN={sell:"vSell",ord:"vOrders",move:"vMove",stock:"vStock",all:"vAll",prod:"vProd",sup:"vSup",review:"vReview",cust:"vCust",revs:"vRevs",fb:"vFb",exp:"vExp",close:"vClose",rep:"vRep",log:"vLog",people:"vPeople",jobs:"vJobs",disc:"vDisc",zones:"vZones",set:"vSet",me:"vMe",od:"vOd",locs:"vLocs"};
+const GROUPS=[["sell","بيع","sell",["sell"]],["ord","الطلبات","bag",["ord"]],["inv","المخزون","box",["move","stock","all","prod","sup","review","od"]],["close","التقفيلة","close",["close"]],["exp","المصروفات","exp",["exp"]],["cust","العملاء","cust",["cust","revs","fb"]],["money","الحسابات","rep",["rep","log"]],["admin","الإدارة","gear",["people","jobs","locs","disc","zones","set"]]];
 /* حركة المخزون 3 صفحات في نفس الشريط، وكل واحدة ليها صلاحيتها */
 const MV_TABS=[["receive","استلام","move_recv"],["issue","صرف","move_issue"],["ret","مرتجع","move_ret"]];
 const groupOf=v=>(GROUPS.find(g=>g[3].includes(v))||[""])[0];
@@ -459,7 +459,7 @@ function locPick(host,onchange){
   host.innerHTML=`<select class="locpick" aria-label="الفرع">${ls.map(l=>`<option value="${esc(l.id)}" ${l.id===S.loc?"selected":""}>${esc(locShort(l.id))}</option>`).join("")}</select>`;
   host.firstElementChild.onchange=e=>{S.loc=e.target.value;if(S.cart.size){S.cart.clear();S.gifts.clear();S.saleReq=null;S.paid="";toast("السلة فضيت عشان الفرع اتغيّر")}onchange()};
 }
-const pageOk=p=>can(p)||(p==="od"&&permLv("set")>=2)||(p==="exp"&&can("wd"))||(p==="close"&&(can("rep")||canEdit("sell")));
+const pageOk=p=>can(p)||(p==="od"&&permLv("set")>=2)||(p==="locs"&&(can("rep")||permLv("set")>=2))||(p==="exp"&&can("wd"))||(p==="close"&&(can("rep")||canEdit("sell")));
 /* "الأرصدة" فيها كل الأماكن، فاللي معاه الصفحة دي مش محتاج "مخزون الفرع" */
 function navGroups(){return GROUPS.map(([k,t,icon,ps])=>({k,t,icon,pages:ps.filter(p=>pageOk(p)&&!(p==="stock"&&can("all")))})).filter(g=>g.pages.length)}
 function bottomTabs(){const c=groupOf(S.view);
@@ -1402,38 +1402,6 @@ async function vRevs(){
     data=d||[];paint()};
   fbar($("#rvf"),rvState,[{k:"st",opts:[["","كل الآراء"],["on","ظاهر"],["off","مخفي"]]},{k:"pr",opts:[["","كل المنتجات"],["prod","عن منتج"],["gen","عن بيت الهنا"]]}],paint);
   $("#rvq").oninput=e=>{rvState.q=e.target.value;paint()};if($("#rva"))$("#rva").onclick=()=>form();load();
-}
-/* ---------- مناطق وأسعار الشحن (بتظهر في الموقع) ---------- */
-function vZones(){
-  let l=Object.entries(zonesNow()).sort((a,b)=>(a[1].sort??a[1].fee)-(b[1].sort??b[1].fee)).map(([k,z])=>({k,label:z.label||"",fee:z.fee,eta:z.eta||"",areas:(z.areas||[]).join("، ")}));
-  $("#main").innerHTML=`<h2>مناطق الشحن</h2><div class="muted" style="margin-bottom:10px">السعر والأماكن دي اللي العميل بيختار منها في الموقع. افصل بين الأماكن بفاصلة.</div>
-  <fieldset class="plain" ${canEdit("zones")?"":"disabled"}><div id="zl"></div><button class="btn ghost" id="za">إضافة منطقة</button><button class="btn" id="zs" style="margin-top:10px;width:100%">حفظ الأسعار والأماكن</button></fieldset>`;
-  const read=()=>{document.querySelectorAll("#zl [data-z]").forEach(c=>{const z=l[c.dataset.z];c.querySelectorAll("[data-k]").forEach(i=>z[i.dataset.k]=i.value)})};
-  const draw=()=>{$("#zl").innerHTML=l.map((z,i)=>`<div class="card" data-z="${i}" style="margin-bottom:10px"><div class="row" style="flex-wrap:wrap">
-    <label class="sp" style="min-width:150px">المنطقة<input type="text" data-k="label" value="${esc(z.label)}"></label>
-    <label style="width:110px">السعر (ج.م.)<input type="number" min="0" step="1" inputmode="numeric" data-k="fee" value="${esc(z.fee)}"></label>
-    <label style="width:150px">مدة التوصيل<input type="text" data-k="eta" value="${esc(z.eta)}"></label></div>
-    <label>الأماكن<textarea rows="2" data-k="areas">${esc(z.areas)}</textarea></label>
-    <button class="chip" data-zx="${i}" style="margin-top:8px">حذف المنطقة</button></div>`).join("")||`<div class="muted">مفيش مناطق</div>`;
-    $("#zl").querySelectorAll("[data-zx]").forEach(b=>b.onclick=()=>{if(!b.dataset.sure){b.dataset.sure="1";b.textContent="متأكد؟ اضغط تاني";return}read();l.splice(b.dataset.zx,1);draw()})};
-  draw();
-  $("#za").onclick=()=>{read();l.push({k:"z"+Date.now().toString(36),label:"",fee:"",eta:"",areas:""});draw();$("#zl [data-z]:last-child input").focus()};
-  $("#zs").onclick=async()=>{
-    read();const out={},seen=new Map();
-    if(!l.length){toast("لازم منطقة واحدة على الأقل",true);return}
-    for(const [i,z] of l.entries()){
-      const label=z.label.trim(),fee=Number(z.fee),areas=[...new Set(z.areas.split(/[،,\n]/).map(a=>a.trim()).filter(Boolean))];
-      if(!label){toast("اكتب اسم المنطقة",true);return}
-      if(String(z.fee).trim()===""||!(fee>=0)){toast("اكتب سعر صحيح لـ"+label,true);return}
-      if(!areas.length)areas.push(label);
-      for(const a of areas){if(seen.has(a)){toast(a+" مكتوبة في "+seen.get(a)+" و"+label,true);return}seen.set(a,label)}
-      out[z.k]={label,fee,eta:z.eta.trim(),sort:i+1,areas};
-    }
-    $("#zs").disabled=true;
-    const v=JSON.stringify(out),{error}=await sb.rpc("app_setting_set",{p_key:"site_shipping_zones",p_value:v});
-    if($("#zs"))$("#zs").disabled=false;
-    if(error){toast(error.message,true);return}
-    S.settings.set("site_shipping_zones",v);toast("اتحفظت، وبقت ظاهرة في الموقع");if(S.view==="zones")vZones()};
 }
 function labelSheet(pid){
   const p=S.byId.get(pid)||(S.prodAll||[]).find(x=>x.id===pid);if(!p)return;
