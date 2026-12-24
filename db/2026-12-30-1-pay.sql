@@ -1,4 +1,4 @@
--- دفعة 7: مرتبات الموظفين: إعدادات بتاريخ سريان، إجازات بإذن، كشف الشهر، والاعتماد والصرف.
+-- دفعة 7: مرتبات الموظفين: إعدادات بتاريخ سريان، إجازات بإذن، سحب من المرتب، كشف الشهر، والاعتماد والصرف.
 -- بيتشغل بعد 2026-12-29-1-batch6.sql. جداول ودوال جديدة بس، ومفيش بيانات أو دوال موجودة بتتغير، والتشغيل أكتر من مرة آمن.
 -- المرتب يشوفه صاحبه والمدير بس (مش صلاحية people).
 begin;
@@ -105,9 +105,11 @@ language sql stable security definer set search_path to 'public' as $$
       jsonb_agg(jsonb_build_object('day',dy,'state',st,'in_at',in_at,'out_at',out_at,'hours',round((extract(epoch from out_at - in_at)/3600)::numeric,2),
         'late_min',case when st = 'late' then mins else 0 end,'note',note) order by dy) days from dd),
   -- المرتجع على صاحب الفاتورة في شهر المرتجع (عشان النسبة)، مش على اللي عمل المرتجع
-  s as (select coalesce(sum(x.total),0) v from sales x, r where x.user_id = p_user and x.created_at >= r.a and x.created_at < r.b),
-  rt as (select coalesce(sum(x.total),0) v from r, returns x join sales z on z.id = x.sale_id
-    where z.user_id = p_user and x.status = 'posted' and x.created_at >= r.a and x.created_at < r.b),
+  -- فواتير طلبات الموقع (ومرتجعاتها) مش محسوبة: اللي بيسلّم مش هو اللي باع. بتبان لوحدها في web_net
+  s as (select coalesce(sum(y.total) filter (where not web),0) v, coalesce(sum(y.total) filter (where web),0) wv from (select x.total, exists(select 1 from orders o where o.sale_id = x.id) web
+    from sales x, r where x.user_id = p_user and x.created_at >= r.a and x.created_at < r.b) y),
+  rt as (select coalesce(sum(y.total) filter (where not web),0) v, coalesce(sum(y.total) filter (where web),0) wv from (select x.total, exists(select 1 from orders o where o.sale_id = z.id) web
+    from r, returns x join sales z on z.id = x.sale_id where z.user_id = p_user and x.status = 'posted' and x.created_at >= r.a and x.created_at < r.b) y),
   aj as (select coalesce(sum(x.amount) filter (where kind = 'bonus'),0) b, coalesce(sum(x.amount) filter (where kind = 'deduct'),0) d,
       coalesce(jsonb_agg(jsonb_build_object('day',x.day,'amount',x.amount,'note',x.note) order by x.day, x.created_at, x.id) filter (where kind = 'bonus'),'[]') bl,
       coalesce(jsonb_agg(jsonb_build_object('day',x.day,'amount',x.amount,'note',x.note) order by x.day, x.created_at, x.id) filter (where kind = 'deduct'),'[]') dl
@@ -120,7 +122,7 @@ language sql stable security definer set search_path to 'public' as $$
       round((s.v - rt.v) * coalesce(c.sale_pct,0) / 100, 2) cm, k.ab * coalesce(c.absence_amount,0) atot, k.lt * coalesce(c.late_amount,0) ltot from c, s, rt, k),
   z as (select m.base + m.cm + aj.b gross, aj.d + m.atot + m.ltot + wd.v ded from m, aj, wd)
   select jsonb_build_object('user_id',p_user,'year',extract(year from r.d1)::int,'month',extract(month from r.d1)::int,'configured',c.ok,'ended',r.d2 <= r.today,
-    'base',m.base,'sales_total',s.v,'returns_total',rt.v,'sales_net',m.sn,'sale_pct',m.pct,'commission',m.cm,'bonus',aj.b,'deduct',aj.d,
+    'base',m.base,'sales_total',s.v,'returns_total',rt.v,'sales_net',m.sn,'web_net',s.wv - rt.wv,'sale_pct',m.pct,'commission',m.cm,'bonus',aj.b,'deduct',aj.d,
     'absence_days',k.ab,'absence_amount',m.aa,'absence_total',m.atot,'late_days',k.lt,'late_minutes',k.lm,'late_amount',m.la,'late_total',m.ltot,
     'salary_withdrawals',wd.v,'gross',z.gross,'total_deduct',z.ded,'net',z.gross - z.ded,'bonuses',aj.bl,'deducts',aj.dl,'withdrawals',wd.l,
     'days',k.days,'present_days',k.pr,'leave_days',k.lv,'work_days',k.pr + k.ab,
@@ -209,6 +211,22 @@ begin
   return jsonb_build_object('day',p_day,'on',p_on,'note',nt);
 end $$;
 
+-- ========== سحب منتجات بنوعه: شخصي أو من المرتب ==========
+-- نفس app_withdraw_add وصلاحياتها، والنوع بارامتر
+create or replace function public.app_withdraw_add_v2(p_location text, p_person uuid, p_items jsonb, p_note text, p_request uuid default null, p_kind text default 'personal') returns uuid
+language plpgsql security definer set search_path to 'public' as $$
+declare who uuid := coalesce(p_person, auth.uid());
+begin
+  perform need('wd',2); perform need_loc(p_location);
+  if p_kind is null or p_kind not in ('personal','salary') then raise exception 'نوع السحب غير صحيح'; end if;
+  if nullif(trim(coalesce(p_note,'')),'') is null then raise exception 'اكتب السبب'; end if;
+  if who <> auth.uid() then
+    perform need('people',1);
+    if not can_person(who::text,1) or not exists(select 1 from profiles where user_id = who and active) then raise exception 'الشخص ده مش متاح'; end if;
+  end if;
+  return _withdraw_post(p_location, p_kind, who, _person_json(who)->>'name', p_items, p_note, null, p_request);
+end $$;
+
 -- ========== كشف الشهر ==========
 create or replace function public.app_pay_month(p_user uuid, p_year int, p_month int) returns jsonb
 language plpgsql stable security definer set search_path to 'public' as $$
@@ -282,7 +300,7 @@ end $$;
 
 do $$ declare f record; begin
   for f in select oid::regprocedure p, proname n from pg_proc where pronamespace = 'public'::regnamespace and (proname ~ '^_pay_(month1|can|boss|eff|set_json|calc|view|lock)$'
-      or proname in ('app_pay_set','app_pay_get','app_leave_set','app_pay_month','app_pay_approve','app_pay_paid','app_pay_reopen','app_pay_all')) loop
+      or proname in ('app_pay_set','app_pay_get','app_leave_set','app_withdraw_add_v2','app_pay_month','app_pay_approve','app_pay_paid','app_pay_reopen','app_pay_all')) loop
     execute format('revoke all on function %s from public, anon, authenticated', f.p);
     if f.n ~ '^app_' then execute format('grant execute on function %s to authenticated', f.p); end if;
   end loop;
