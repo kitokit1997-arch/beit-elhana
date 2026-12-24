@@ -60,9 +60,9 @@ function odPicker(host,d,onChange){
   const have=id=>getQty(d.source,id);
   let only=false;
   /* الكمية واللون بيترسموا على الصف نفسه، من غير ما يتبني من جديد والخانة مفتوحة */
-  const paint=()=>host.querySelectorAll(".od-step").forEach(s=>{const id=s.dataset.p,q=d.items.get(id)||0,row=s.closest(".prow"),i=s.querySelector("input");
+  const paint=()=>{bulkPaint();host.querySelectorAll(".od-step").forEach(s=>{const id=s.dataset.p,q=d.items.get(id)||0,row=s.closest(".prow"),i=s.querySelector("input");
     if(i.value!==String(q||""))i.value=q||"";
-    row.classList.toggle("od-short",q>have(id));row.classList.toggle("od-on",q>0&&q<=have(id))});
+    row.classList.toggle("od-short",q>have(id));row.classList.toggle("od-on",q>0&&q<=have(id))})};
   const set=(id,n)=>{
     n=Math.max(0,Math.floor(Number(n)||0));
     const max=Math.max(0,have(id));
@@ -72,13 +72,30 @@ function odPicker(host,d,onChange){
     onChange();
   };
   const st={q:"",cat:""};
+  /* الفئة كلها مرة واحدة: كمية لكل صنف، أو كل المتاح لو الخانة فاضية */
+  const inCat=()=>S.prods.filter(p=>!isBundle(p.id)&&have(p.id)>0&&(!st.cat||p.category===st.cat));
+  const allIn=l=>l.length>0&&l.every(p=>d.items.has(p.id));
+  const bulkPaint=()=>{const b=host.querySelector("[data-all]");if(!b)return;const l=inCat(),off=allIn(l);
+    b.textContent=(off?"شيل كل ":"إضافة كل ")+(st.cat||"المنتجات")+` (${num(l.length)})`;b.disabled=!l.length;b.classList.toggle("ghost",off)};
+  const bulk=()=>{
+    const l=inCat(),i=host.querySelector("[data-each]"),each=Math.floor(Number(i.value)||0);
+    if(allIn(l)){l.forEach(p=>d.items.delete(p.id));toast("اتشال "+num(l.length)+" صنف")}
+    else{
+      if(i.value!==""&&each<1){toast("اكتب كمية من 1 أو أكتر، أو سيبها فاضية لكل المتاح",true);i.focus();return}
+      let less=0;
+      for(const p of l){if(d.items.has(p.id))continue;const h=have(p.id),n=each?Math.min(each,h):h;if(each>h)less++;d.items.set(p.id,n)}
+      toast("اتضافت "+(st.cat||"كل المنتجات")+(less?`. ${num(less)} صنف أقل من ${num(each)}، فاتاخد المتاح`:""));
+    }
+    d.req=null;pl.redraw();onChange();
+  };
   const pl=prodList(host,{st,loc:d.source,showQty:true,stickyTop:false,
     pool:()=>S.prods.filter(p=>!isBundle(p.id)&&(have(p.id)>0||d.items.has(p.id))),
     filter:p=>!only||d.items.has(p.id),
     right:p=>`<div class="step od-step" data-p="${esc(p.id)}"><button type="button" data-om aria-label="نقص ${esc(p.name)}">−</button><input type="number" inputmode="numeric" min="0" placeholder="0" aria-label="كمية ${esc(p.name)}"><button type="button" data-op aria-label="زود ${esc(p.name)}">+</button></div>`,
     onDraw:paint,
-    extra:(el,redraw)=>{el.innerHTML=`<button type="button" class="chip od-only" aria-pressed="false">المختار بس</button>`;
-      const b=el.firstChild;b.onclick=()=>{only=!only;b.classList.toggle("on",only);b.setAttribute("aria-pressed",only);redraw()}}});
+    extra:(el,redraw)=>{el.innerHTML=`<div class="od-bulk"><label>كمية كل صنف<input type="number" data-each inputmode="numeric" min="1" placeholder="كل المتاح"></label><button type="button" class="btn" data-all></button></div><button type="button" class="chip od-only" aria-pressed="false">المختار بس</button>`;
+      el.querySelector("[data-all]").onclick=bulk;
+      const b=el.querySelector(".od-only");b.onclick=()=>{only=!only;b.classList.toggle("on",only);b.setAttribute("aria-pressed",only);redraw()}}});
   host.addEventListener("click",e=>{const b=e.target.closest("[data-om],[data-op]");if(!b)return;
     const id=b.parentElement.dataset.p;set(id,(d.items.get(id)||0)+(b.hasAttribute("data-op")?1:-1))});
   host.addEventListener("input",e=>{const s=e.target.closest(".od-step");if(s&&e.target.value!=="")set(s.dataset.p,e.target.value)});
@@ -116,7 +133,7 @@ async function odNew(v){
       <div class="od-two"><label>من يوم<input type="date" id="odfrom" value="${d.from}" min="${today}"></label><label>لحد يوم<input type="date" id="odto" value="${d.to}" min="${d.from}"></label></div>
       <label>البضاعة هتتسحب من<select id="odsrc">${srcs.map(l=>`<option value="${esc(l.id)}" ${l.id===d.source?"selected":""}>${esc(locShort(l.id))}</option>`).join("")}</select></label></div>
     <h3>الموظفين</h3><div id="odusers">${odWait}</div>
-    <h3>المنتجات</h3><div id="odpl">${odWait}</div>
+    <h3>المنتجات</h3><div class="muted">اختار الفئة وضيفها كلها مرة واحدة، أو ضيف صنف صنف.</div><div id="odpl">${odWait}</div>
     <div class="mvbar"><button type="button" class="btn cta" id="odgo"></button></div>`);
   const paint=()=>{const b=$("#odgo");if(b)b.textContent=d.items.size?`راجع واحفظ · ${num(d.items.size)} صنف، ${num(odPieces(d))} قطعة`:"راجع واحفظ"};
   const dirty=()=>{d.req=null};
@@ -163,7 +180,7 @@ function odReview(d){
     const {error}=await sb.rpc("app_od_create",{p_name:d.name.trim(),p_from:d.from,p_to:d.to,p_source:d.source,p_items:odItems(d),p_users:[...d.users],p_request:d.req});
     if(error){await refreshStock().catch(()=>{});return error}
     odDraft=null;await odRefresh();closeSheet();toast("اتعمل الأوبن داي والبضاعة اتنقلت");
-    if(S.view==="od")navBack();
+    if($("#odroot"))navBack();
   });
 }
 
@@ -189,8 +206,10 @@ async function odOpen(id){
     <div class="od-kpi"><div><span>المبيعات</span><b>${money2(o.sales_total)}</b></div><div><span>الفواتير</span><b>${num(Number(o.sales_count)||0)}</b></div>
       <div><span>المبعوت</span><b>${num(odSum(items,"sent"))}</b></div><div><span>الباقي</span><b>${num(odSum(items,"left"))}</b></div></div>
     ${edit?`<div class="od-btns">${o.source?`<button type="button" class="btn" id="odmore">سحب زيادة</button>`:""}<button type="button" class="btn ghost" id="odedit">تعديل</button>${o.source?`<button type="button" class="btn ghost od-danger" id="odclose">إقفال وإرجاع الباقي</button>`:""}</div>`:""}
+    ${pageOk("locs")&&myLocs().some(l=>l.id===o.location_id)?`<button type="button" class="chip od-back" id="odrep">الأيام والأكثر مبيعًا والصافي</button>`:""}
     <h3>البضاعة</h3>${items.map(x=>{const p=S.byId.get(x.product_id)||{code:""},pic=picOf(p);return `<div class="od-item"><span class="od-pic">${pic?`<img src="${thumb(pic)}" alt="" loading="lazy">`:ic.box}</span>
       <span class="od-nm"><b>${esc(x.name)}</b><span class="muted">${esc(x.size_label||"")}</span></span><span class="od-num"><span>مبعوت</span><b>${num(Number(x.sent)||0)}</b></span><span class="od-num"><span>باقي</span><b>${num(Number(x.left)||0)}</b></span></div>`}).join("")||`<div class="card muted">مفيش بضاعة</div>`}`;
+  if($("#odrep"))$("#odrep").onclick=()=>locOpen(o.location_id);
   if($("#odmore"))$("#odmore").onclick=()=>odMore(o.id);
   if($("#odedit"))$("#odedit").onclick=()=>odEdit(o.id);
   if($("#odclose")){
@@ -200,7 +219,7 @@ async function odOpen(id){
       const {error}=await sb.rpc("app_od_close",{p_id:o.id,p_request:req});
       if(error)return error;
       await odRefresh();closeSheet();toast("اتقفل والباقي رجع");
-      if(S.view==="od")odOpen(o.id);
+      if($("#odroot"))odOpen(o.id);
     });
   }
 }
@@ -224,7 +243,7 @@ async function odMore(id){
       const {error}=await sb.rpc("app_od_add",{p_id:o.id,p_items:odItems(d),p_request:d.req});
       if(error){await refreshStock().catch(()=>{});return error}
       await odRefresh();closeSheet();toast("اتسحبت البضاعة");
-      if(S.view==="od")navBack();
+      if($("#odroot"))navBack();
     });
   };
 }
@@ -246,6 +265,6 @@ async function odEdit(id){
     const {error}=await sb.rpc("app_od_update",{p_id:o.id,p_name:name.trim(),p_from:f,p_to:t,p_users:[...users]});
     if(error){toast(error.message,true);b.disabled=false;return}
     await odRefresh();toast("اتحفظ التعديل");
-    if(S.view==="od")navBack();
+    if($("#odroot"))navBack();
   };
 }
