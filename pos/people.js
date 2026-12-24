@@ -60,9 +60,10 @@ function ppPermEditor(host,perms){
 async function vPeople(){
   if(!can("people")){toast("مش مسموح",true);return}
   const seq=++ppSeq;
-  $("#main").innerHTML=`<div id="pproot"><div class="row pp-head lk-head"><h2 class="sp">الموظفين<small id="ppcnt"></small></h2>${canEdit("people")?`<button class="btn" id="ppnew" disabled>موظف جديد</button>`:""}</div>
+  $("#main").innerHTML=`<div id="pproot"><div class="row pp-head lk-head"><h2 class="sp">الموظفين<small id="ppcnt"></small></h2>${isMgr()?`<button type="button" class="btn ghost" id="pppay">المرتبات</button>`:""}${canEdit("people")?`<button class="btn" id="ppnew" disabled>موظف جديد</button>`:""}</div>
   <div class="search"><input type="search" id="ppq" placeholder="اسم أو رقم" aria-label="دور بالاسم أو الرقم" value="${esc(pplF.q)}"></div><div id="ppf"></div>
   <div id="pplist">${lkLoad(5)}</div></div>`;
+  if($("#pppay"))$("#pppay").onclick=()=>openPayroll("new");
   $("#ppq").oninput=e=>{pplF.q=e.target.value;ppPaintList()};
   try{
     const [list,jobs]=await Promise.all([ppRpc("app_people"),ppRpc("app_jobs")]);
@@ -244,85 +245,184 @@ function ppWhere(p,d,k,label){
   return `<span class="pp-where"><span>${label}: <span class="tag ${cls}">${text}</span></span><a href="https://www.google.com/maps?q=${lat},${lng}" target="_blank" rel="noopener" aria-label="مكان ${label} على الخريطة">الخريطة</a></span>`;
 }
 
-/* ---------- صفحة الموظف ---------- */
+/* ---------- صفحة الموظف ----------
+   فوق: الهوية وحضور النهارده. تحت: الشهر، وأربع تابات (الشهر، الحضور، المرتب، بياناتي). */
+const ppSvg=d=>`<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+const ppIc={ok:ppSvg('<path d="m5 12.500 4.500 4.500L19 7.500"/>'),clock:ppSvg('<circle cx="12" cy="12" r="8.500"/><path d="M12 7.500V12l3 2"/>'),x:ppSvg('<path d="m7 7 10 10M17 7 7 17"/>'),
+  leave:ppSvg('<path d="M12 21V11M4 11.500a8 8 0 0 1 16 0zM12 3.500V2"/>'),off:ppSvg('<path d="M19.500 14.500A8 8 0 0 1 9.500 4.500a8 8 0 1 0 10 10z"/>'),dot:ppSvg('<circle cx="12" cy="12" r="2.500"/>'),
+  warn:ppSvg('<path d="M12 4 2.800 19.500h18.400zM12 10v4.500M12 17v.01"/>'),pay:ppSvg('<rect x="2.500" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.600"/><path d="M6 9.500v.01M18 14.500v.01"/>'),
+  prev:ppSvg('<path d="m9 5 7 7-7 7"/>'),next:ppSvg('<path d="m15 5-7 7 7 7"/>'),cam:ppSvg('<path d="M4 8h3.500L9 5.500h6L16.500 8H20v11H4z"/><circle cx="12" cy="13" r="3.200"/>')};
+/* حالة اليوم: [النص، الأيقونة] */
+const PP_ST={present:["حاضر","ok"],late:["متأخر","clock"],absent:["غايب","x"],leave:["إجازة","leave"],off:["راحة","off"],today:["النهارده","dot"],future:["لسه ما جاش",""],untracked:["من غير تسجيل",""]};
+const ppTag=s=>`<span class="pp-st ${s}">${ppIc[PP_ST[s][1]]||""}${PP_ST[s][0]}</span>`;
+const PP_TABS=[["month","الشهر"],["days","الحضور"],["pay","المرتب"],["info","بياناتي"]];
+const ppMonthBar=()=>`<div class="rp-per pp-per"><button type="button" id="ppprev" aria-label="الشهر اللي فات">${ppIc.prev}</button><b id="ppmon" aria-live="polite"></b><button type="button" id="ppnext" aria-label="الشهر اللي بعده">${ppIc.next}</button></div>`;
+/* آخر شهر كان مفتوح لنفس الشخص: الرجوع بين التابات بيفضل عليه */
+let ppKeep={};
 function vMe(){return ppPerson(S.me.user_id,true)}
 function openPerson(id){return ppPerson(id,false)}
 function ppPerson(id,own){
   const now=cairoDay(0),cur={y:+now.slice(0,4),m:+now.slice(5,7)};
-  const st={id,own,self:id===S.me.user_id,...cur,cur,card:null};
-  $("#main").innerHTML=`<div id="pproot" class="pp">${own?"":`<button type="button" class="chip pp-back" id="ppback">→ رجوع</button>`}<div id="pptop"></div>
-  <div class="pp-month"><button type="button" class="chip" id="ppprev">الشهر اللي فات</button><b id="ppmon" aria-live="polite"></b><button type="button" class="chip" id="ppnext">الشهر اللي بعده</button></div>
-  <div id="ppbody" class="muted">جاري التحميل...</div></div>`;
+  const go=payGo&&payGo.id===id?payGo:null;payGo=null;
+  const back=tabWant||(own?S.tab.k:""),keep=go||(back&&ppKeep.id===id?ppKeep:null);
+  const st={id,own,self:id===S.me.user_id,y:keep?keep.y:cur.y,m:keep?keep.m:cur.m,cur,card:null,pay:null,day:"",seePay:isMgr()||id===S.me.user_id};
+  const tabs=PP_TABS.filter(t=>t[0]!=="pay"||st.seePay).map(([k,t])=>[k,k==="info"&&!own?"البيانات":t]);
+  st.tab=go?go.tab:own&&tabs.some(t=>t[0]===S.tab.k)?S.tab.k:"month";
+  $("#main").innerHTML=`<div id="pproot" class="pp">${own?"":`<button type="button" class="chip pp-back" id="ppback">→ رجوع</button>`}<div id="pptop"><div class="pp-hsk" aria-hidden="true"></div></div>
+  <div class="pp-ctl">${ppMonthBar()}<div id="pptabs"></div></div>
+  <div id="ppbody">${lkLoad(3)}</div></div>`;
   st.root=$("#pproot");
   if(!own)$("#ppback").onclick=()=>{S.view==="people"?vPeople():render()};
-  const move=d=>{const x=new Date(Date.UTC(st.y,st.m-1+d,1));st.y=x.getUTCFullYear();st.m=x.getUTCMonth()+1;ppLoad(st)};
+  const move=d=>{[st.y,st.m]=payMonShift(st.y,st.m,d);st.day="";ppLoad(st)};
   $("#ppprev").onclick=()=>move(-1);
   $("#ppnext").onclick=()=>move(1);
+  subTabs(tabs,st.tab,k=>{st.tab=k;ppBody(st)},$("#pptabs"));
   window.scrollTo(0,0);
   return ppLoad(st);
 }
 async function ppLoad(st){
   if(!st.root.isConnected)return;
-  const seq=++ppSeq,alive=()=>seq===ppSeq&&st.root.isConnected;
-  $("#ppmon").textContent=ppDay(`${st.y}-${String(st.m).padStart(2,"0")}-01`,{month:"long",year:"numeric"});
+  const seq=++ppSeq,alive=()=>seq===ppSeq&&st.root.isConnected,body=$("#ppbody");
+  ppKeep={id:st.id,y:st.y,m:st.m};
+  $("#ppmon").textContent=payMon(payYm(st.y,st.m));
   $("#ppnext").disabled=st.y===st.cur.y&&st.m===st.cur.m;
-  $("#ppbody").setAttribute("aria-busy","true");
+  body.setAttribute("aria-busy","true");if(st.card)body.classList.add("pp-dim");
   try{
-    const c=await ppRpc("app_person_card",{p_user:st.id,p_year:st.y,p_month:st.m});
-    await ppSign([c.person.photo]);
+    const [c,pay]=await Promise.all([ppRpc("app_person_card",{p_user:st.id,p_year:st.y,p_month:st.m}),payLoad(st)]);
+    await ppSign([c.person.photo]).catch(()=>{});
     if(!alive())return;
-    st.card=c;
+    st.card=c;st.pay=pay;
   }catch(e){
     if(!alive())return;
-    $("#ppbody").removeAttribute("aria-busy");$("#ppbody").className="";
-    $("#ppbody").innerHTML=`<div class="card"><div>${esc(e.message)}</div><button type="button" class="btn" id="ppre">جرّب تاني</button></div>`;
-    $("#ppre").onclick=()=>ppLoad(st);
+    st.card=null;body.removeAttribute("aria-busy");body.className="";
+    lkFail(body,e.message,()=>ppLoad(st));
     /* كلمة السر مكانها هنا بس، فما تستناش الكارت */
-    if(st.own){$("#ppbody").insertAdjacentHTML("beforeend",`<button type="button" class="chip" id="pppass">تغيير كلمة السر</button>`);$("#pppass").onclick=changePwSheet}
+    if(st.own){body.insertAdjacentHTML("beforeend",`<button type="button" class="chip" id="pppass">تغيير كلمة السر</button>`);$("#pppass").onclick=changePwSheet}
     return;
   }
-  ppPaint(st);
+  const p=st.card.person;
+  st.manage=!st.own&&canEdit("people")&&(isMgr()||(!st.self&&p.role!=="manager"));
+  st.del=st.manage&&canDel("people");
+  body.removeAttribute("aria-busy");body.className="";
+  ppHero(st);ppBody(st);
 }
-function ppPaint(st){
-  const c=st.card,p=c.person,own=st.own;
-  const manage=!own&&canEdit("people")&&(isMgr()||(!st.self&&p.role!=="manager"));
-  const del=manage&&canDel("people");
+/* الهوية وحضور النهارده */
+function ppHero(st){
+  const c=st.card,p=c.person,own=st.own,t=c.today,on=p.active!==false;
+  const act=own&&on?(!t||!t.in_at?["in","تسجيل حضور"]:!t.out_at?["out","تسجيل انصراف"]:null):null;
+  /* من غير today = مالوش حضور */
+  const now=!on||!t?"":!t.in_at?["wait",own?"لسه ما سجلتش حضور النهارده":"لسه ما سجلش حضور النهارده"]:!t.out_at?["on",`${own?"حضرت":"حضر"} الساعة <b>${ppTime(t.in_at)}</b>`]:["done",`من <b>${ppTime(t.in_at)}</b> لحد <b>${ppTime(t.out_at)}</b>`];
+  $("#pptop").innerHTML=`<section class="rp-lead pp-hero"><div class="pp-id">${own?`<button type="button" class="pp-photo" id="ppphoto" aria-label="تغيير الصورة">${ppPhoto(p)}<i>${ppIc.cam}</i></button><input type="file" id="ppfile" accept="image/*" hidden>`:ppPhoto(p)}
+    <div class="pp-main"><h2 class="${p.name.length>24?"long":""}">${esc(p.name)}</h2><b class="pp-role">${esc(p.job_name||"من غير وظيفة")}</b><span class="pp-br">${esc(ppBranch(p))}</span></div>${on?"":ppStatus(p)}</div>
+    ${now?`<div class="pp-now ${now[0]}"><span class="pp-nowt">${now[0]==="wait"?ppIc.clock:ppIc.ok}<span>${now[1]}${now[0]==="done"&&own?"، شكرًا على تعبك":""}</span></span>${act?`<button type="button" class="btn cta pp-attend" id="ppatt" data-k="${act[0]}">${act[1]}</button><div id="ppgeo" role="status"></div><small class="pp-geonote">مكانك بيتسجل لحظة ما تدوس بس، ومفيش تتبّع طول اليوم.</small>`:""}</div>`:""}</section>`;
+  if(!own)return;
+  $("#ppphoto").onclick=()=>$("#ppfile").click();
+  $("#ppfile").onchange=e=>{const f=e.target.files[0];if(f)ppUpload(st,f)};
+  if($("#ppatt"))ppBusy($("#ppatt"),()=>ppAttend($("#ppatt"),$("#ppgeo"),async()=>{st.y=st.cur.y;st.m=st.cur.m;st.day="";await ppLoad(st)}));
+}
+function ppBody(st){
+  if(!st.card)return;
+  const host=$("#ppbody");
+  ({month:ppMonthTab,days:ppDaysTab,pay:payTab,info:ppInfoTab})[st.tab](st,host);
+  ppWire(st);
+}
+/* بونص وخصم وحذفهم: موجودين في أكتر من تاب */
+function ppWire(st){
   const reload=()=>ppLoad(st);
+  st.root.querySelectorAll("[data-adj]").forEach(b=>b.onclick=()=>ppAdjust(st.card.person,b.dataset.adj,reload));
+  st.root.querySelectorAll("[data-del]").forEach(b=>ppBusy(b,async()=>{
+    if(!confirm("تمسح البند ده؟"))return;
+    await ppRpc("app_adjust_del",{p_id:b.dataset.del});toast("اتمسح");await reload();
+  }));
+  st.root.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{$(`#pptabs [data-t="${b.dataset.go}"]`).click();$(".pp-ctl").scrollIntoView({block:"nearest"})});
+}
+function ppAdjList(st){
+  const adj=st.card.adjust||[];
+  return `<h3>البونص والخصومات</h3>${adj.map(a=>`<div class="pp-row"><span class="pp-main"><span><span class="tag ${a.kind==="bonus"?"in":"out"}">${a.kind==="bonus"?"بونص":"خصم"}</span> <b>${money2(a.amount)}</b></span><span class="muted">${ppDay(a.day)}${a.note?" · "+esc(a.note):""}</span></span>${st.del?`<button type="button" class="chip" data-del="${esc(a.id)}">حذف</button>`:""}</div>`).join("")||`<div class="muted">مفيش بونص ولا خصومات في الشهر ده</div>`}${st.manage?`<div class="pp-tools"><button type="button" class="chip" data-adj="bonus">إضافة بونص</button><button type="button" class="chip" data-adj="deduct">إضافة خصم</button></div>`:""}`;
+}
+
+/* ---------- تاب الشهر ---------- */
+function ppMonthTab(st,host){
+  const c=st.card,s=c.sales||{},d=(st.pay||{}).d,wd=c.withdrawals||[],cnt=num(s.count||0);
+  const net=!st.seePay?"":d&&d.configured?`<button type="button" class="pp-sm net" data-go="pay"><span>صافي المرتب</span>${payTag(d.status)}<b class="${payNet(d)<0?"neg":""}">${payN(d.net)} <small>ج.م.</small></b><i>${ppIc.next}</i></button>`
+    :`<button type="button" class="pp-sm net" data-go="pay"><span>صافي المرتب</span><em>${d?"لسه ما اتحددش":(st.pay||{}).err?"ما اتحمّلش، دوس وجرّب تاني":"بعد تحديث النظام"}</em><i>${ppIc.next}</i></button>`;
+  host.innerHTML=`<div class="pp-sum">${net}
+    <div class="pp-sm sale"><span>المبيعات</span><b>${money(s.total)}</b><small>${cnt} عملية بيع${Number(s.returns)?` · ${num(s.returns)} مرتجع`:""}</small></div>
+    <button type="button" class="pp-sm att" data-go="days"><span>الحضور</span><b>${lkCount(Number(c.days_count)||0,"يوم واحد","يومين","أيام","يوم")}</b><small>${ppHours(c.hours)} ساعة${d&&d.configured?`<br>غياب ${num(d.absence_days||0)} · تأخير ${num(d.late_days||0)}`:""}</small></button></div>
+  <section class="card"><h3>المبيعات يوم بيوم</h3>${ppChart(st,c.daily||[])}</section>
+  ${st.seePay?"":`<section class="card">${ppAdjList(st)}</section>`}
+  <section class="card"><h3>سحب المنتجات</h3>${wd.map(w=>`<div class="pp-row"><span class="pp-main"><b>${(w.items||[]).map(i=>esc(i.name)+" × "+num(i.qty)).join("، ")}</b><span class="muted">${ppDay(String(w.day).slice(0,10))}${w.note?" · "+esc(w.note):""}</span></span><b>${money2(w.total)}</b></div>`).join("")||`<div class="muted">مفيش مسحوبات في الشهر ده</div>`}</section>`;
+}
+
+/* ---------- تاب الحضور ---------- */
+/* أيام الشهر كلها. الحالة من كشف المرتب لو متاح، والأوقات والمكان من سجل الحضور.
+   من غير كشف (قاعدة قديمة، أو صاحب صلاحية الموظفين): حاضر أو من غير تسجيل بس */
+function ppDaysOf(st){
+  const c=st.card,pay=new Map((((st.pay||{}).d||{}).days||[]).map(d=>[String(d.day).slice(0,10),d])),att=new Map((c.days||[]).map(d=>[d.day,d])),now=cairoDay(0);
+  const last=new Date(Date.UTC(st.y,st.m,0)).getUTCDate();
+  return Array.from({length:last},(_,i)=>{
+    const day=payYm(st.y,st.m).slice(0,8)+String(i+1).padStart(2,"0"),a=att.get(day),p=pay.get(day);
+    const state=p&&PP_ST[p.state]?p.state:a?"present":day===now?"today":day>now?"future":"untracked";
+    return {n:i+1,...p,...a,day,state,has:!!a};
+  });
+}
+function ppDaysTab(st,host){
+  const c=st.card,d=(st.pay||{}).d,full=!!(d&&d.configured),days=ppDaysOf(st),now=cairoDay(0);
+  if(!days.some(x=>x.day===st.day))st.day=days.some(x=>x.day===now)?now:([...days].reverse().find(x=>x.has)||days[0]).day;
+  /* الأسبوع بيبدأ السبت */
+  const pad=(new Date(days[0].day+"T00:00:00Z").getUTCDay()+1)%7;
+  const cells=[["حضور",payDaysN(c.days_count||0),"in"],...(full?[["غياب",Number(d.absence_days)?payDaysN(d.absence_days):"مفيش",Number(d.absence_days)?"bad":""],["تأخير",Number(d.late_days)?payDaysN(d.late_days):"مفيش",Number(d.late_days)?"late":"",Number(d.late_minutes)?payMinN(d.late_minutes):""]]:[]),["ساعات الشغل",ppHours(c.hours),""]];
+  const locked=st.manage&&d&&d.configured&&d.status!=="open";
+  const used=new Set(days.map(x=>x.state)),row=x=>`<div class="pp-row"><span class="pp-main"><b>${ppDay(x.day)}</b><span class="muted">${x.has?`من ${ppTime(x.in_at)} إلى ${ppTime(x.out_at)} · ${x.out_at?ppHours(x.hours)+" ساعة":"لسه ما انصرفش"}`:esc(x.note||"")}</span></span>${ppTag(x.state)}</div>`;
+  const list=days.filter(x=>!["future","untracked","today"].includes(x.state)).reverse();
+  host.innerHTML=`<dl class="pp-cnt">${cells.map(([t,v,k,s])=>`<div class="${k}"><dt>${t}</dt><dd>${v}</dd>${s?`<small>${s}</small>`:""}</div>`).join("")}</dl>
+  <section class="card pp-calc"><div class="pp-cal" role="group" aria-label="أيام ${payMon(payYm(st.y,st.m))}">${PAY_DAYS.map(([,t])=>`<span class="pp-wd" aria-hidden="true">${t}</span>`).join("")}${days.map((x,i)=>`<button type="button" class="pp-d ${x.state} ${x.day===now?"now":""}" ${i?"":`style="grid-column-start:${pad+1}"`} data-cal="${x.day}" aria-pressed="${x.day===st.day}" aria-label="${ppDay(x.day)}، ${PP_ST[x.state][0]}"><b>${num(x.n)}</b>${ppIc[PP_ST[x.state][1]]||""}<small>${["future","untracked"].includes(x.state)?"":PP_ST[x.state][0]}</small></button>`).join("")}</div>
+  <div id="ppday" class="pp-dayb" aria-live="polite"></div></section>
+  ${locked?`<div class="py-msg warn">${ppIc.warn}<span>مرتب الشهر ده ${d.status==="paid"?"اتصرف":"معتمد"}، فتعديل الحضور مش هيغيّر الكشف.</span></div>`:""}
+  ${d&&!full?`<div class="muted">الغياب والتأخير بيبانوا بعد ما المدير يحدد مواعيد الشغل.</div>`:""}
+  ${st.manage?`<div class="pp-tools"><button type="button" class="chip" id="ppadd">تسجيل يوم</button></div>`:""}
+  ${list.length?`<details class="card pp-all"><summary>كل الأيام بالمواعيد</summary>${list.map(row).join("")}</details>`:""}`;
+  host.querySelectorAll("[data-cal]").forEach(b=>b.onclick=()=>{
+    st.day=b.dataset.cal;host.querySelectorAll("[data-cal]").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));
+    ppDayBox(st,days);
+    const r=$("#ppday").getBoundingClientRect(),nav=$(".tabs");
+    if(r.bottom>innerHeight-(nav?nav.offsetHeight:0))$("#ppday").scrollIntoView({block:"center",behavior:calm()?"auto":"smooth"});
+  });
+  if($("#ppadd"))$("#ppadd").onclick=()=>ppAttendForm(st,null,st.del,()=>ppLoad(st));
+  ppDayBox(st,days);
+}
+/* تفاصيل اليوم المختار تحت التقويم */
+function ppDayBox(st,days){
+  const x=days.find(d=>d.day===st.day),p=st.card.person,box=$("#ppday"),reload=()=>ppLoad(st),old=(st.pay||{}).old;
+  const what=x.has?`<div class="pp-io"><span>الحضور<b>${ppTime(x.in_at)}</b></span><span>الانصراف<b>${x.out_at?ppTime(x.out_at):x.day===cairoDay(0)?"لسه":"ما اتسجلش"}</b></span><span>الساعات<b>${x.out_at?ppHours(x.hours):"—"}</b></span></div>`
+    :`<div class="muted">${{absent:"مفيش حضور متسجل، واليوم محسوب غياب.",leave:x.note?esc(x.note):"إجازة بإذن، مش محسوبة غياب.",off:"يوم راحة.",today:"لسه مفيش حضور النهارده.",future:"اليوم ده لسه ما جاش.",untracked:"مفيش حضور متسجل."}[x.state]||""}</div>`;
+  box.innerHTML=`<div class="pp-dh"><b>${ppDay(x.day)}</b>${ppTag(x.state)}</div>${what}${x.state==="late"&&x.late_min?`<div class="pp-lt">اتأخر ${payMinN(x.late_min)}</div>`:""}${x.has&&!st.own?ppWhere(p,x,"in","الحضور")+ppWhere(p,x,"out","الانصراف"):""}
+  ${st.manage?`<div class="pp-tools">${x.has?`<button type="button" class="chip" id="ppde">تعديل اليوم</button>`:x.state!=="future"&&x.day<=cairoDay(0)?`<button type="button" class="chip" id="ppde">تسجيل حضور</button>`:""}${old||x.has?"":x.state==="leave"?`<button type="button" class="chip" id="ppleave">إلغاء الإجازة</button>`:`<button type="button" class="chip" id="ppleave">إجازة بإذن</button>`}</div>`:""}`;
+  if($("#ppde"))$("#ppde").onclick=()=>ppAttendForm(st,x.has?x:null,st.del,reload,x.day);
+  if($("#ppleave"))$("#ppleave").onclick=()=>ppLeave(st,x,reload);
+}
+function ppLeave(st,x,done){
+  const off=x.state==="leave",t=off?"إلغاء الإجازة":"إجازة بإذن";
+  ppSheetOpen(t,`<h2>${t}</h2><div class="muted">${esc(st.card.person.name)} · ${ppDay(x.day)}</div>${off?`<p class="py-ask">اليوم هيرجع يتحسب عادي${x.day<cairoDay(0)?"، ولو مفيش حضور هيبقى غياب":""}.</p>`:`<div class="pp-form"><label>السبب (اختياري)<input type="text" id="pplv" maxlength="200"></label><div class="muted">اليوم مش هيتحسب غياب.</div></div>`}${ppButtons(off?"إلغاء الإجازة":"حفظ")}`);
+  ppBusy($("#ppok"),async()=>{
+    try{await ppRpc("app_leave_set",{p_user:st.id,p_day:x.day,p_on:!off,p_note:off?null:$("#pplv").value.trim()||null})}
+    catch(e){if(payOld(e))throw new Error("الإجازات هتشتغل بعد تحديث النظام.");throw e}
+    closeSheet();toast(off?"الإجازة اتلغت":"الإجازة اتسجلت");await done();
+  });
+}
+
+/* ---------- تاب البيانات ---------- */
+function ppInfoTab(st,host){
+  const p=st.card.person,own=st.own,reload=()=>ppLoad(st),ltr=v=>v?`<span dir="ltr">${esc(v)}</span>`:"";
   /* صفحتي: app_me هو المرجع لتاريخ الميلاد والعنوان */
   const born=(own?S.me.birth_date:null)||p.birth_date,addr=(own?S.me.address:null)||p.address;
-  $("#pptop").innerHTML=`<div class="card pp-profile">
-    ${own?`<button type="button" class="pp-photo" id="ppphoto" aria-label="تغيير الصورة">${ppPhoto(p)}<span>غيّر الصورة</span></button><input type="file" id="ppfile" accept="image/*" hidden>`:ppPhoto(p)}
-    <div class="pp-main"><h2>${esc(p.name)}</h2><div>${esc(p.job_name||"من غير وظيفة")} ${ppStatus(p)}</div><div class="muted">${esc(ppBranch(p))}</div>
-    <div class="muted" dir="ltr">${esc(p.phone_contact||p.phone||"—")}</div>${p.email?`<div class="muted" dir="ltr">${esc(p.email)}</div>`:""}${born?`<div class="muted">تاريخ الميلاد ${ppDay(born,{day:"numeric",month:"long",year:"numeric"})} · ${num(ppAge(born))} سنة</div>`:""}${addr?`<div class="muted">${esc(addr)}</div>`:""}</div></div>
-    ${own?`<div class="pp-tools"><button type="button" class="chip" id="ppcontact">تعديل بياناتي</button><button type="button" class="chip" id="pppass">تغيير كلمة السر</button></div>`:""}
-    ${manage?`<div class="pp-tools"><button type="button" class="chip" id="ppedit">تعديل البيانات</button><button type="button" class="chip" data-adj="bonus">إضافة بونص</button><button type="button" class="chip" data-adj="deduct">إضافة خصم</button>${isMgr()?`<button type="button" class="chip" id="ppsetpw">كلمة سر جديدة</button>`:""}${st.self?"":`<button type="button" class="chip" id="pptoggle">${p.active===false?"تشغيل الحساب":"إيقاف الحساب"}</button>`}</div>`:""}`;
-
-  const s=c.sales||{},today=c.today||{};
-  const tiles=[["أيام الحضور",num(c.days_count||0)],["ساعات العمل",ppHours(c.hours)],["عدد المبيعات",num(s.count||0)],["قيمة المبيعات",money(s.total)],["مرتجعات",num(s.returns||0)],["بونص",money(c.bonus)],["خصومات",money(c.deduct)]];
-  const act=own&&p.active!==false?(!today.in_at?["in","تسجيل حضور"]:!today.out_at?["out","تسجيل انصراف"]:null):null;
-  const days=[...(c.days||[])].sort((a,b)=>b.day.localeCompare(a.day));
-  const adj=c.adjust||[],wd=c.withdrawals||[];
-  $("#ppbody").className="";$("#ppbody").removeAttribute("aria-busy");
-  $("#ppbody").innerHTML=`<div class="cards pp-stats">${tiles.map(([t,v])=>`<div class="card stat"><span class="muted">${t}</span><b>${v}</b></div>`).join("")}</div>
-  <section class="card"><h3>الحضور</h3>
-    ${own?`<div class="pp-today"><span>النهارده: حضور <b>${ppTime(today.in_at)}</b></span><span>انصراف <b>${ppTime(today.out_at)}</b></span></div>${act?`<button type="button" class="btn cta pp-attend" id="ppatt" data-k="${act[0]}">${act[1]}</button><div id="ppgeo" role="status"></div>`:""}<div class="muted pp-geonote">اللوكيشن بيتسجل بس لحظة ما تدوس حضور أو انصراف، ومفيش تتبّع طول اليوم.</div>`:""}
-    ${manage?`<div class="pp-tools"><button type="button" class="chip" id="ppadd">تسجيل يوم</button></div>`:""}
-    ${days.map(d=>`<div class="pp-row"><span class="pp-main"><b>${ppDay(d.day)}</b><span class="muted">من ${ppTime(d.in_at)} إلى ${ppTime(d.out_at)} · ${d.out_at?ppHours(d.hours)+" ساعة":"لسه ما انصرفش"}</span>${own?"":ppWhere(p,d,"in","الحضور")+ppWhere(p,d,"out","الانصراف")}</span>${manage?`<button type="button" class="chip" data-day="${esc(d.day)}">تعديل</button>`:""}</div>`).join("")||`<div class="muted">مفيش حضور متسجل في الشهر ده</div>`}
-  </section>
-  <section class="card"><h3>المبيعات يوم بيوم</h3>${ppChart(st,c.daily||[])}</section>
-  <section class="card"><h3>البونص والخصومات</h3>${adj.map(a=>`<div class="pp-row"><span class="pp-main"><span><span class="tag ${a.kind==="bonus"?"in":"out"}">${a.kind==="bonus"?"بونص":"خصم"}</span> <b>${money2(a.amount)}</b></span><span class="muted">${ppDay(a.day)}${a.note?" · "+esc(a.note):""}</span></span>${del?`<button type="button" class="chip" data-del="${esc(a.id)}">حذف</button>`:""}</div>`).join("")||`<div class="muted">مفيش بونص ولا خصومات في الشهر ده</div>`}</section>
-  <section class="card"><h3>سحب المنتجات</h3>${wd.map(w=>`<div class="pp-row"><span class="pp-main"><b>${(w.items||[]).map(i=>esc(i.name)+" × "+num(i.qty)).join("، ")}</b><span class="muted">${ppDay(String(w.day).slice(0,10))}${w.note?" · "+esc(w.note):""}</span></span><b>${money2(w.total)}</b></div>`).join("")||`<div class="muted">مفيش مسحوبات في الشهر ده</div>`}</section>`;
-
-  if(own){
-    $("#ppphoto").onclick=()=>$("#ppfile").click();
-    $("#ppfile").onchange=e=>{const f=e.target.files[0];if(f)ppUpload(st,f)};
-    ppBusy($("#ppcontact"),()=>ppEditMe(p));
-    $("#pppass").onclick=changePwSheet;
-    if($("#ppatt"))ppBusy($("#ppatt"),()=>ppAttend($("#ppatt"),$("#ppgeo"),async()=>{st.y=st.cur.y;st.m=st.cur.m;await reload()}));
-  }
-  if(!manage)return;
+  const rows=[["رقم الدخول",ltr(p.phone)],["رقم التواصل",p.phone_contact&&p.phone_contact!==p.phone?ltr(p.phone_contact):""],["الإيميل",ltr(p.email)],["تاريخ الميلاد",born?`${ppDay(born,{day:"numeric",month:"long",year:"numeric"})} · ${num(ppAge(born))} سنة`:""],["العنوان",esc(addr||"")],["الوظيفة",esc(p.job_name||"من غير وظيفة")],["الفرع",esc(ppBranch(p))],["الحساب",ppStatus(p)]];
+  host.innerHTML=`<section class="card"><dl class="pp-dl">${rows.filter(r=>r[1]).map(([t,v])=>`<div><dt>${t}</dt><dd>${v}</dd></div>`).join("")}</dl></section>
+  ${own?`<div class="pp-tools"><button type="button" class="btn" id="ppcontact">تعديل بياناتي</button><button type="button" class="btn ghost" id="pppass">تغيير كلمة السر</button></div>`:""}
+  ${st.manage?`<div class="pp-tools"><button type="button" class="btn" id="ppedit">تعديل البيانات</button>${isMgr()?`<button type="button" class="btn ghost" id="ppsetpw">كلمة سر جديدة</button>`:""}${st.self?"":`<button type="button" class="chip ${p.active===false?"":"pp-stop"}" id="pptoggle">${p.active===false?"تشغيل الحساب":"إيقاف الحساب"}</button>`}</div>`:""}`;
+  if(own){ppBusy($("#ppcontact"),()=>ppEditMe(p));$("#pppass").onclick=changePwSheet}
+  if(!st.manage)return;
   $("#ppedit").onclick=()=>ppForm(p,reload);
-  st.root.querySelectorAll("[data-adj]").forEach(b=>b.onclick=()=>ppAdjust(p,b.dataset.adj,reload));
   if($("#ppsetpw"))$("#ppsetpw").onclick=()=>ppPassword(p);
   if($("#pptoggle"))ppBusy($("#pptoggle"),async()=>{
     const off=p.active!==false;
@@ -330,12 +430,6 @@ function ppPaint(st){
     await ppRpc("app_person_save",{p_user:p.user_id,p_name:p.name,p_phone:p.phone,p_email:p.email||"",p_job:p.job,p_location:p.location_id,p_locs:p.locs,p_perms:p.perms_custom?p.perms:null,p_active:!off});
     toast(off?"الحساب اتوقف":"الحساب اشتغل");await reload();
   });
-  $("#ppadd").onclick=()=>ppAttendForm(st,null,del,reload);
-  st.root.querySelectorAll("[data-day]").forEach(b=>b.onclick=()=>ppAttendForm(st,days.find(d=>d.day===b.dataset.day),del,reload));
-  st.root.querySelectorAll("[data-del]").forEach(b=>ppBusy(b,async()=>{
-    if(!confirm("تمسح البند ده؟"))return;
-    await ppRpc("app_adjust_del",{p_id:b.dataset.del});toast("اتمسح");await reload();
-  }));
 }
 function ppChart(st,daily){
   const by=new Map(daily.map(d=>[Number(String(d.day).slice(8,10)),d]));
@@ -344,7 +438,7 @@ function ppChart(st,daily){
   const label=n=>`يوم ${num(n)}: ${num(by.get(n)?.count||0)} عملية بيع، ${money(by.get(n)?.total)}`;
   const all=Array.from({length:last},(_,i)=>i+1);
   return `<div class="muted">أعلى يوم: ${money(max)}</div>
-  <ol class="pp-bars" aria-label="قيمة المبيعات لكل يوم">${all.map(n=>`<li aria-label="${label(n)}" title="${label(n)}"><i style="height:${Math.max(0,(Number(by.get(n)?.total)||0)/(max||1)*100)}%"></i></li>`).join("")}</ol>
+  <ol class="pp-bars" aria-label="قيمة المبيعات لكل يوم">${all.map(n=>`<li aria-label="${label(n)}" title="${label(n)}"><i class="${max&&(Number(by.get(n)?.total)||0)===max?"mx":""}" style="height:${Math.max(0,(Number(by.get(n)?.total)||0)/(max||1)*100)}%"></i></li>`).join("")}</ol>
   <div class="pp-axis" aria-hidden="true"><span>${num(1)}</span><span>${num(Math.ceil(last/2))}</span><span>${num(last)}</span></div>
   <details><summary>الأرقام يوم بيوم</summary>${[...by.keys()].sort((a,b)=>a-b).map(n=>`<div class="pp-row">${label(n)}</div>`).join("")}</details>`;
 }
@@ -442,10 +536,10 @@ function ppAdjust(p,kind,done){
     closeSheet();toast("اتحفظ");done();
   });
 }
-function ppAttendForm(st,d,del,done){
+function ppAttendForm(st,d,del,done,day0){
   const hm=t=>t?cairoInput(t).slice(11,16):"";
   ppSheetOpen("الحضور",`<h2>${d?"تعديل يوم":"تسجيل يوم"}</h2><div class="muted">${esc(st.card.person.name)}</div><div class="pp-form">
-  <label>اليوم<input type="date" id="ppdd" value="${d?esc(d.day):cairoDay(0)}" max="${cairoDay(0)}" ${d?"disabled":""}></label>
+  <label>اليوم<input type="date" id="ppdd" value="${esc(d?d.day:day0||cairoDay(0))}" max="${cairoDay(0)}" ${d?"disabled":""}></label>
   <label>وقت الحضور<input type="time" id="ppin" value="${d?hm(d.in_at):""}"></label>
   <label>وقت الانصراف (اختياري)<input type="time" id="ppout" value="${d?hm(d.out_at):""}"></label>
   <div class="muted">لو الانصراف قبل الحضور، بيتحسب تاني يوم.</div></div>${ppButtons("حفظ")}${d&&del?`<button type="button" class="chip pp-del" id="ppdel">حذف اليوم ده</button>`:""}`);

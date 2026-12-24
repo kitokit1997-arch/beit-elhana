@@ -380,10 +380,10 @@ const PAGE_NEEDS={move:["sups"],sup:["sups"],log:["names"],ord:["settings"],zone
 let needs={};
 function need(k){const n=needs;return n[k]??=LOADERS[k]().then(()=>{n[k].done=true},e=>{delete n[k];throw e})}
 /* ملفات باقي الصفحات: بتتحمّل بالترتيب بعد ما الشاشة الأولى تظهر، أو قبلها لو الصفحة المفتوحة محتاجاها */
-const EXTRA=["log","move","money","people","cust","close","notif","rep","disc","od","admin"],extraDone={};
+const EXTRA=["log","move","money","pay","people","cust","close","notif","rep","disc","od","admin"],extraDone={};
 function extras(){return extras.p??=Promise.all(EXTRA.map(n=>extraDone[n]||new Promise((ok,no)=>{
-  document.body.insertAdjacentHTML("beforeend",`<link rel="stylesheet" href="${n}.css?v=9">`);
-  const s=document.createElement("script");s.src=n+".js?v=9";s.async=false;
+  document.body.insertAdjacentHTML("beforeend",`<link rel="stylesheet" href="${n}.css?v=10">`);
+  const s=document.createElement("script");s.src=n+".js?v=10";s.async=false;
   s.onload=()=>{extraDone[n]=true;ok()};s.onerror=()=>{s.remove();extras.p=null;no(new Error("الصفحة ما اتحمّلتش. اتأكد من النت."))};document.head.append(s)}))).then(navPerson)}
 /* أول ما الصفحة تتفتح: آخر كتالوج محفوظ، للبحث والأسعار بس. البيع بيشتغل لما الأرصدة تيجي من السيرفر */
 const signedIn=()=>{try{return !!localStorage.getItem("sb-opbhdcrnmbrkdlioamen-auth-token")}catch(e){return true}};

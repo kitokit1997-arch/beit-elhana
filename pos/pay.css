@@ -1,0 +1,52 @@
+/* المرتب والمرتبات. كل الأسماء بتبدأ بـ py- */
+.py-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.py-n{white-space:nowrap;font-variant-numeric:tabular-nums}
+.py-tag{display:inline-flex;align-items:center;gap:4px;flex:none;padding:3px 10px;border-radius:999px;background:var(--sand);color:var(--cta-d);font-size:13px;font-weight:700;white-space:nowrap}.py-tag svg{width:15px;height:15px;stroke-width:2.4}
+.py-tag.in{background:#D5EDE1;color:#134636}.py-tag.paid{background:var(--green);color:#fff}
+/* كشف الشهر: ورقة على لون الرمل، والصافي فوق وتحت */
+.py-slip{border:1px solid #EBDDBB;border-radius:26px 26px 26px 10px;overflow:hidden;background:#fff;box-shadow:0 16px 30px -24px #07292Acc}
+.py-top{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:4px 10px;padding:16px;background:var(--sand)}
+.py-top h3,#pproot .py-top h3{margin:0;font-size:16px;color:var(--cta-d)}.py-top>div{min-width:0}.py-top p{flex:1 0 100%;margin:2px 0 0;font-size:14px;line-height:1.7;color:#5B5135}
+.py-big{display:block;font-size:clamp(34px,11vw,48px);font-weight:800;line-height:1.35;color:var(--green);white-space:nowrap}.py-big small{font-size:.38em;color:var(--cta-d)}.py-big.long{font-size:clamp(27px,8.4vw,42px)}.py-big.neg{color:var(--bad)}
+.rp-lead .py-big{color:#fff}.rp-lead .py-big small{color:var(--gold)}.rp-lead .py-big.neg{color:#FFC9BF}
+.py-led{padding:4px 16px 0}.py-led ul{list-style:none;margin:0;padding:0}
+.py-led h4{margin:14px 0 2px;font-size:14.5px}.py-led h4.in{color:var(--ok)}.py-led h4.out{color:var(--bad)}
+.py-led>ul>li{padding:9px 0;border-bottom:1px solid var(--line)}
+.py-l{display:flex;align-items:baseline;justify-content:space-between;gap:12px}.py-l>.py-n{font-weight:800;font-size:16.5px}
+.py-t{min-width:0;display:flex;flex-direction:column}.py-t b{font-weight:700}.py-t small{font-size:13px;line-height:1.7;color:var(--muted)}
+.py-led .zero .py-l>.py-n,.py-led .zero .py-t b{font-weight:600;color:var(--muted)}
+.py-it{margin:4px 0 0!important;padding:6px 10px!important;border-radius:12px;background:var(--cream)}
+.py-it li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:baseline;gap:10px;padding:4px 0;font-size:14px}.py-it li:has(.py-x){grid-template-columns:auto minmax(0,1fr) auto 44px;align-items:center;padding:0}
+.py-it time{color:var(--muted);white-space:nowrap}.py-it span{overflow-wrap:anywhere}.py-it .py-n{font-weight:700}
+.py-x{display:grid;place-items:center;width:44px;height:44px;border:0;border-radius:50%;background:none;color:var(--bad)}.py-x svg{width:20px;height:20px}
+.py-sub{display:flex;justify-content:space-between;gap:12px;padding:9px 0;font-weight:800;color:var(--green)}
+.py-net{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:8px -16px 0;padding:12px 16px;background:var(--green);color:#fff;font-weight:700}.py-net b{font-size:23px;font-weight:800;white-space:nowrap}.py-net small{font-size:14px;color:var(--gold)}.py-net.neg{background:var(--bad)}.py-net.neg small{color:#fff}
+.py-acts{display:flex;flex-wrap:wrap;gap:8px;padding:14px 16px}.py-acts .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;flex:1 1 100%;min-height:50px}.py-acts .btn svg{width:22px;height:22px}.py-acts .chip{flex:1 1 130px;display:flex;align-items:center;justify-content:center;min-height:48px;font-weight:700;color:var(--green)}
+.py-btns{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 4px}.py-btns .btn{flex:1 1 150px;min-height:50px}.py-btns .chip{min-height:50px;padding-inline:18px;font-weight:700;color:var(--green)}
+/* رسايل */
+.py-msg{display:flex;align-items:center;gap:10px;padding:12px 16px;border-radius:18px 18px 18px 8px;background:var(--wash);color:var(--green);line-height:1.7}.py-msg svg,.py-none svg{flex:none;width:26px;height:26px}.py-msg.warn{background:#F3E3C4;color:var(--cta-d)}
+.py-none{display:flex;flex-direction:column;align-items:center;gap:6px;padding:28px 18px;border-radius:26px 26px 26px 10px;background:var(--sand);text-align:center;color:#5B5135;line-height:1.7}.py-none svg{width:44px;height:44px;color:var(--cta-d)}.py-none b{font-size:19px;color:var(--green)}.py-none span{max-width:42ch}.py-none .btn{margin-top:10px;min-width:200px;min-height:52px}
+.py-ask{margin:10px 0 4px;font-size:17px;line-height:1.7}
+/* إعداد المرتب */
+.pp-form label small{font-size:13px;line-height:1.6;color:var(--muted)}.py-wide,.py-off{grid-column:1/-1}
+.py-off{border:0;margin:0;padding:0;min-width:0}.py-off legend{padding:0 0 6px}
+.py-off>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(76px,1fr));gap:6px}
+.pp-form .py-off label{position:relative;display:block}.py-off input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.py-off span{display:grid;place-items:center;min-height:46px;border:1.5px solid var(--line);border-radius:12px;background:#fff;color:var(--green);font-weight:700;font-size:14.5px;transition:background-color .18s,color .18s}
+.py-off input:checked+span{background:var(--green);border-color:var(--green);color:#fff}.py-off input:focus-visible+span{outline:3px solid var(--cta);outline-offset:2px}
+/* الورقة المطبوعة */
+.py-paper{border:1px solid var(--line);border-radius:20px;overflow:hidden}.py-paper header{display:flex;align-items:center;gap:12px;padding:14px 16px;background:var(--sand)}.py-paper header img{flex:none}.py-paper header div{min-width:0;display:flex;flex-direction:column;line-height:1.7;font-size:14px;overflow-wrap:anywhere}.py-paper header b{font-size:18px;color:var(--green)}
+.py-paper footer{padding:12px 16px;font-size:14px;color:var(--muted)}
+.sheet .py-box .rcacts{grid-template-columns:repeat(2,minmax(0,1fr))}.py-box .rcacts .btn{display:inline-flex;align-items:center;justify-content:center;min-height:50px}.py-box .rcacts svg{width:22px;height:22px}
+@media print{.py-paper{border:0;border-radius:0;color:#000}.py-paper header,.py-it,.py-net,.py-net.neg{background:none!important;color:#000}.py-net{border-block:2px solid #000}.py-net small,.py-paper footer,.py-t small,.py-it time,.py-led h4,.py-sub{color:#000!important}.py-led li{break-inside:avoid}}
+/* جدول المرتبات: الموظف ثابت، والصافي والحالة جنبه على طول */
+.py-all #pybody{display:grid;gap:12px;min-width:0}
+.py-wrap{scrollbar-width:thin}
+.py-tb{min-width:860px}.py-tb th,.py-tb td{padding:8px!important;white-space:nowrap!important;text-align:start}
+.py-tb th:first-child{position:sticky;right:0;z-index:1;min-width:0;width:126px;max-width:126px;padding:4px 8px 4px 4px!important;white-space:normal!important;box-shadow:-8px 0 10px -10px #07292A66}
+.py-tb th button{display:flex;align-items:center;gap:8px;width:100%;min-height:52px;padding:0;border:0;background:none;color:inherit;text-align:start}
+.py-tb th button span{min-width:0}.py-tb th button b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;color:var(--green);line-height:1.45}.py-tb th small{display:block;font-size:12.5px;color:var(--muted)}
+.py-tb .pp-ph{display:none}.py-tb .net{font-weight:800;font-size:16px;color:var(--green)}.py-tb .net.neg{color:var(--bad)}.py-tb .none td{color:var(--muted)}
+.py-tb .chip{min-height:44px;font-weight:700;color:var(--cta-d)}
+@media(min-width:920px){.py-hint{display:none}}
+@media(min-width:700px){.py-tb th,.py-tb td{padding:8px 12px!important}.py-tb th:first-child{width:260px;max-width:260px}.py-tb .pp-ph{display:flex;flex:0 0 42px;width:42px;height:42px;font-size:15px}.py-acts .btn{flex:0 1 auto}}

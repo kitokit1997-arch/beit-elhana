@@ -3,7 +3,7 @@ const EXP_TAG={personal:"شخصي",uber:"أوبر",shipping:"شحن"};
 const OLD_EXP_KIND={personal:"استخدام شخصي",withdrawal:"مسحوبات"};
 const mn={tab:"exp",
   exp:{amount:"",tag:"",note:"",req:null},
-  wd:{lines:new Map(),q:"",cat:"",person:"",note:"",req:null},
+  wd:{lines:new Map(),q:"",cat:"",person:"",kind:"personal",note:"",req:null},
   f:{tag:"",per:"",loc:""}};
 function vExp(){
   const tabs=[["exp","مصروف"],["wd","مسحوبات"]].filter(t=>can(t[0]));
@@ -65,12 +65,22 @@ async function exHistory(){
   }catch(e){el.innerHTML=`<div class="muted">${esc(e.message)}</div>`}
 }
 
+const WD_KIND={personal:"شخصي",salary:"يتخصم من المرتب"};
+/* اختيار "يتخصم من المرتب" نازل مع كشف المرتب في نفس تحديث القاعدة، فبنسأل عن الكشف (قراءة بس) */
+let wdKinds=null;
+async function wdHasKinds(){
+  if(wdKinds!==null)return wdKinds;
+  const d=cairoDay(0),{error}=await sb.rpc("app_pay_month",{p_user:S.me.user_id,p_year:+d.slice(0,4),p_month:+d.slice(5,7)});
+  if(!error)wdKinds=true;else if(error.code==="PGRST202")wdKinds=false;
+  return !!wdKinds;
+}
 async function exWithdraw(host){
   const st=mn.wd,loc=S.loc,edit=canEdit("wd"),canPick=isMgr()||permLv("people")>=1;
   if(!canPick)st.person="";
   host.innerHTML=(edit?`<div class="card mvform">
     <div id="wdlines"></div>
     <label>مين اللي سحب${canPick?`<select id="wdp"><option value="">${esc(S.me.name)}</option></select>`:`<div class="exme">${esc(S.me.name)}</div>`}</label>
+    <div id="wdk"></div>
     <textarea id="wdn" rows="2" aria-label="السبب" placeholder="السبب (لازم)">${esc(st.note)}</textarea>
     <button type="button" class="btn cta" id="wdgo">تسجيل السحب</button></div>`:"")
     +`<details class="mvhist" ${edit?"":"open"}><summary>آخر المسحوبات</summary><div id="wdh"><div class="muted">جاري التحميل...</div></div></details>`
@@ -80,6 +90,17 @@ async function exWithdraw(host){
     pickFlow({box:$("#wdlines"),list:$("#wdlist"),bar:$("#wdbar"),st,pool:()=>S.prods.filter(p=>!isBundle(p.id)),loc,showQty:true,price:true});
     $("#wdn").oninput=e=>{st.note=e.target.value;st.req=null};
     if(sel)sel.onchange=()=>{st.person=sel.value;st.req=null};
+    const kinds=on=>{
+      const k=$("#wdk");if(!host.isConnected||!k)return;
+      if(!on){st.kind="personal";k.innerHTML="";return}
+      k.innerHTML=`<div class="wdkt" id="wdkt">السحب ده</div><div class="extags" role="radiogroup" aria-labelledby="wdkt">${Object.entries(WD_KIND).map(([v,t])=>`<button type="button" role="radio" class="chip ${st.kind===v?"on":""}" aria-checked="${st.kind===v}" data-wk="${v}">${t}</button>`).join("")}</div><div class="muted" id="wdkn"></div>`;
+      const note=()=>{$("#wdkn").textContent=st.kind==="salary"?"قيمة الأصناف هتتخصم من صافي مرتب الشهر.":"مش بيتخصم من المرتب."};note();
+      k.querySelectorAll("[data-wk]").forEach(b=>b.onclick=()=>{
+        if(st.kind!==b.dataset.wk){st.kind=b.dataset.wk;st.req=null}
+        k.querySelectorAll("[data-wk]").forEach(x=>{const on=x.dataset.wk===st.kind;x.classList.toggle("on",on);x.setAttribute("aria-checked",on)});note();
+      });
+    };
+    if(wdKinds!==null)kinds(wdKinds);else wdHasKinds().then(kinds,()=>kinds(false));
     const go=$("#wdgo");
     go.onclick=async()=>{
       const note=st.note.trim();
@@ -87,10 +108,16 @@ async function exWithdraw(host){
       if(!note){toast("اكتب سبب السحب",true);return}
       go.disabled=true;
       st.req=st.req||uid();
-      const {error}=await sb.rpc("app_withdraw_add",{p_location:loc,p_person:st.person||null,
-        p_items:[...st.lines].map(([product_id,qty])=>({product_id,qty})),p_note:note,p_request:st.req});
+      const args={p_location:loc,p_person:st.person||null,p_items:[...st.lines].map(([product_id,qty])=>({product_id,qty})),p_note:note,p_request:st.req};
+      let {error}=wdKinds?await sb.rpc("app_withdraw_add_v2",{...args,p_kind:st.kind}):await sb.rpc("app_withdraw_add",args);
+      if(error&&error.code==="PGRST202"&&wdKinds){
+        /* الدالة الجديدة مش موجودة: الشخصي بيكمّل بالقديمة بنفس الرقم، ومن المرتب ما بيتسجلش شخصي من ورا المستخدم */
+        wdKinds=false;
+        if(st.kind==="salary"){kinds(false);toast("الخصم من المرتب لسه مش متاح. السحب ما اتسجلش.",true);go.disabled=false;return}
+        ({error}=await sb.rpc("app_withdraw_add",args));
+      }
       if(error){toast(error.message,true);go.disabled=false;odFail();return}
-      st.lines.clear();st.note=st.person="";st.req=null;
+      st.lines.clear();st.note=st.person="";st.kind="personal";st.req=null;
       await refreshStock();
       toast("اتسجل السحب واتخصم من المخزون");
       if(S.view==="exp")vExp();
@@ -113,7 +140,7 @@ async function exWithdraw(host){
     hist.innerHTML=wd.map(w=>{
       const l=its.get(w.id)||[];
       const total=w.total!=null?w.total:l.reduce((a,i)=>a+(i.price||0)*i.qty,0);
-      return `<div class="mvrec"><div class="row"><b class="sp">${esc(byName.get(w.person_id)||w.person||"—")}</b><b>${money2(total)}</b></div>
+      return `<div class="mvrec"><div class="row"><b class="sp">${esc(byName.get(w.person_id)||w.person||"—")}</b>${w.kind==="salary"?`<span class="tag wdsal">من المرتب</span>`:""}<b>${money2(total)}</b></div>
       <div>${itemsText(l)}</div>
       <div class="muted">${esc([qDate(w.created_at),w.note].filter(Boolean).join(" · "))}</div></div>`}).join("")||`<div class="muted">لسه مفيش سحوبات</div>`;
   }catch(e){hist.innerHTML=`<div class="muted">${esc(e.message)}</div>`}

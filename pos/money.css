@@ -6,3 +6,5 @@
 .mvform textarea{resize:vertical}
 .exh{margin-top:20px}
 .exme{font-weight:700;padding:10px 0}
+.wdkt{font-weight:600;margin-bottom:6px}#wdk .extags{flex-wrap:wrap}#wdk .chip{flex:1 1 130px}#wdk .muted{margin-top:4px}#wdk:empty{display:none}
+.wdsal{background:#F3E3C4;color:var(--cta-d)}
