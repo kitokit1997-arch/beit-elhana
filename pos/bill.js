@@ -1,4 +1,4 @@
-/* ---------- الفاتورة: المتاح، الهدية، خصم المدير على الفاتورة، ومكان البيع (أوبن داي أو الفرع) ---------- */
+/* ---------- الفاتورة: المتاح، الهدية، الخصم اليدوي، ومكان الشغل (أوبن داي أو الفرع) ---------- */
 /* S.v6: القاعدة فيها دفعة 5 (الهدية والخصم بالقيمة وأوبن داي). بنعرفها من app_od_mine قبل ما الكاشير يدوس على حاجة */
 S.gifts=new Map();
 const GIFT_MAX=5,hasV6=()=>S.v6===true&&!S.oldDb;
@@ -37,16 +37,16 @@ function openGift(back){
       giftSet(p.id,(S.gifts.get(p.id)||0)+1);close();toast("هدية: "+p.name)}});
 }
 
-/* ---------- خصم المدير على الفاتورة: قيمة أو نسبة، واحد بس ---------- */
+/* ---------- الخصم اليدوي على الفاتورة: قيمة أو نسبة، واحد بس. لأي حد بيبيع، والسيرفر هو اللي بيقرر ---------- */
 /* DISCOUNT[المكان]={k:"amt"|"pct",v:رقم,t:اللي مكتوب في الخانة} */
-function manDisc(){const d=isMgr()&&DISCOUNT[S.loc];return d&&d.v>0&&(d.k==="pct"||hasV6())?d:null}
+function manDisc(){const d=canEdit("sell")&&DISCOUNT[S.loc];return d&&d.v>0&&(d.k==="pct"||hasV6())?d:null}
 const manTxt=d=>d.k==="pct"?pTxt(d.v):money2(d.v);
 /* خصم بالقيمة أكبر من الفاتورة: ما بيتحسبش، والبيع بيقف لحد ما يتصلّح (السيرفر بيرفضه) */
 const discOver=sub=>discAmt()>sub,overTxt=sub=>"الخصم أكبر من الفاتورة. اكتب "+money2(sub)+" أو أقل، أو امسحه.";
 function setDisc(k,v,t=""){const d=DISCOUNT[S.loc];S.saleReq=null;
   DISCOUNT[S.loc]=v>0&&!(d&&!t&&!d.t&&d.k===k&&d.v===v)||t?{k,v,t}:null}
 function discBox(n){
-  if(!isMgr())return "";
+  if(!canEdit("sell"))return "";
   const d=manDisc(),typed=k=>d&&d.k===k?d.t:(DISCOUNT[S.loc]||{}).k===k?DISCOUNT[S.loc].t:"";
   const line=(k,title,unit,opts)=>`<div class="dsr"><span id="dst${k}">${title}</span><div class="dso" role="group" aria-labelledby="dst${k}">${opts.map(v=>`<button type="button" class="chip ${d&&d.k===k&&!d.t&&d.v===v?"on":""}" aria-pressed="${!!(d&&d.k===k&&!d.t&&d.v===v)}" data-dk="${k}" data-dv="${v}">${num(v)}${unit}</button>`).join("")}<label class="dsn ${typed(k)?"on":""}"><input type="text" inputmode="decimal" id="ds${k}" autocomplete="off" maxlength="8" placeholder="رقم" value="${esc(typed(k))}" aria-label="${title}: رقم تاني"><i>${unit}</i></label></div></div>`;
   let note="";
@@ -61,61 +61,76 @@ function wireDisc(bx,draw){
     if(k==="pct"&&v>100)setDisc(k,100,"100");else setDisc(k,v,t);draw()}}
 }
 
-/* ---------- أوبن داي ----------
-   S.od: أوبن داي النهارده بتاع الموظف · S.onOd: المكان اللي بيبيع منه لو هو أوبن داي · S.odHome: اختار يبيع من الفرع · S.homeLoc: الفرع
-   الأوبن داي لصفحة البيع بس. باقي الصفحات بتفضل على الفرع */
+/* ---------- مكان الشغل: أوبن داي أو الفرع ----------
+   لموظف الأوبن داي بس (app_od_mine). الأساسي الأوبن داي في كل صفحة من OD_VIEWS، والاختيار واحد ومحفوظ لآخر اليوم.
+   S.od: أوبن داي النهارده · S.onOd: المكان المختار دلوقتي لو هو الأوبن داي · S.odHome: اختار فرعه · S.homeLoc: الفرع · S.odDay: يوم الاختيار */
+const OD_VIEWS=["sell","move","stock","all","exp"],OD_KEY="bh-odsw";
+const odSaved=o=>{try{const x=JSON.parse(localStorage.getItem(OD_KEY));return !!x&&x.u===S.me.user_id&&x.od===o.id&&x.d===cairoDay(0)&&x.home===true}catch(e){return false}};
+function odKeep(){S.odDay=cairoDay(0);try{localStorage.setItem(OD_KEY,JSON.stringify({u:S.me.user_id,od:S.od.id,d:S.odDay,home:S.odHome}))}catch(e){}}
+/* كل الأصناف المختارة ولسه ما اتسجلتش بتاعة مكان واحد: المكان اتغيّر = تفضى، ورقم العملية بيتجدد. بترجّع سطر الرسالة */
+function placeSets(){return [S.cart,S.gifts,...(typeof mv==="undefined"?[]:[mv.receive.lines,mv.issue.lines]),...(typeof mn==="undefined"?[]:[mn.wd.lines])]}
+function placeReset(){
+  const cart=S.cart.size,other=placeSets().some(m=>m.size);
+  placeSets().forEach(m=>m.clear());
+  if(typeof mv!=="undefined")mv.receive.req=mv.issue.req=null;
+  if(typeof mn!=="undefined")mn.exp.req=mn.wd.req=null;
+  for(const k in DISCOUNT)delete DISCOUNT[k];
+  S.saleReq=null;S.paid="";S.billOpen=false;
+  return cart?". السلة فضيت عشان المكان اتغيّر":other?". الأصناف المختارة اتمسحت عشان المكان اتغيّر":"";
+}
 async function loadOd(){
   const me=S.me,r=await within(sb.rpc("app_od_mine"),5000);
   if(S.me!==me&&me||!r||r.error&&!r.error.code)return;
   S.v6=!noFn(r.error);
-  const o=!r.error&&r.data&&r.data.found&&r.data.location_id?r.data:null,old=S.od;
+  const d=r.data,o=!r.error&&!isMgr()&&d&&d.found&&d.location_id&&!(d.to&&d.to<cairoDay(0))?d:null,old=S.od;
   if((o&&o.id)===(old&&old.id)&&(o&&o.location_id)===(old&&old.location_id)){S.od=o;return}
   if(!S.me){S.od=o;return}
   if(o)await refreshStock().catch(()=>{});
-  if(S.me!==me)return;
-  /* اتغيّر والكاشير فاتح: الفاتورة اللي فيها أصناف بتفضل على مكانها لحد ما الموظف يبدّل */
-  if(saleBusy)return;
-  if(old&&!S.odHome){const home=S.onOd?S.homeLoc:S.loc,f=cartFit(home);applyFit(f,old.location_id,home);S.od=o;S.odHome=!!(o&&S.cart.size);
-    if(S.view==="sell")render();redrawCart();toast("الأوبن داي خلص. البيع دلوقتي من رصيد الفرع"+(f.lost.length?". اتشال من الفاتورة: "+f.lost.map(lostTxt).join("، "):""),!!f.lost.length);return}
-  S.od=o;if(o&&S.cart.size)S.odHome=true;
-  if(S.view==="sell"&&!navCur.sub&&!navLayer())render();
-  if(o)toast("عندك أوبن داي النهارده: "+o.name);
+  if(S.me!==me||saleBusy)return;
+  const redraw=()=>{if(OD_VIEWS.includes(S.view)&&!navCur.sub){render();redrawCart()}};
+  if(old&&!S.odHome){
+    /* كان شغال على الأوبن داي وخلص أو اتقفل: يرجع لفرعه */
+    const msg=placeReset();if(S.onOd&&S.homeLoc)S.loc=S.homeLoc;
+    Object.assign(S,{od:o,onOd:null,odHome:false,odDay:null});
+    redraw();toast("الأوبن داي خلص. الشغل دلوقتي من رصيد الفرع"+msg,!!msg);return;
+  }
+  S.od=o;
+  /* ظهر والموظف مختار أصناف: بيفضل على فرعه لحد ما يبدّل بنفسه */
+  if(o){S.odDay=cairoDay(0);S.odHome=placeSets().some(m=>m.size)||odSaved(o)}
+  if(!navLayer())redraw();
+  if(o&&!S.odHome)toast("عندك أوبن داي النهارده: "+o.name);
 }
-/* قبل رسم أي صفحة: المكان الصح للصفحة دي */
+/* قبل رسم أي صفحة: المكان الصح للصفحة دي. باقي الصفحات بتفضل على الفرع */
 function odLoc(){
-  const o=S.od,sell=S.view==="sell";
-  if(o&&!S.locs.some(l=>l.id===o.location_id))S.locs=[...S.locs,{id:o.location_id,name:o.name}];
-  if(sell&&o&&!S.onOd&&S.loc===o.location_id){S.onOd=S.loc;S.odHome=false;S.homeLoc=o.home||S.me.location_id||(myLocs().find(l=>l.id!==S.loc)||{}).id}
-  if(sell&&o&&!S.odHome){if(S.loc!==o.location_id)S.homeLoc=S.loc;S.loc=S.onOd=o.location_id}
+  if(S.od&&isMgr())S.od=null;  /* المدير بيختار الفرع بنفسه */
+  const o=S.od;
+  if(o){
+    if(!S.locs.some(l=>l.id===o.location_id))S.locs=[...S.locs,{id:o.location_id,name:o.name}];
+    if(o.to&&o.to<cairoDay(0))odFail();  /* مدته خلصت: نتأكد من السيرفر ونرجع للفرع */
+    if(S.odDay!==cairoDay(0)){const was=S.odDay,home=odSaved(o);if(was&&home!==S.odHome){const msg=placeReset();if(msg)toast("يوم جديد"+msg)}S.odHome=home;S.odDay=cairoDay(0)}
+    if(!S.onOd&&S.loc===o.location_id){S.onOd=S.loc;S.odHome=false;S.homeLoc=o.home||S.me.location_id||(myLocs().find(l=>l.id!==S.loc)||{}).id}
+  }
+  if(o&&!S.odHome&&OD_VIEWS.includes(S.view)){if(S.loc!==o.location_id)S.homeLoc=S.loc;S.loc=S.onOd=o.location_id}
   else if(S.onOd){if(S.loc===S.onOd&&S.homeLoc)S.loc=S.homeLoc;S.onOd=null}
 }
-function odReset(){if(S.onOd&&S.homeLoc)S.loc=S.homeLoc;Object.assign(S,{od:null,onOd:null,odHome:false,homeLoc:null,v6:undefined});S.gifts.clear();for(const k in DISCOUNT)delete DISCOUNT[k]}
-/* الفاتورة على مكان تاني: اللي يكفي بس، والناقص بيرجع في lost */
-function cartFit(loc){
-  const {cart,gifts}=S,lost=[];S.cart=new Map();S.gifts=new Map();
-  const put=(from,to,gift)=>{for(const [id,q] of from){const n=Math.min(q,Math.max(0,freeQty(id,loc)||0));if(n)to.set(id,n);if(n<q)lost.push({p:S.byId.get(id),q,n,gift})}};
-  put(cart,S.cart);put(gifts,S.gifts,true);
-  const r={cart:S.cart,gifts:S.cart.size?S.gifts:new Map(),lost};S.cart=cart;S.gifts=gifts;return r;
-}
-const lostTxt=x=>(x.gift?"هدية ":"")+x.p.name+(x.n?` (${num(x.q-x.n)} من ${num(x.q)})`:"");
-function applyFit(f,from,to){
-  S.saleReq=null;S.cart=f.cart;S.gifts=f.gifts;DISCOUNT[to]=DISCOUNT[from];delete DISCOUNT[from];
-}
+function odReset(){if(S.onOd&&S.homeLoc)S.loc=S.homeLoc;Object.assign(S,{od:null,onOd:null,odHome:false,odDay:null,homeLoc:null,v6:undefined});S.gifts.clear();for(const k in DISCOUNT)delete DISCOUNT[k]}
 function odGo(on){
   if(!S.od||!!S.onOd===on)return;
-  const to=on?S.od.location_id:S.homeLoc,had=S.cart.size,name=on?"الأوبن داي":"رصيد الفرع";
-  const f=cartFit(to),go=()=>{closeSheet();applyFit(f,S.loc,to);S.odHome=!on;render();toast("البيع من "+name+(had&&S.cart.size?". الفاتورة اتنقلت":""))};
-  if(!f.lost.length)return go();
-  document.body.insertAdjacentHTML("beforeend",`<div class="sheet" id="sh"><div class="box" role="alertdialog" aria-labelledby="odh"><h2 id="odh">في أصناف مش هتكفي في ${name}</h2>
-    ${f.lost.map(x=>`<div class="line">${picOf(x.p)?`<img src="${picUrl(x.p)}" alt="">`:""}<div class="nm">${esc(x.p.name)}<div class="muted">${x.gift?"هدية · ":""}في الفاتورة ${num(x.q)} · المتاح هناك ${num(x.n)}</div></div></div>`).join("")}
-    <div class="odacts"><button type="button" class="btn cta" id="cc">خلّي الفاتورة زي ما هي</button><button type="button" class="btn ghost" id="odok">${f.cart.size?"بدّل وانقل المتاح بس":"بدّل وفضّي الفاتورة"}</button></div></div></div>`);
-  const sh=$("#sh");sh.onclick=e=>{if(e.target===sh)closeSheet()};$("#cc").onclick=closeSheet;$("#odok").onclick=go;
+  if(saleBusy){toast("استنى، البيعة بتتسجل",true);return}
+  const msg=placeReset();S.odHome=!on;odKeep();render();
+  toast((S.view==="sell"?"البيع":"الشغل")+" من "+(on?"الأوبن داي":"رصيد الفرع")+msg);
 }
+/* نفس الزرارين في كل صفحة. من غير أوبن داي مفيش حاجة */
 function odSwitch(host){
   if(!S.od){host.innerHTML="";return}
   const on=!!S.onOd,home=S.onOd?S.homeLoc:S.loc;
-  host.innerHTML=`<div class="odsw" role="group" aria-label="بتبيع من">${[[true,"أوبن داي",S.od.name],[false,"رصيد الفرع",locShort(home)||S.od.home_name||""]].map(([k,t,n])=>`<button type="button" data-od="${k?1:0}" aria-pressed="${on===k}"><b>${t}</b><small>${esc(n)}</small></button>`).join("")}</div>`;
+  host.innerHTML=`<div class="odsw" role="group" aria-label="مكان الشغل">${[[true,"أوبن داي",S.od.name],[false,"رصيد الفرع",locShort(home)||S.od.home_name||""]].map(([k,t,n])=>`<button type="button" data-od="${k?1:0}" aria-pressed="${on===k}"><b>${t}</b><small>${esc(n)}</small></button>`).join("")}</div>`;
   host.querySelectorAll("[data-od]").forEach(b=>b.onclick=()=>odGo(b.dataset.od==="1"));
 }
-const odTick=()=>{if(S.me&&S.view==="sell"&&!document.hidden&&canEdit("sell"))loadOd()};
+/* العملية اترفضت وفي أوبن داي: ممكن يكون اتقفل */
+const odFail=()=>{if(S.od)setTimeout(loadOd)};
+const odTick=()=>{if(S.me&&!isMgr()&&!document.hidden&&(S.od||OD_VIEWS.includes(S.view)))loadOd()};
 setInterval(odTick,3e5);document.addEventListener("visibilitychange",odTick);
+/* التاريخ اتغيّر والشاشة مفتوحة */
+setInterval(()=>{if(!S.me||!S.od||document.hidden||!S.odDay||S.odDay===cairoDay(0))return;
+  if(S.od.to&&S.od.to<cairoDay(0))loadOd();else if(OD_VIEWS.includes(S.view)&&!navCur.sub){render();redrawCart()}},3e4);

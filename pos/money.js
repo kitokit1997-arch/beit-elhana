@@ -8,9 +8,10 @@ const mn={tab:"exp",
 function vExp(){
   const tabs=[["exp","مصروف"],["wd","مسحوبات"]].filter(t=>can(t[0]));
   if(!tabs.some(t=>t[0]===mn.tab))mn.tab=tabs.length?tabs[0][0]:"";
-  $("#main").innerHTML=`<h2>المصروفات</h2><div id="extabs"></div><div id="exloc"></div><div id="exbody"></div>`;
+  $("#main").innerHTML=`<h2>المصروفات</h2><div id="odsw"></div><div id="extabs"></div><div id="exloc"></div><div id="exbody"></div>`;
   if(!tabs.length){$("#exbody").innerHTML=`<div class="card muted">مفيش صلاحية للصفحة دي.</div>`;return}
   subTabs(tabs,mn.tab,k=>{mn.tab=k;vExp()},$("#extabs"));
+  odSwitch($("#odsw"));
   locPick($("#exloc"),()=>{mn.exp.req=mn.wd.req=null;vExp()});
   mn.tab==="wd"?exWithdraw($("#exbody")):exCash($("#exbody"));
 }
@@ -39,7 +40,7 @@ function exCash(host){
     go.disabled=true;
     st.req=st.req||uid();
     const {error}=await sb.rpc("app_expense_add",{p_location:loc,p_amount:amount,p_tag:st.tag||null,p_note:note||null,p_request:st.req});
-    if(error){toast(error.message,true);go.disabled=false;return}
+    if(error){toast(error.message,true);go.disabled=false;odFail();return}
     st.amount=st.tag=st.note="";st.req=null;
     toast("اتسجل المصروف");
     if(S.view==="exp")vExp();
@@ -48,11 +49,11 @@ function exCash(host){
 
 async function exHistory(){
   const f=mn.f,el=$("#exl"),multi=multiLoc();
-  fbar($("#exf"),f,[{k:"tag",opts:[["","كل الأنواع"],...Object.entries(EXP_TAG)]},{k:"per",opts:PERIOD},...(multi?[{k:"loc",opts:myLocOpts()}]:[])],()=>exHistory());
+  fbar($("#exf"),f,[{k:"tag",opts:[["","كل الأنواع"],...Object.entries(EXP_TAG)]},{k:"per",opts:PERIOD},...(multi&&!S.od?[{k:"loc",opts:myLocOpts()}]:[])],()=>exHistory());
   el.innerHTML=`<div class="muted">جاري التحميل...</div>`;
   try{
     let q=sb.from("expenses").select("*").order("expense_date",{ascending:false}).order("created_at",{ascending:false}).limit(f.tag||f.per||f.loc?100:30);
-    const loc=multi?f.loc:S.loc;
+    const loc=multi&&!S.od?f.loc:S.loc;
     if(loc)q=q.eq("location_id",loc);
     if(f.tag)q=q.eq("tag",f.tag);
     if(f.per){const n=Number(f.per);q=n===1?q.eq("expense_date",cairoDay(1)):q.gte("expense_date",cairoDay(n?n-1:0))}
@@ -88,7 +89,7 @@ async function exWithdraw(host){
       st.req=st.req||uid();
       const {error}=await sb.rpc("app_withdraw_add",{p_location:loc,p_person:st.person||null,
         p_items:[...st.lines].map(([product_id,qty])=>({product_id,qty})),p_note:note,p_request:st.req});
-      if(error){toast(error.message,true);go.disabled=false;return}
+      if(error){toast(error.message,true);go.disabled=false;odFail();return}
       st.lines.clear();st.note=st.person="";st.req=null;
       await refreshStock();
       toast("اتسجل السحب واتخصم من المخزون");
@@ -104,7 +105,9 @@ async function exWithdraw(host){
       sel.insertAdjacentHTML("beforeend",names.filter(n=>n.user_id!==S.me.user_id).map(n=>`<option value="${esc(n.user_id)}">${esc(n.name)}</option>`).join(""));
       sel.value=st.person;
     }
-    const wd=await rows(sb.from("withdrawals").select("*").order("created_at",{ascending:false}).limit(20));
+    let wq=sb.from("withdrawals").select("*").order("created_at",{ascending:false}).limit(20);
+    if(S.od)wq=wq.eq("location_id",loc);
+    const wd=await rows(wq);
     const its=await rowsBy("withdrawal_items","withdrawal_id",wd.map(w=>w.id));
     const byName=new Map(names.map(n=>[n.user_id,n.name]));
     hist.innerHTML=wd.map(w=>{
