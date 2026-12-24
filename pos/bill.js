@@ -67,17 +67,34 @@ function wireDisc(bx,draw){
 const OD_VIEWS=["sell","move","stock","all","exp"],OD_KEY="bh-odsw";
 const odSaved=o=>{try{const x=JSON.parse(localStorage.getItem(OD_KEY));return !!x&&x.u===S.me.user_id&&x.od===o.id&&x.d===cairoDay(0)&&x.home===true}catch(e){return false}};
 function odKeep(){S.odDay=cairoDay(0);try{localStorage.setItem(OD_KEY,JSON.stringify({u:S.me.user_id,od:S.od.id,d:S.odDay,home:S.odHome}))}catch(e){}}
-/* كل الأصناف المختارة ولسه ما اتسجلتش بتاعة مكان واحد: المكان اتغيّر = تفضى، ورقم العملية بيتجدد. بترجّع سطر الرسالة */
-function placeSets(){return [S.cart,S.gifts,...(typeof mv==="undefined"?[]:[mv.receive.lines,mv.issue.lines]),...(typeof mn==="undefined"?[]:[mn.wd.lines])]}
-function placeReset(){
-  const cart=S.cart.size,other=placeSets().some(m=>m.size);
-  placeSets().forEach(m=>m.clear());
+/* الأصناف المختارة في الاستلام والصرف والمسحوبات بتاعة مكان واحد */
+const pickSets=()=>[...(typeof mv==="undefined"?[]:[mv.receive.lines,mv.issue.lines]),...(typeof mn==="undefined"?[]:[mn.wd.lines])];
+const picked=()=>pickSets().some(m=>m.size);
+/* المكان اتغيّر: المختار بيتمسح ورقم العملية بيتجدد */
+function pickReset(){
+  const had=picked();pickSets().forEach(m=>m.clear());
   if(typeof mv!=="undefined")mv.receive.req=mv.issue.req=null;
   if(typeof mn!=="undefined")mn.exp.req=mn.wd.req=null;
-  for(const k in DISCOUNT)delete DISCOUNT[k];
-  S.saleReq=null;S.paid="";S.billOpen=false;
-  return cart?". السلة فضيت عشان المكان اتغيّر":other?". الأصناف المختارة اتمسحت عشان المكان اتغيّر":"";
+  return had;
 }
+/* الفاتورة على مكان تاني: اللي يكفي بس، والناقص بيرجع في lost */
+function cartFit(loc){
+  const {cart,gifts}=S,lost=[];S.cart=new Map();S.gifts=new Map();
+  const put=(from,to,gift)=>{for(const [id,q] of from){const n=Math.min(q,Math.max(0,freeQty(id,loc)||0));if(n)to.set(id,n);if(n<q)lost.push({p:S.byId.get(id),q,n,gift})}};
+  put(cart,S.cart);put(gifts,S.gifts,true);
+  const r={cart:S.cart,gifts:S.cart.size?S.gifts:new Map(),lost};S.cart=cart;S.gifts=gifts;return r;
+}
+const lostTxt=x=>(x.gift?"هدية ":"")+x.p.name+(x.n?` (${num(x.q-x.n)} من ${num(x.q)})`:"");
+function applyFit(f,from,to){
+  S.saleReq=null;S.cart=f.cart;S.gifts=f.gifts;DISCOUNT[to]=DISCOUNT[from];delete DISCOUNT[from];
+}
+/* المكان اتغيّر لوحده (الأوبن داي خلص أو يوم جديد): الفاتورة بتتنقل بالمتاح. بترجّع اللي اتشال */
+function autoMove(from,to){
+  const f=cartFit(to);applyFit(f,from,to);
+  return (f.lost.length?". اتشال من الفاتورة: "+f.lost.map(lostTxt).join("، "):"")+(pickReset()?". الأصناف المختارة اتمسحت":"");
+}
+/* ورقة سؤال التبديل بتتقفل لو المكان اتغيّر لوحده */
+const closeAsk=()=>{if(document.querySelector(".odask"))closeSheet()};
 async function loadOd(){
   const me=S.me,r=await within(sb.rpc("app_od_mine"),5000);
   if(S.me!==me&&me||!r||r.error&&!r.error.code)return;
@@ -90,13 +107,15 @@ async function loadOd(){
   const redraw=()=>{if(OD_VIEWS.includes(S.view)&&!navCur.sub){render();redrawCart()}};
   if(old&&!S.odHome){
     /* كان شغال على الأوبن داي وخلص أو اتقفل: يرجع لفرعه */
-    const msg=placeReset();if(S.onOd&&S.homeLoc)S.loc=S.homeLoc;
-    Object.assign(S,{od:o,onOd:null,odHome:false,odDay:null});
+    const home=S.onOd?S.homeLoc:S.loc;closeAsk();
+    const msg=autoMove(old.location_id,home);
+    if(S.onOd)S.loc=home;
+    Object.assign(S,{od:o,onOd:null,odHome:!!(o&&S.cart.size),odDay:o?cairoDay(0):null});
     redraw();toast("الأوبن داي خلص. الشغل دلوقتي من رصيد الفرع"+msg,!!msg);return;
   }
   S.od=o;
   /* ظهر والموظف مختار أصناف: بيفضل على فرعه لحد ما يبدّل بنفسه */
-  if(o){S.odDay=cairoDay(0);S.odHome=placeSets().some(m=>m.size)||odSaved(o)}
+  if(o){S.odDay=cairoDay(0);S.odHome=!!(S.cart.size||picked())||odSaved(o)}
   if(!navLayer())redraw();
   if(o&&!S.odHome)toast("عندك أوبن داي النهارده: "+o.name);
 }
@@ -107,18 +126,30 @@ function odLoc(){
   if(o){
     if(!S.locs.some(l=>l.id===o.location_id))S.locs=[...S.locs,{id:o.location_id,name:o.name}];
     if(o.to&&o.to<cairoDay(0))odFail();  /* مدته خلصت: نتأكد من السيرفر ونرجع للفرع */
-    if(S.odDay!==cairoDay(0)){const was=S.odDay,home=odSaved(o);if(was&&home!==S.odHome){const msg=placeReset();if(msg)toast("يوم جديد"+msg)}S.odHome=home;S.odDay=cairoDay(0)}
+    if(S.odDay!==cairoDay(0)&&!saleBusy&&!(o.to&&o.to<cairoDay(0))){
+      const was=S.odDay,home=odSaved(o);
+      if(was&&S.odHome&&!home){closeAsk();const msg=autoMove(S.loc,o.location_id);toast("يوم جديد. الشغل من الأوبن داي"+msg,!!msg)}
+      S.odHome=home;S.odDay=cairoDay(0);
+    }
     if(!S.onOd&&S.loc===o.location_id){S.onOd=S.loc;S.odHome=false;S.homeLoc=o.home||S.me.location_id||(myLocs().find(l=>l.id!==S.loc)||{}).id}
   }
   if(o&&!S.odHome&&OD_VIEWS.includes(S.view)){if(S.loc!==o.location_id)S.homeLoc=S.loc;S.loc=S.onOd=o.location_id}
   else if(S.onOd){if(S.loc===S.onOd&&S.homeLoc)S.loc=S.homeLoc;S.onOd=null}
 }
 function odReset(){if(S.onOd&&S.homeLoc)S.loc=S.homeLoc;Object.assign(S,{od:null,onOd:null,odHome:false,odDay:null,homeLoc:null,v6:undefined});S.gifts.clear();for(const k in DISCOUNT)delete DISCOUNT[k]}
+/* التبديل من أي صفحة: الفاتورة بتتنقل بالمتاح. لو في حاجة هتضيع (ناقص هناك، أو أصناف مختارة في المخزون والمسحوبات) بنسأل الأول */
 function odGo(on){
   if(!S.od||!!S.onOd===on)return;
   if(saleBusy){toast("استنى، البيعة بتتسجل",true);return}
-  const msg=placeReset();S.odHome=!on;odKeep();render();
-  toast((S.view==="sell"?"البيع":"الشغل")+" من "+(on?"الأوبن داي":"رصيد الفرع")+msg);
+  const to=on?S.od.location_id:S.homeLoc,had=S.cart.size,name=on?"الأوبن داي":"رصيد الفرع";
+  const f=cartFit(to),go=()=>{closeSheet();if(!S.od)return;applyFit(f,S.loc,to);pickReset();S.odHome=!on;odKeep();render();toast((S.view==="sell"?"البيع":"الشغل")+" من "+name+(had&&S.cart.size?". الفاتورة اتنقلت":""))};
+  const sel=picked();
+  if(!f.lost.length&&!sel)return go();
+  document.body.insertAdjacentHTML("beforeend",`<div class="sheet odask" id="sh"><div class="box" role="alertdialog" aria-labelledby="odh"><h2 id="odh">${f.lost.length?"في أصناف مش هتكفي في "+name:"تبدّل لـ "+name+"؟"}</h2>
+    ${f.lost.map(x=>`<div class="line">${picOf(x.p)?`<img src="${picUrl(x.p)}" alt="">`:""}<div class="nm">${esc(x.p.name)}<div class="muted">${x.gift?"هدية · ":""}في الفاتورة ${num(x.q)} · المتاح هناك ${num(x.n)}</div></div></div>`).join("")}
+    ${sel?`<p>الأصناف اللي اخترتها في الاستلام أو الصرف أو المسحوبات ولسه ما اتسجلتش هتتمسح.</p>`:""}
+    <div class="odacts"><button type="button" class="btn cta" id="cc">${f.lost.length?"خلّي الفاتورة زي ما هي":"خلّيني مكاني"}</button><button type="button" class="btn ghost" id="odok">${!f.lost.length?"بدّل وامسح المختار":f.cart.size?"بدّل وانقل المتاح بس":"بدّل وفضّي الفاتورة"}</button></div></div></div>`);
+  const sh=$("#sh");sh.onclick=e=>{if(e.target===sh)closeSheet()};$("#cc").onclick=closeSheet;$("#odok").onclick=go;
 }
 /* نفس الزرارين في كل صفحة. من غير أوبن داي مفيش حاجة */
 function odSwitch(host){
