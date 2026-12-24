@@ -44,9 +44,14 @@
 .py-wrap{scrollbar-width:thin}
 .py-tb{min-width:860px}.py-tb th,.py-tb td{padding:8px!important;white-space:nowrap!important;text-align:start}
 .py-tb th:first-child{position:sticky;right:0;z-index:1;min-width:0;width:126px;max-width:126px;padding:4px 8px 4px 4px!important;white-space:normal!important;box-shadow:-8px 0 10px -10px #07292A66}
-.py-tb th button{display:flex;align-items:center;gap:8px;width:100%;min-height:52px;padding:0;border:0;background:none;color:inherit;text-align:start}
-.py-tb th button span{min-width:0}.py-tb th button b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;color:var(--green);line-height:1.45}.py-tb th small{display:block;font-size:12.5px;color:var(--muted)}
+.py-tb [data-u]{display:flex;align-items:center;gap:8px;width:100%;min-height:52px;padding:0;border:0;background:none;color:inherit;text-align:start}
+.py-tb [data-u] span{min-width:0}.py-tb [data-u] b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;color:var(--green);line-height:1.45}.py-tb th small{display:block;font-size:12.5px;color:var(--muted)}
 .py-tb .pp-ph{display:none}.py-tb .net{font-weight:800;font-size:16px;color:var(--green)}.py-tb .net.neg{color:var(--bad)}.py-tb .none td{color:var(--muted)}
 .py-tb .chip{min-height:44px;font-weight:700;color:var(--cta-d)}
-@media(min-width:920px){.py-hint{display:none}}
+.py-m{display:none;font-style:normal}.py-tb tbody tr{cursor:pointer}
+/* الموبايل: الاسم وتحته الحالة، والصافي قصاده. من غير سحب بالجنب */
+@media(max-width:699px){.py-tb{min-width:0;width:100%;table-layout:fixed}.py-tb :is(th,td):nth-child(n+3){display:none}
+.py-tb th:first-child{position:static;width:auto;max-width:none;box-shadow:none;padding:6px 12px!important}.py-tb :is(th,td).net,.py-tb thead th:nth-child(2){width:132px;text-align:end;padding-inline:4px 12px!important}
+.py-tb [data-u]{min-height:44px}.py-tb [data-u] b{-webkit-line-clamp:none}.py-m{display:block;margin:0 0 6px}}
+@media(min-width:700px){.py-hint,.py-sum{display:none}}
 @media(min-width:700px){.py-tb th,.py-tb td{padding:8px 12px!important}.py-tb th:first-child{width:260px;max-width:260px}.py-tb .pp-ph{display:flex;flex:0 0 42px;width:42px;height:42px;font-size:15px}.py-acts .btn{flex:0 1 auto}}
