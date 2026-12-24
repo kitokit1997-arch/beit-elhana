@@ -7,8 +7,11 @@ function prodRow(p,{right="",sub="",cls="",act=""}={}){
     :`<div class="pmain">${main}<button type="button" class="pqr" data-label="${esc(p.id)}" aria-label="كيو آر ${esc(p.name)}، كود ${esc(p.code)}">${qr}</button></div>`}${right?`<div class="pright">${right}</div>`:""}</div>`;
 }
 /* رسم قايمة طويلة بسرعة: الصف اللي ما اتغيرش بيفضل مكانه، والجديد بيتبني اللي باين منه الأول والباقي على دفعات */
-function listPainter(box,html,empty,after){
-  const cache=new Map();let run=0;
+/* lazy: الباقي بيتبني لما السكرول يقرب منه بس، فالصفحة ما بتبقاش آلاف العناصر من أول لحظة */
+function listPainter(box,html,empty,after,lazy){
+  const cache=new Map();let run=0,next=null,more=null,io=null;
+  if(lazy){more=document.createElement("div");more.setAttribute("aria-hidden","true");box.after(more);
+    io=new IntersectionObserver(es=>{if(next&&es.some(e=>e.isIntersecting)){const f=next;next=null;f()}},{rootMargin:"0px 0px 900px 0px"})}
   return list=>{
     const id=++run;let i=0;
     const node=p=>{const h=html(p),c=cache.get(p.id);if(c&&c.h===h)return c.n;
@@ -19,14 +22,15 @@ function listPainter(box,html,empty,after){
       while(box.children.length>i)box.lastElementChild.remove();
       if(!list.length)box.innerHTML=empty;
       if(after)after(list);
-      if(i<list.length)setTimeout(()=>{if(id===run&&box.isConnected)fill(12)},16);
+      if(lazy){io.unobserve(more);if(i<list.length){next=()=>{if(id===run&&box.isConnected)fill(12)};io.observe(more)}else next=null}
+      else if(i<list.length)setTimeout(()=>{if(id===run&&box.isConnected)fill(12)},16);
     };
     fill(10);
   };
 }
 /* قايمة منتجات كاملة: بحث + ماسح + أقسام + صفوف.
    st:{q,cat} · pool:()=>منتجات · loc+showQty: المتاح في المكان · right/sub/cls:p=>نص · onPick:(p,el)=>false لو ما اتضافش
-   scan:true أو {خيارات openScan} · filter:p=>bool · sort:l=>l · avail:p=>المتاح بدل رصيد المكان · extra:(host,redraw)=>فلاتر زيادة · onDraw:(el,list)=>ربط أزرار right، وبيتنده بعد كل دفعة */
+   scan:true أو {خيارات openScan} · filter:p=>bool · sort:l=>l · avail:p=>المتاح بدل رصيد المكان · extra:(host,redraw)=>فلاتر زيادة · onDraw:(el,list)=>ربط أزرار right، وبيتنده بعد كل دفعة · lazy:true الصفوف بتتبني مع السكرول */
 function prodList(host,o){
   const st=o.st;st.q=st.q||"";st.cat=st.cat||"";
   host.innerHTML=`<div class="plbar"><div class="search"><input type="search" placeholder="اكتب كود المنتج أو اسمه" aria-label="بحث بالكود أو الاسم" autocomplete="off" enterkeyhint="done" value="${esc(st.q)}"></div>${o.scan?`<button type="button" class="plscan" aria-label="امسح كيو آر">${ic.scan}</button>`:""}</div>
@@ -38,7 +42,7 @@ function prodList(host,o){
   const paint=listPainter(box,p=>{const q=o.showQty?o.avail?o.avail(p):availQty(o.loc,p.id):null,known=isBundle(p.id)?q!==null:hasRow(o.loc,p.id);
     const av=o.showQty?`<span class="pav ${!known?"":q<=0?"z":q<=LOW_QTY?"low":""}">${!known?"الرصيد مش متسجل":q<=0?"خلص":"متاح "+num(q)}</span>`:"";
     return prodRow(p,{right:o.right?o.right(p):"",sub:av+(o.sub?o.sub(p):""),cls:(o.cls?o.cls(p):"")+(o.showQty&&known&&q<=0?" out":"")+(p===hit?" hit":""),act:o.onPick?"data-pick":""})},
-    `<div class="muted plnone">مفيش منتج مطابق</div>`,l=>{if(o.onDraw)o.onDraw(box,l)});
+    `<div class="muted plnone">مفيش منتج مطابق</div>`,l=>{if(o.onDraw)o.onDraw(box,l)},o.lazy);
   const redraw=()=>{
     drawCats(chips,list,redraw,st);
     const ex=exactCode(st.q);

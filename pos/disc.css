@@ -1,12 +1,26 @@
 /* خصومات المدير. كل الأسماء بتبدأ بـ ds */
 #dsroot{min-width:0;overflow-wrap:anywhere}#dsroot h3{margin:18px 0 8px;font-size:18px;color:var(--green)}
-.ds-list{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));align-items:start}
-.ds-card{display:flex;flex-direction:column;gap:10px}.ds-card.active{background:var(--sand);border-color:#F3E3C4}
-.ds-top{display:flex;align-items:center;gap:14px}.ds-top>.sp{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0}
-.ds-pct{font-size:36px;font-weight:800;line-height:1.2;color:var(--green);white-space:nowrap}
-.ds-card.ended .ds-pct,.ds-card.stopped .ds-pct{font-size:26px;color:var(--muted)}
-.ds-card.active .tag.in{background:var(--ok);color:#fff}.tag.off{background:var(--cream);color:var(--muted)}
-.ds-card dl{margin:0}.ds-card dl div{display:flex;gap:10px;padding:4px 0}.ds-card dt{flex:0 0 82px;color:var(--muted);font-size:14px}.ds-card dd{flex:1;min-width:0;margin:0;font-weight:600}
+#dsroot h3 small{margin-inline-start:8px;padding:1px 9px;border-radius:999px;background:var(--wash);font-size:13px}
+.ds-list{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));align-items:start}
+/* الكوبون: النسبة على اليمين وخط القص بينها وبين التفاصيل */
+.card.ds-card{display:grid;grid-template-columns:104px minmax(0,1fr);padding:0;overflow:hidden}
+.ds-cpn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:14px 8px;background:var(--wash);border-inline-end:2px dashed #fff;text-align:center}
+.ds-card.active .ds-cpn{background:var(--gold)}.ds-card.active{border-color:var(--gold)}
+.ds-pct{font-size:34px;font-weight:800;line-height:1.15;color:var(--green);white-space:nowrap}
+.ds-card.active .ds-pct{color:var(--ink)}
+.ds-card.active .tag.in{background:var(--green);color:#fff}.ds-card.scheduled .tag{background:#fff;color:var(--green)}.tag.off{background:var(--cream);color:var(--muted)}
+.ds-body{display:flex;flex-direction:column;gap:8px;padding:12px 14px;min-width:0}.ds-body .chip{align-self:flex-start}
+.ds-note{font-size:16px;color:var(--green)}
+.ds-card dl{margin:0;display:grid;gap:6px}.ds-card dl div{display:flex;gap:8px;align-items:flex-start}
+.ds-card dl svg{flex:none;width:19px;height:19px;margin-top:2px;fill:none;stroke:var(--cta-d);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ds-card dd{flex:1;min-width:0;margin:0;font-size:14.500px;font-weight:600;line-height:1.55}.ds-card dd>span{display:block}
+.ds-by{font-size:12.500px;color:var(--muted);line-height:1.6}
+/* اللي خلص: سطر مطوي */
+.ds-card.old{background:var(--cream);border-radius:16px}
+.ds-card.old>summary{display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 14px;cursor:pointer;list-style:none}.ds-card.old>summary::-webkit-details-marker{display:none}
+.ds-card.old .ds-pct{flex:none;min-width:52px;font-size:20px;color:var(--muted)}.ds-card.old .tag{flex:none}.ds-card.old .tag.off{background:#fff}
+.ds-nm{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.45}.ds-nm small{font-size:12.500px;color:var(--muted)}
+.ds-card.old[open]{padding-bottom:12px}.ds-card.old dl,.ds-card.old .ds-by,.ds-card.old>.chip{margin:4px 14px 0}
 .btn.ds-stop{background:var(--bad);color:#fff}
 .ds-form>div>b{display:block;margin-bottom:6px}.ds-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .ds-free{flex-direction:row!important;align-items:center;gap:6px!important}.ds-free input{width:120px;min-height:44px;padding:8px 10px;text-align:center}

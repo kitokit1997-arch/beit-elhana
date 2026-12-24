@@ -9,8 +9,8 @@ const dsPlace=d=>d.locs.includes("*")?"كل الفروع":d.locs.map(locShort).j
 const dsAll=()=>isMgr()||(S.me.locs||[]).includes("*")||S.locs.every(l=>(S.me.locs||[]).includes(l.id));
 
 function vDisc(){
-  $("#main").innerHTML=`<div id="dsroot"><div class="row pghead"><h2 class="sp">الخصومات</h2>${canEdit("disc")?`<button type="button" class="btn cta" id="dsnew">خصم جديد</button>`:""}</div>
-  <div class="muted">الخصم بينزل لوحده على بيع الكاشير طول مدته. لو فيه أكتر من خصم، الأكبر بس هو اللي بيتحسب.</div><div id="dsl" class="muted" aria-live="polite">جاري التحميل...</div></div>`;
+  $("#main").innerHTML=`<div id="dsroot"><div class="row pghead lk-head"><h2 class="sp">الخصومات<small id="dscnt"></small></h2>${canEdit("disc")?`<button type="button" class="btn cta" id="dsnew">خصم جديد</button>`:""}</div>
+  <div class="lk-hint">الخصم بينزل لوحده على بيع الكاشير طول مدته. لو فيه أكتر من خصم، الأكبر بس هو اللي بيتحسب.</div><div id="dsl" aria-live="polite">${lkLoad()}</div></div>`;
   if($("#dsnew"))$("#dsnew").onclick=dsForm;
   dsLoad();
 }
@@ -18,21 +18,25 @@ async function dsLoad(){
   const seq=++dsSeq,host=$("#dsl");
   const {data,error}=await Promise.resolve(sb.rpc("app_disc_list")).catch(e=>({error:e}));
   if(seq!==dsSeq||!host||!host.isConnected)return;
-  if(error){host.innerHTML=`<div class="card"><div>${esc(error.message)}</div><button type="button" class="btn" id="dsre">جرّب تاني</button></div>`;$("#dsre").onclick=()=>{host.textContent="جاري التحميل...";dsLoad()};return}
+  if(error){lkFail(host,noFn(error)?"صفحة الخصومات لسه محتاجة تحديث القاعدة.":error.message,dsLoad);return}
   dsList=data||[];host.className="";
-  const sec=(t,sts,none)=>{const l=dsList.filter(d=>sts.includes(d.state));
-    return l.length||none?`<h3>${t}</h3>${l.length?`<div class="ds-list">${l.map(dsCard).join("")}</div>`:`<div class="muted">${none}</div>`}`:""};
-  host.innerHTML=sec("الساري دلوقتي",["active"],"مفيش خصم شغال دلوقتي")+sec("الجاي",["scheduled"])+sec("اللي خلص",["ended","stopped"]);
+  const of=(...sts)=>dsList.filter(d=>sts.includes(d.state)),sec=(t,l,cls="")=>l.length?`<h3>${t}<small>${num(l.length)}</small></h3><div class="ds-list ${cls}">${l.map(dsCard).join("")}</div>`:"";
+  const now=of("active");
+  $("#dscnt").textContent=now.length?lkCount(now.length,"خصم واحد شغال","خصمين شغالين","خصومات شغالة","خصم شغال")+" دلوقتي":"";
+  host.innerHTML=(now.length?sec("الساري دلوقتي",now):lkEmpty("exp","مفيش خصم شغال دلوقتي","البيع ماشي بالأسعار الأصلية.",canEdit("disc")?`<button type="button" class="btn" data-dsnew>خصم جديد</button>`:""))+sec("الجاي",of("scheduled"))+sec("اللي خلص",of("ended","stopped"),"old");
+  if(host.querySelector("[data-dsnew]"))host.querySelector("[data-dsnew]").onclick=dsForm;
   host.querySelectorAll("[data-stop]").forEach(b=>b.onclick=()=>dsStop(dsList.find(d=>d.id===b.dataset.stop)));
 }
 function dsCard(d){
   const [st,cls]=DS_ST[d.state]||[d.state,""],names=d.users.map(u=>u.name||"موظف").join("، ");
-  return `<article class="card ds-card ${d.state}"><div class="ds-top"><b class="ds-pct">${pTxt(d.percent)}</b><span class="sp">${d.note?`<b>${esc(d.note)}</b>`:""}<span class="tag ${cls}">${st}</span></span></div>
-    <dl><div><dt>الفروع</dt><dd>${esc(dsPlace(d))}</dd></div><div><dt>الموظفين</dt><dd>${names?esc(names):"كل الموظفين"}</dd></div>
-    <div><dt>من</dt><dd>${dsWhen(d.starts_at)}</dd></div><div><dt>لحد</dt><dd>${dsEnd(d.ends_at)}</dd></div>
-    ${d.bills>0?`<div><dt>اتحسب على</dt><dd>${num(d.bills)} فاتورة · ${money2(d.amount)}</dd></div>`:""}
-    <div><dt>عمله</dt><dd>${esc(d.created_by||"—")} · ${dsWhen(d.created_at)}</dd></div>${d.stopped_at?`<div><dt>وقفه</dt><dd>${esc(d.stopped_by||"—")} · ${dsWhen(d.stopped_at)}</dd></div>`:""}</dl>
-    ${d.can_stop?`<button type="button" class="btn ds-stop" data-stop="${esc(d.id)}">إيقاف الخصم</button>`:""}</article>`;
+  const fact=(icon,t,v)=>`<div>${icon}<dt class="lk-sr">${t}</dt><dd>${v}</dd></div>`,old=d.state==="ended"||d.state==="stopped";
+  const facts=`<dl>${fact(ic.pin,"الفروع",esc(dsPlace(d)))}${fact(ic.users,"الموظفين",names?esc(names):"كل الموظفين")}
+    ${fact(ic.log,"المدة",`<span>من ${dsWhen(d.starts_at)}</span> <span>لحد ${dsEnd(d.ends_at)}</span>`)}
+    ${d.bills>0?fact(ic.rep,"اتحسب على",`<b>${num(d.bills)} فاتورة · ${money2(d.amount)}</b>`):""}</dl>
+    <div class="ds-by">عمله ${esc(d.created_by||"—")} · ${dsWhen(d.created_at)}${d.stopped_at?`<br>وقفه ${esc(d.stopped_by||"—")} · ${dsWhen(d.stopped_at)}`:""}</div>`;
+  if(old)return `<details class="ds-card old ${d.state}"><summary><b class="ds-pct">${pTxt(d.percent)}</b><span class="ds-nm"><b>${esc(d.note||dsPlace(d))}</b><small>${dsEnd(d.ends_at)}</small></span><span class="tag ${cls}">${st}</span></summary>${facts}${d.can_stop?`<button type="button" class="chip lk-no" data-stop="${esc(d.id)}">إيقاف الخصم</button>`:""}</details>`;
+  return `<article class="card ds-card ${d.state}"><div class="ds-cpn"><b class="ds-pct">${pTxt(d.percent)}</b><span class="tag ${cls}">${st}</span></div><div class="ds-body">${d.note?`<b class="ds-note">${esc(d.note)}</b>`:""}${facts}
+    ${d.can_stop?`<button type="button" class="chip lk-no" data-stop="${esc(d.id)}">إيقاف الخصم</button>`:""}</div></article>`;
 }
 function dsStop(d){
   ppSheetOpen("إيقاف الخصم",`<h2>توقف خصم ${pTxt(d.percent)}؟</h2><div>${esc(dsPlace(d))}${d.note?" · "+esc(d.note):""}</div><div class="muted">${d.state==="active"?"الفواتير الجاية هتتباع من غيره على طول. اللي اتباع بيه مش هيتغيّر.":"مش هيبدأ في ميعاده."} الخصم اللي اتوقف ما بيرجعش، بس تقدر تعمل واحد جديد.</div>

@@ -60,18 +60,18 @@ function ppPermEditor(host,perms){
 async function vPeople(){
   if(!can("people")){toast("مش مسموح",true);return}
   const seq=++ppSeq;
-  $("#main").innerHTML=`<div id="pproot"><div class="row pp-head"><h2 class="sp">الموظفين</h2>${canEdit("people")?`<button class="btn" id="ppnew" disabled>موظف جديد</button>`:""}</div>
+  $("#main").innerHTML=`<div id="pproot"><div class="row pp-head lk-head"><h2 class="sp">الموظفين<small id="ppcnt"></small></h2>${canEdit("people")?`<button class="btn" id="ppnew" disabled>موظف جديد</button>`:""}</div>
   <div class="search"><input type="search" id="ppq" placeholder="اسم أو رقم" aria-label="دور بالاسم أو الرقم" value="${esc(pplF.q)}"></div><div id="ppf"></div>
-  <div id="pplist" class="muted">جاري التحميل...</div></div>`;
+  <div id="pplist">${lkLoad(5)}</div></div>`;
   $("#ppq").oninput=e=>{pplF.q=e.target.value;ppPaintList()};
   try{
     const [list,jobs]=await Promise.all([ppRpc("app_people"),ppRpc("app_jobs")]);
     await ppSign((list||[]).map(p=>p.photo));
     if(seq!==ppSeq||!$("#pplist"))return;
     ppList=list||[];ppJobs=jobs||[];
-  }catch(e){if(seq===ppSeq&&$("#pplist"))$("#pplist").textContent=e.message;return}
+  }catch(e){if(seq===ppSeq&&$("#pplist"))lkFail($("#pplist"),e.message,vPeople);return}
   if($("#ppnew")){$("#ppnew").disabled=false;$("#ppnew").onclick=()=>ppForm(null,vPeople)}
-  fbar($("#ppf"),pplF,[{k:"job",opts:[["","كل الوظايف"],...ppJobs.map(j=>[j.key,j.name])]},{k:"loc",opts:[["","كل الفروع"],...myLocs().map(l=>[l.id,locShort(l.id)])]},{k:"st",opts:[["","شغال وموقوف"],["on","شغال"],["off","موقوف"]]}],ppPaintList);
+  fbar($("#ppf"),pplF,[{k:"job",opts:[["","كل الوظايف"],...ppJobs.map(j=>[j.key,j.name])]},{k:"loc",opts:[["","كل الفروع"],...myLocs().map(l=>[l.id,locShort(l.id)])]},{k:"st",opts:[["","كل الحالات"],["on","شغال"],["off","موقوف"]]}],ppPaintList);
   ppPaintList();
 }
 function ppPaintList(){
@@ -79,7 +79,12 @@ function ppPaintList(){
   const q=norm(pplF.q),f=pplF;
   const list=ppList.filter(p=>(!q||norm(p.name+" "+(p.phone||"")).includes(q))&&(!f.job||p.job===f.job)&&(!f.loc||ppAllLocs(p)||p.location_id===f.loc||(p.locs||[]).includes(f.loc))&&(!f.st||(p.active===false)===(f.st==="off")));
   el.className="pp-list";
-  el.innerHTML=list.map(p=>`<button type="button" class="pp-item" data-u="${esc(p.user_id)}">${ppPhoto(p)}<span class="pp-main"><b>${esc(p.name)}</b><span class="muted">${esc(p.job_name||"من غير وظيفة")} · ${esc(ppBranch(p))}</span><span class="muted" dir="ltr">${esc(p.phone||"—")}</span></span>${ppStatus(p)}</button>`).join("")||`<div class="muted">مفيش موظفين بالاختيار ده</div>`;
+  const off=list.filter(p=>p.active===false).length;
+  $("#ppcnt").textContent=ppList.length?lkCount(list.length,"موظف واحد","موظفين","موظفين","موظف")+(off?" · "+num(off)+" موقوف":""):"";
+  /* لون الوظيفة ثابت: نفس اللون في الصورة والاسم */
+  const tint=p=>p.job==="gm"?"gm":"j"+Math.max(0,ppJobs.filter(j=>j.key!=="gm").findIndex(j=>j.key===p.job))%4;
+  el.innerHTML=list.map(p=>`<button type="button" class="pp-item ${tint(p)} ${p.active===false?"off":""}" data-u="${esc(p.user_id)}">${ppPhoto(p)}<span class="pp-main"><b>${esc(p.name)}</b><span class="pp-sub"><span class="pp-job">${esc(p.job_name||"من غير وظيفة")}</span><span>${esc(ppBranch(p))}</span></span><span class="muted" dir="ltr">${esc(p.phone||"—")}</span></span>${ppStatus(p)}</button>`).join("")||lkNone("users",pplF,"مفيش موظفين بالاختيار ده","لسه مفيش موظفين","ضيف أول موظف وحدد وظيفته وفرعه.");
+  lkClr(el,pplF,vPeople);
   el.querySelectorAll("[data-u]").forEach(b=>b.onclick=()=>openPerson(b.dataset.u));
 }
 
@@ -92,14 +97,14 @@ async function ppForm(p,done){
   const extra=!!p&&had.some(id=>id!==p.location_id);
   const custom=!!(p&&p.perms_custom);
   ppSheetOpen(p?"تعديل بيانات":"موظف جديد",`<h2>${p?"تعديل بيانات":"موظف جديد"}</h2><div class="pp-form">
-  <label>الاسم<input type="text" id="ppn" value="${esc(p?p.name:"")}"></label>
+  <section class="pp-grp"><h3>بيانات الدخول</h3><label>الاسم<input type="text" id="ppn" value="${esc(p?p.name:"")}"></label>
   <label>رقم التليفون (بيدخل بيه)<input type="text" id="ppp" dir="ltr" inputmode="tel" autocomplete="off" value="${esc(p?p.phone:"")}"></label>
   ${p?"":`<label>أول كلمة سر<input type="password" id="pppw" autocomplete="new-password" placeholder="6 حروف على الأقل"></label>`}
-  <label>الإيميل (اختياري)<input type="text" id="ppe" dir="ltr" inputmode="email" autocapitalize="none" value="${esc(p?p.email:"")}"></label>
-  <label>الوظيفة<select id="ppj">${p&&jobs.some(j=>j.key===p.job)?"":`<option value="">اختار الوظيفة</option>`}${jobs.map(j=>`<option value="${esc(j.key)}" ${p&&p.job===j.key?"selected":""}>${esc(j.name)}</option>`).join("")}</select></label>
+  <label>الإيميل (اختياري)<input type="text" id="ppe" dir="ltr" inputmode="email" autocapitalize="none" value="${esc(p?p.email:"")}"></label></section>
+  <section class="pp-grp"><h3>الشغل</h3><label>الوظيفة<select id="ppj">${p&&jobs.some(j=>j.key===p.job)?"":`<option value="">اختار الوظيفة</option>`}${jobs.map(j=>`<option value="${esc(j.key)}" ${p&&p.job===j.key?"selected":""}>${esc(j.name)}</option>`).join("")}</select></label>
   <label>الفرع<select id="ppl">${mine.map(l=>`<option value="${esc(l.id)}" ${(p?p.location_id:S.loc)===l.id?"selected":""}>${esc(lat(l.name))}</option>`).join("")}</select></label>
   ${isMgr()?`<label class="pp-check" id="ppmw"><input type="checkbox" id="ppm" ${extra?"checked":""}>يبيع في أكتر من فرع</label>`:""}
-  <fieldset class="pp-locs" id="ppls"><legend>الفروع اللي بيشتغل فيها</legend>${mine.map(l=>`<label class="pp-check"><input type="checkbox" value="${esc(l.id)}" ${hadAll||had.includes(l.id)?"checked":""}>${esc(lat(l.name))}</label>`).join("")}</fieldset>
+  <fieldset class="pp-locs" id="ppls"><legend>الفروع اللي بيشتغل فيها</legend>${mine.map(l=>`<label class="pp-check"><input type="checkbox" value="${esc(l.id)}" ${hadAll||had.includes(l.id)?"checked":""}>${esc(lat(l.name))}</label>`).join("")}</fieldset></section>
   ${isMgr()?`<fieldset class="pp-locs" id="pppw2"><legend>الصلاحيات</legend><label class="pp-check"><input type="radio" name="ppmode" value="" ${custom?"":"checked"}>حسب الوظيفة</label><label class="pp-check"><input type="radio" name="ppmode" value="c" ${custom?"checked":""}>مخصصة للشخص ده</label><div id="pppm"></div></fieldset>`:""}
   </div>${ppButtons("حفظ")}`);
   const job=()=>ppJobs.find(j=>j.key===$("#ppj").value);
