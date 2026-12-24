@@ -47,7 +47,7 @@ const giftItems=l=>(l||[]).map(g=>{const p=S.byId.get(g.product_id);return {name
 const giftNames=x=>[...(x.gift?[x.gift]:[]),...(x.gifts||[]).map(g=>g.name+(g.qty>1?" × "+num(g.qty):""))];
 const paidRows=x=>x.pay==="cash"&&x.paid>=x.total?[["المدفوع",money2(x.paid)],["الباقي",money2(r2(x.paid-x.total))]]:[];
 /* المرتجع: v قيمته لو معروفة */
-const retT=x=>!x.ret?"":x.ret.v>=x.total&&x.total>0?"الفاتورة دي اترجعت كلها":x.ret.v>0?"اترجع منها "+money2(x.ret.v):"عليها مرتجع";
+const retT=x=>!x.ret?"":x.ret.all||x.ret.v>=x.total&&x.total>0?"الفاتورة دي اترجعت كلها":x.ret.v>0?"اترجع منها "+money2(x.ret.v):"عليها مرتجع";
 const retRows=x=>x.ret&&x.ret.v>0?[["المرتجع","− "+money2(x.ret.v)]]:[];
 /* صورة الصنف: من الفاتورة نفسها، أو من الكتالوج بالاسم والحجم */
 function rcPic(i){
@@ -180,11 +180,11 @@ function openBill(kind,id,ctx={}){return billSheet(async()=>{
   return r;
 })}
 function billRead(b,ctx){
-  const n=v=>Number(v)||0,web=b.kind==="order",items=b.items.map(i=>({name:i.name||"صنف",size:i.size_label||"",qty:n(i.qty),price:n(i.price),image:i.image}));
+  const n=v=>Number(v)||0,web=b.kind==="order",items=b.items.map(i=>({pid:i.product_id,name:i.name||"صنف",size:i.size_label||"",qty:n(i.qty),price:n(i.price),image:i.image}));
   const sub=b.subtotal==null?r2(items.reduce((a,i)=>a+i.qty*i.price,0)):n(b.subtotal),disc=n(b.discount),total=n(b.total),ship=n(b.shipping),cashback=n(b.cashback_used);
-  return [{id:b.id,no:b.no,web,loc:b.place,at:b.at,pay:b.pay_method,items,sub,disc,parts:disc>0&&b.disc_source?[[discT({source:b.disc_source,percent:b.disc_percent}),disc]]:[],
+  return [{id:b.id,no:b.no,web,loc:b.location_id||b.place,at:b.at,pay:b.pay_method,items,sub,disc,parts:disc>0&&b.disc_source?[[discT({source:b.disc_source,percent:b.disc_percent}),disc]]:[],
     ship,cashback,adj:r2(total-(sub-disc+ship-cashback)),total,gifts:(b.gifts||[]).map(g=>({name:g.name,qty:n(g.qty)||1})),status:web?b.status:"",
-    ret:n(b.returned)>0?{v:n(b.returned)}:b.returned===true||b.status==="returned"||ctx.returned?{v:0}:null,cust:b.cust_name||ctx.cust?{name:b.cust_name,...ctx.cust}:null},isMgr()?b.employee:""];
+    ret:n(b.returned)>0||n(b.returns)>0||b.status==="returned"||ctx.returned?{v:n(b.returned),all:b.status==="returned"}:null,cust:b.cust_name||ctx.cust?{name:b.cust_name,...ctx.cust}:null},isMgr()?b.employee:""];
 }
 async function orderRead(id){
   const o=(await rows(sb.from("orders").select("*,order_items(*)").eq("id",id)))[0],n=v=>Number(v)||0;
