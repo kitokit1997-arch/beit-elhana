@@ -16,7 +16,7 @@
 .dsnote{margin-top:10px;font-size:14px;font-weight:700;line-height:1.6;color:var(--cta-d)}
 /* أوبن داي أو الفرع */
 .odsw{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:22px;background:var(--wash);max-width:560px}
-#odsw{flex:1 1 100%;min-width:0}#odsw:empty{display:none}
+#odsw{flex:1 1 100%;min-width:0}#odsw:empty{display:none}#odsw:not(:empty){margin-bottom:8px}
 .odsw button{min-width:0;min-height:52px;padding:4px 12px;border:0;border-radius:18px;background:none;color:var(--green);line-height:1.4}
 .odsw b,.odsw small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.odsw b{font-size:15px}.odsw small{font-size:12.5px}
 .odsw button[aria-pressed=true]{background:var(--green);color:#fff}

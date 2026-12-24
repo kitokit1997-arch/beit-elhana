@@ -42,7 +42,8 @@ function vMove(){
   const t=MV_TABS.find(x=>x[0]===S.tab.k&&can(x[2]));
   if(!t){$("#main").innerHTML=`<div class="card muted">مفيش صلاحية للصفحة دي.</div>`;return}
   mv.tab=t[0];
-  $("#main").innerHTML=`<div class="row pghead"><h2 class="sp">${t[1]}</h2><span id="mvloc"></span></div><div id="mvbody"></div>`;
+  $("#main").innerHTML=`<div class="row pghead"><h2 class="sp">${t[1]}</h2><span id="mvloc"></span><div id="odsw"></div></div><div id="mvbody"></div>`;
+  odSwitch($("#odsw"));
   if(mv.tab==="ret")return mvReturn($("#mvbody"));
   locPick($("#mvloc"),()=>{mv.receive.req=mv.issue.req=null;vMove()});
   mvVoucher($("#mvbody"),mv.tab);
@@ -104,7 +105,7 @@ function mvVoucher(host,kind){
     const {error}=await sb.rpc("app_voucher_post_at",{p_kind:kind,p_location:loc,p_other:isIssue?st.other:null,
       p_items:[...st.lines].map(([product_id,qty])=>({product_id,qty})),p_note:st.note.trim()||null,p_request:st.req,
       p_supplier:isIssue?null:(sup?sup.name:st.sup.trim()||null)});
-    if(error){toast(error.message,true);go.disabled=false;return}
+    if(error){toast(error.message,true);go.disabled=false;odFail();return}
     st.lines.clear();st.note="";st.req=null;
     if(isIssue)st.other="";else{st.sup="";st.supId="";st.allItems=false}
     await refreshStock();
@@ -115,12 +116,13 @@ function mvVoucher(host,kind){
 
 async function mvHistory(kind){
   const f=mv.hist[kind],el=$("#mvh"),multi=multiLoc();
-  fbar($("#mvhf"),f,[{k:"per",opts:PERIOD},{k:"st",opts:[["","كل الحالات"],["posted","اتنفذ"],["reversed","معكوس"]]},...(multi?[{k:"loc",opts:myLocOpts()}]:[])],()=>mvHistory(kind));
+  fbar($("#mvhf"),f,[{k:"per",opts:PERIOD},{k:"st",opts:[["","كل الحالات"],["posted","اتنفذ"],["reversed","معكوس"]]},...(multi&&!S.od?[{k:"loc",opts:myLocOpts()}]:[])],()=>mvHistory(kind));
   el.innerHTML=`<div class="muted">جاري التحميل...</div>`;
   try{
     let q=sb.from("voucher_requests").select("*").eq("kind",kind).order("created_at",{ascending:false}).limit(f.per||f.st||f.loc?100:20);
     if(f.st)q=q.eq("status",f.st);
-    if(multi&&f.loc)q=q.or(`from_location.eq.${f.loc},to_location.eq.${f.loc}`);
+    const at=S.od?S.loc:multi&&f.loc;  /* موظف الأوبن داي: سجل المكان المختار بس */
+    if(at)q=q.or(`from_location.eq.${at},to_location.eq.${at}`);
     const l=await rows(byPeriod(q,"created_at",f.per));
     const its=await rowsBy("voucher_request_items","request_id",l.map(v=>v.id));
     el.innerHTML=l.map(v=>{const s=VSTATUS[v.status]||[v.status,""];return `<div class="mvrec"><div class="row"><b class="sp">${esc(qDate(v.created_at))}</b><span class="tag ${s[1]}">${esc(s[0])}</span></div>
@@ -135,7 +137,7 @@ async function mvReturn(host){
     <div class="row mvfind"><input type="search" id="rtq" aria-label="دوّر على صنف في الفواتير" placeholder="دوّر على صنف: اسم أو كود" value="${esc(retF.q)}" autocomplete="off"><button type="button" class="btn ghost" id="rtscan" aria-label="امسح كيو آر">${ic.scan}</button></div>
     <div id="rtl"><div class="muted">جاري التحميل...</div></div>`;
   const list=$("#rtl"),inp=$("#rtq");
-  fbar($("#rtf"),retF,[...(multi?[{k:"loc",opts:myLocOpts()}]:[]),{k:"per",opts:PERIOD},{k:"pay",opts:[["","كل طرق الدفع"],...Object.entries(PAY)]}],()=>vMove());
+  fbar($("#rtf"),retF,[...(multi&&!S.od?[{k:"loc",opts:myLocOpts()}]:[]),{k:"per",opts:PERIOD},{k:"pay",opts:[["","كل طرق الدفع"],...Object.entries(PAY)]}],()=>vMove());
   let sales=[],its=new Map();
   const draw=()=>{
     const q=retF.q.trim(),ex=exactCode(q);
@@ -151,7 +153,7 @@ async function mvReturn(host){
   $("#rtscan").onclick=()=>openScan({title:"دوّر على فاتورة",onHit:p=>{find(p.code);setTimeout(closeScan,0);return true}});
   try{
     let sq=sb.from("sales").select("*").order("created_at",{ascending:false}).limit(retF.loc||retF.per||retF.pay?100:30);
-    const loc=multi?retF.loc:S.loc;
+    const loc=multi&&!S.od?retF.loc:S.loc;
     if(loc)sq=sq.eq("location_id",loc);
     if(retF.pay)sq=sq.eq("pay_method",retF.pay);
     sales=await rows(byPeriod(sq,"created_at",retF.per));
@@ -211,7 +213,7 @@ async function openReturn(saleId){
       if(!lines.size){toast("حدد كمية الأول",true);return}
       ok.disabled=true;
       const {data:rid,error}=await sb.rpc("app_return_add",{p_sale:saleId,p_items:[...lines].map(([product_id,qty])=>({product_id,qty})),p_note:note.trim()||null,p_request:req});
-      if(error){toast(error.message,true);ok.disabled=false;return}
+      if(error){toast(error.message,true);ok.disabled=false;odFail();return}
       const [{data:rt}]=await Promise.all([sb.from("returns").select("total").eq("id",rid).maybeSingle(),refreshStock()]);
       closeSheet();toast(`اتسجل المرتجع${rt?" · رجّع للعميل "+money2(rt.total):""}`);
       if(S.view==="move")vMove();
