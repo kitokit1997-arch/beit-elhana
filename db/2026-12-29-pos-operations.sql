@@ -816,16 +816,16 @@ end $function$
 ;
 
 create or replace view public.site_products as  SELECT id,
-    code,
+    case when p.site_visible then p.code end as code,
     site_sku,
-    name,
-    size_label,
-    category,
-    price,
-    image,
-    active,
+    case when p.site_visible then p.name end as name,
+    case when p.site_visible then p.size_label end as size_label,
+    case when p.site_visible then p.category end as category,
+    (case when p.site_visible then p.price end)::numeric(10,2) as price,
+    case when p.site_visible then p.image end as image,
+    (p.active and p.site_visible) as active,
         CASE
-            WHEN NOT COALESCE(active, false) THEN false
+            WHEN NOT COALESCE(active, false) or not p.site_visible THEN false
             WHEN (EXISTS ( SELECT 1
                FROM bundles b
               WHERE b.product_id = p.id)) THEN COALESCE(( SELECT bool_and(COALESCE(st.qty, 0) >= bi.qty) AS bool_and
@@ -836,7 +836,7 @@ create or replace view public.site_products as  SELECT id,
                FROM stock s
               WHERE s.product_id = p.id AND s.location_id = 'main'::text), 0) > 0
         END AS in_stock
-   FROM products p WHERE p.site_visible;
+   FROM products p WHERE p.site_visible OR p.site_sku IS NOT NULL;
 
 CREATE OR REPLACE FUNCTION public.site_guard_order_item_price()
  RETURNS trigger
@@ -1031,9 +1031,6 @@ end $$;
 revoke all on function public.app_pay_bonus_set(uuid[],date,numeric) from public,anon;
 grant execute on function public.app_pay_bonus_set(uuid[],date,numeric) to authenticated;
 
--- Only old, already-public SKU identifiers are exposed as tombstones for the static storefront.
-create or replace view public.site_hidden_products as select site_sku from public.products where not site_visible and site_sku is not null;
-grant select on public.site_hidden_products to anon,authenticated;
 -- Authenticated shoppers cannot query POS-only product details through the base Data API.
 drop policy if exists pos_product_visibility on public.products;
 create policy pos_product_visibility on public.products as restrictive for select to authenticated using (site_visible or (select my_role()) is not null);

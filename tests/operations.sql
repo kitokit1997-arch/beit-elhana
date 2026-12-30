@@ -146,3 +146,9 @@ do $$ declare owner uuid:=gen_random_uuid();r jsonb;sid uuid;begin
  perform pg_temp.assert_ok((select commission_balance=100 from customers where user_id=owner),'referral commission not reversed twice');
  perform pg_temp.assert_ok((select count(*)=2 from commission_entries where sale_id=sid),'earned and reversed referral entries preserved');
 end $$;
+-- A hidden, previously public SKU remains only as an unavailable tombstone for old static cards.
+do $$ declare p uuid;begin
+ p:=app_product_create('{"code":"TEST-TOMBSTONE","name":"عبوة قديمة مخفية","price":100}');
+ update products set site_sku='test-old-public-sku' where id=p;
+ perform pg_temp.assert_ok((select active=false and in_stock=false and name is null and price is null and code is null from site_products where id=p),'hidden public SKU reveals no private POS details');
+end $$;
