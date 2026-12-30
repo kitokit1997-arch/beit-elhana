@@ -6,7 +6,7 @@ const URL = "https://opbhdcrnmbrkdlioamen.supabase.co";
 const KEY = "sb_publishable_Rv-hklO-afWz43uoWcFyRw_QMo1dIuZ";
 const state = {bySku: new Map(), byCode: new Map(), hidden: new Set(), loaded: false, ok: false};
 window.bhPrices = state;
-state.ready = fetch(URL + "/rest/v1/site_products?select=code,site_sku,price,in_stock,active&limit=500", {
+const prices = fetch(URL + "/rest/v1/site_products?select=code,site_sku,price,in_stock,active&limit=500", {
   headers: {apikey: KEY, Accept: "application/json"}
 })
   .then(res => res.ok ? res.json() : [])
@@ -29,4 +29,5 @@ state.ready = fetch(URL + "/rest/v1/site_products?select=code,site_sku,price,in_
     return state;
   })
   .catch(() => { state.loaded = true; return state; });
+state.ready=Promise.all([prices,fetch(URL+"/rest/v1/site_hidden_products?select=site_sku&limit=500",{headers:{apikey:KEY,Accept:"application/json"}}).then(r=>r.ok?r.json():[]).then(rows=>{for(const r of rows)state.hidden.add(String(r.site_sku))}).catch(()=>{})]).then(()=>{try{window.dispatchEvent(new Event("bh-prices-ready"))}catch{}return state});
 })();

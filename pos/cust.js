@@ -105,8 +105,8 @@ function paintCustomer(body,c){
   </div><div>
   ${pcts.length?`<div class="cu-figs cu-pcts">${pcts.map(([t,v])=>fig(t,pctT(v))).join("")}</div>`:""}
   <div class="cu-figs">${fig("نقاط",num(Math.round(c.points||0)))}${fig("كاش باك",money2(c.cashback))}${fig("عمولة متاحة",money2(c.commission_balance))}${fig("عمولة معلقة",money2(c.commission_pending))}</div>
-  <div class="card cu-buys"><b>آخر مشترياته</b>${buys.map((p,i)=>{const web=p.kind==="order",bad=p.status==="returned"||p.status==="cancelled";
-    return `<button type="button" class="cu-buy" data-buy="${i}" ${p.id?"":"disabled"}><span class="cu-bic${web?" web":""}" aria-hidden="true">${web?ic.bag:CU_BILL}</span><span class="cu-bnm"><b>${web?"طلب موقع":"فاتورة كاشير"} <bdi dir="ltr">#${esc(p.no??"")}</bdi></b><small>${esc([qDate(p.at),!web&&p.place&&(S.locs.some(l=>l.id===p.place)?locShort(p.place):p.place)].filter(Boolean).join(" · "))}</small>${bad||web?`<span class="tag${bad?" out":""}">${esc(p.status==="returned"?"مرتجع":ORDST[p.status]||p.status)}</span>`:""}</span><b class="cu-bv">${money2(p.total)}</b></button>`}).join("")||`<div class="muted" style="margin-top:6px">لسه مفيش مشتريات</div>`}</div>
+  <div class="card cu-buys"><b>آخر مشترياته</b>${buys.map((p,i)=>{const web=p.kind==="order",bad=p.status==="returned"||p.status==="cancelled"||p.status==="voided";
+    return `<button type="button" class="cu-buy" data-buy="${i}" ${p.id?"":"disabled"}><span class="cu-bic${web?" web":""}" aria-hidden="true">${web?ic.bag:CU_BILL}</span><span class="cu-bnm"><b>${web?"طلب موقع":"فاتورة كاشير"} <bdi dir="ltr">#${esc(p.no??"")}</bdi></b><small>${esc([qDate(p.at),!web&&p.place&&(S.locs.some(l=>l.id===p.place)?locShort(p.place):p.place)].filter(Boolean).join(" · "))}</small>${bad||web?`<span class="tag${bad?" out":""}">${esc(p.status==="voided"?"فاتورة ملغاة":p.status==="returned"?"مرتجع":ORDST[p.status]||p.status)}</span>`:""}</span><b class="cu-bv">${money2(p.total)}</b></button>`}).join("")||`<div class="muted" style="margin-top:6px">لسه مفيش مشتريات</div>`}</div>
   </div></div>`;
   if($("#cwa")){
     const ph=phoneOf(c.phone);

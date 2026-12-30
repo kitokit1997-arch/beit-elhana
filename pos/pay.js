@@ -27,10 +27,10 @@ async function payLoad(st){
 /* سطور الكشف: [العنوان، التوضيح، المبلغ، العلامة، البنود]. نفس السطور في الصفحة والطباعة والمشاركة */
 function payLines(d){
   const n=k=>Number(d[k])||0;
-  const plus=[["الأساسي","",n("base")],
+  const plus=[["الأساسي",d.pay_mode==="daily"?`${payDaysN(d.paid_days)} × ${payN(d.daily_rate)} أجر يومي`:"أجر شهري ثابت",n("base")],
     ["نسبة البيع",`${payN(n("sales_net"))} <span>مبيعاته من الكاشير</span> × <bdi dir="ltr">${payRate(d.sale_pct)}%</bdi>${n("web_net")>0?`<br>طلبات الموقع (${payN(d.web_net)}) مش داخلة في النسبة.`:""}${n("commission")<0?"<br>المرتجع أكبر من المبيعات، فالنسبة بالسالب.":""}`,n("commission")],
     ["المكافآت","",n("bonus"),d.bonuses||[]]];
-  const minus=[["الخصومات","",n("deduct"),d.deducts||[]],
+  const minus=[["السلف النقدية","",n("advance_total"),d.advances||[]],["الخصومات","",n("deduct"),d.deducts||[]],
     ["الغياب",n("absence_days")?`${payDaysN(d.absence_days)} × ${payN(n("absence_amount"))}`:"مفيش غياب",n("absence_total")],
     ["التأخير",n("late_days")?`${payDaysN(d.late_days)} (${payMinN(d.late_minutes)}) × ${payN(n("late_amount"))}`:"مفيش تأخير",n("late_total")],
     ["المسحوب من المرتب","",n("salary_withdrawals"),(d.withdrawals||[]).map(w=>({day:w.day,amount:w.total,note:w.note}))]];
@@ -38,7 +38,7 @@ function payLines(d){
 }
 function payLedger(d,del){
   const {plus,minus}=payLines(d);
-  const row=(sign,[t,sub,v,items])=>`<li class="${v?"":"zero"}"><div class="py-l"><span class="py-t"><b>${t}</b>${sub?`<small>${sub}</small>`:""}</span>${payN(v,v?sign:"")}</div>${items&&items.length?`<ul class="py-it">${items.map(i=>`<li><time>${ppDay(String(i.day).slice(0,10),{day:"numeric",month:"short"})}</time><span>${esc(i.note||"من غير سبب مكتوب")}</span>${payN(i.amount)}${del&&i.id?`<button type="button" class="py-x noprint" data-del="${esc(i.id)}" aria-label="حذف ${esc(i.note||t)}">${ppIc.x}</button>`:""}</li>`).join("")}</ul>`:""}</li>`;
+  const row=(sign,[t,sub,v,items])=>`<li class="${v?"":"zero"}"><div class="py-l"><span class="py-t"><b>${t}</b>${sub?`<small>${sub}</small>`:""}</span>${payN(v,v?sign:"")}</div>${items&&items.length?`<ul class="py-it">${items.map(i=>`<li><time>${ppDay(String(i.day).slice(0,10),{day:"numeric",month:"short"})}</time><span>${esc(i.note||"من غير سبب مكتوب")}</span>${payN(i.amount)}${del&&i.id?`<button type="button" class="py-x noprint" ${t==="السلف النقدية"?"data-advancecancel":"data-del"}="${esc(i.id)}" aria-label="حذف ${esc(i.note||t)}">${ppIc.x}</button>`:""}</li>`).join("")}</ul>`:""}</li>`;
   return `<div class="py-led"><h4 class="in">المستحق</h4><ul>${plus.map(l=>row("+",l)).join("")}</ul><div class="py-sub"><span>إجمالي المستحق</span>${payN(d.gross)}</div>
   <h4 class="out">اللي بيتخصم</h4><ul>${minus.map(l=>row("−",l)).join("")}</ul><div class="py-sub"><span>إجمالي الخصم</span>${payN(d.total_deduct,Number(d.total_deduct)?"−":"")}</div>
   <div class="py-net ${payNet(d)<0?"neg":""}"><span>الصافي</span><b>${payN(d.net)} <small>ج.م.</small></b></div></div>`;
@@ -60,7 +60,7 @@ function payTab(st,host){
   const d=p.d;
   if(!d.configured){
     host.innerHTML=`<div class="py-none">${ppIc.pay}<b>${mgr?"المرتب لسه ما اتحددش":"المدير لسه ما حددش مرتبك"}</b><span>${mgr?"حدد الأساسي ونسبة البيع والمواعيد، والكشف هيتحسب لوحده كل شهر.":"أول ما يحدده هتلاقي هنا صافي كل شهر بالتفصيل. حضورك ومبيعاتك بيتسجلوا عادي."}</span>${mgr?`<button type="button" class="btn cta" id="pyset">حدد المرتب</button>`:""}</div>${adj}`;
-    if($("#pyset"))$("#pyset").onclick=()=>paySetup(who,st,reload);
+    if($("#pyset"))$("#pyset").onclick=()=>paySetup(who,st,reload);if($("#pyadvance"))$("#pyadvance").onclick=()=>advanceForm(who,st,reload);
     return;
   }
   /* البنود المفتوحة بتيجي من الكارت عشان ليها رقم للحذف. بعد الاعتماد: اللقطة زي ما هي */
@@ -69,16 +69,17 @@ function payTab(st,host){
   const moved=mgr&&d.live_net!=null&&Math.round(d.live_net*100)!==Math.round(d.net*100);
   host.innerHTML=`<section class="py-slip"><header class="py-top"><div><h3>صافي مرتب ${payMon(payYm(st.y,st.m))}</h3>${payBig(payNet(d))}</div>${payTag(d.status)}
     <p>${payNote(st,d)}${payNet(d)<0?" الخصومات والمسحوب أكتر من المستحق.":""}</p></header>
-    ${payLedger(view,open&&st.del)}
+    ${payLedger(view,open&&(st.del||mgr))}
     <div class="py-acts"><button type="button" class="btn ghost" id="pyprint">${RC_IC.print}<span>طباعة أو مشاركة</span></button>${st.manage&&open?`<button type="button" class="chip" data-adj="bonus">إضافة بونص</button><button type="button" class="chip" data-adj="deduct">إضافة خصم</button>`:""}</div></section>
     ${moved?`<div class="py-msg warn">${ppIc.warn}<span>في حاجة اتعدلت بعد الاعتماد. لو اتحسب دلوقتي هيبقى <b>${payN(d.live_net)}</b> ج.م.${d.status==="approved"?" افتحه واعتمده تاني عشان يتغير.":""}</span></div>`:""}
     ${mgr?`<section class="card py-mgr"><h3>إدارة المرتب</h3>${open&&!d.ended?`<div class="muted">الاعتماد بيفتح أول ما الشهر يخلص.</div>`:""}<div class="py-btns">
       ${open&&d.ended?`<button type="button" class="btn cta" id="pyok">اعتماد المرتب</button>`:""}
       ${d.status==="approved"?`<button type="button" class="btn cta" id="pypaid">سجّل إنه اتصرف</button><button type="button" class="btn ghost" id="pyre">إعادة فتح</button>`:""}
-      <button type="button" class="${open?"btn ghost":"chip"}" id="pyset">إعدادات المرتب</button></div>${paySummary(d)}</section>`:""}`;
+      ${open?`<button type="button" class="chip" id="pyadvance">تسجيل سلفة</button>`:""}<button type="button" class="${open?"btn ghost":"chip"}" id="pyset">إعدادات المرتب</button></div>${paySummary(d)}</section>`:""}`;
   $("#pyprint").onclick=()=>paySlip(who,st,view);
   if(!mgr)return;
-  $("#pyset").onclick=()=>paySetup(who,st,reload);
+  wireAdvanceCancel(host,who,st,reload);
+  $("#pyset").onclick=()=>paySetup(who,st,reload);if($("#pyadvance"))$("#pyadvance").onclick=()=>advanceForm(who,st,reload);
   const args={p_user:st.id,p_year:st.y,p_month:st.m},mon=payMon(payYm(st.y,st.m));
   if($("#pyok"))$("#pyok").onclick=()=>payAsk("اعتماد المرتب",`صافي ${esc(who.name)} في ${mon}: <b>${payN(d.net)} ج.م.</b>`,"بعد الاعتماد الأرقام بتثبت، وأي تعديل في الحضور أو البونص مش هيغيّرها إلا لو فتحته تاني.","اعتمد",async()=>{
     try{await ppRpc("app_pay_approve",{...args,p_expected_net:d.net})}
@@ -142,23 +143,25 @@ async function paySetup(p,st,done){
   const nbox=(id,t,hint,x="")=>`<label>${t}<input type="number" id="${id}" min="0" step="any" inputmode="decimal" ${x}>${hint?`<small>${hint}</small>`:""}</label>`;
   ppSheetOpen("إعداد المرتب",`<h2>إعداد المرتب</h2><div class="muted">${esc(p.name)}</div><div class="pp-form">
   <section class="pp-grp"><h3>بيسري من شهر</h3><label class="py-wide"><span class="py-sr">الشهر</span><select id="pym">${months.map(m=>`<option value="${m}" ${m===start?"selected":""}>${payMon(m)}${m===payYm(cy,cm)?" (الحالي)":""}</option>`).join("")}</select><small>الشهور اللي قبله مش هتتغير.${fut.length?" وفي تعديل متسجل من "+fut.join(" و")+".":""}</small></label></section>
-  <section class="pp-grp"><h3>المرتب</h3>${nbox("pyb","الأساسي في الشهر","بالجنيه")}${nbox("pyp","نسبة من مبيعاته %","من مبيعاته من الكاشير بعد الخصم والمرتجع، من غير طلبات الموقع",'max="100"')}</section>
+  <section class="pp-grp"><h3>المرتب</h3><label>نوع الأساسي<select id="pymode"><option value="monthly">شهري ثابت</option><option value="daily">يومي بحسب أيام الحضور</option></select></label>${nbox("pydaily","أجر يوم العمل","يتحسب مرة واحدة لكل يوم حضور؛ الغياب لا يُخصم مرة أخرى")}${nbox("pyb","الأساسي في الشهر","بالجنيه")}${nbox("pyp","نسبة من مبيعاته %","من مبيعاته من الكاشير بعد الخصم والمرتجع، من غير طلبات الموقع",'max="100"')}</section>
   <section class="pp-grp"><h3>المواعيد</h3><label>معاد بداية الشغل<input type="time" id="pys"><small>سيبه فاضي لو مالوش معاد ثابت</small></label>${nbox("pyg","السماح بالدقايق","بعده اليوم بيتحسب تأخير",'max="240"')}
     <fieldset class="py-off"><legend>أيام الراحة</legend><div>${PAY_DAYS.map(([v,t])=>`<label><input type="checkbox" name="pyo" value="${v}"><span>${t}</span></label>`).join("")}</div></fieldset></section>
   <section class="pp-grp"><h3>الخصم التلقائي</h3>${nbox("pya","عن كل يوم غياب","0 يعني مفيش خصم")}${nbox("pyl","عن كل يوم تأخير","0 يعني مفيش خصم")}<label class="py-wide">ابدأ حساب الغياب من<input type="date" id="pyt"><small>الأيام اللي قبله مش بتتحسب غياب</small></label></section>
   </div>${ppButtons("حفظ المرتب")}`);
   const fill=()=>{
     const s=payAt(g,$("#pym").value)||{},v=(id,x)=>$(id).value=x??"";
-    v("#pyb",s.base);v("#pyp",s.sale_pct??0);v("#pys",s.shift_start);v("#pyg",s.grace_min??15);v("#pya",s.absence_amount??0);v("#pyl",s.late_amount??0);v("#pyt",s.track_from||now);
+    v("#pymode",s.pay_mode||"monthly");v("#pydaily",s.daily_rate||0);v("#pyb",s.base||0);payMode();v("#pyp",s.sale_pct??0);v("#pys",s.shift_start);v("#pyg",s.grace_min??15);v("#pya",s.absence_amount??0);v("#pyl",s.late_amount??0);v("#pyt",s.track_from||now);
     document.querySelectorAll('#sh [name="pyo"]').forEach(b=>b.checked=(s.off_days||[]).map(Number).includes(+b.value));
   };
+  const payMode=()=>{const daily=$("#pymode").value==="daily";$("#pydaily").closest("label").hidden=!daily;$("#pyb").closest("label").hidden=daily;$("#pya").disabled=daily;};
+  $("#pymode").onchange=payMode;
   fill();
   /* اختيار الشهر بيعرض اللي ساري فيه، إلا لو المدير بدأ يكتب */
   let touched=false;$("#sh .pp-form").addEventListener("input",e=>{if(e.target.id!=="pym")touched=true});
   $("#pym").onchange=()=>{if(!touched)fill()};
   ppBusy($("#ppok"),async()=>{
     const val=(id,t,max)=>{const raw=$(id).value.trim(),n=raw===""?NaN:Number(raw);if(!(n>=0)||n>max){$(id).focus();throw new Error("راجع خانة "+t)}return n};
-    const cfg={base:val("#pyb","الأساسي",1e7),sale_pct:val("#pyp","نسبة المبيعات (من 0 لـ 100)",100),shift_start:$("#pys").value||null,grace_min:val("#pyg","السماح (من 0 لـ 240 دقيقة)",240),
+    const cfg={pay_mode:$("#pymode").value,daily_rate:val("#pydaily","الأجر اليومي",1e7),base:val("#pyb","الأساسي",1e7),sale_pct:val("#pyp","نسبة المبيعات (من 0 لـ 100)",100),shift_start:$("#pys").value||null,grace_min:val("#pyg","السماح (من 0 لـ 240 دقيقة)",240),
       off_days:[...document.querySelectorAll('#sh [name="pyo"]:checked')].map(b=>+b.value).sort(),absence_amount:val("#pya","خصم الغياب",1e6),late_amount:val("#pyl","خصم التأخير",1e6),track_from:$("#pyt").value};
     if(!Number.isInteger(cfg.grace_min))throw new Error("السماح لازم يكون دقايق صحيحة");
     if(cfg.off_days.length===7)throw new Error("مينفعش كل الأيام تبقى راحة");
@@ -206,6 +209,7 @@ function payAllPaint(a,load){
   <tfoot><tr><th scope="row">الإجمالي</th><td class="net">${payN(t.net)}</td><td></td><td>${payN(t.base)}</td><td>${payN(t.commission)}</td><td>${payN(t.bonus)}</td><td>${payN(t.deductions,Number(t.deductions)?"−":"")}</td></tr></tfoot></table></div>
   <div class="muted py-hint">دوس على الموظف تشوف كشفه بالتفصيل.</div>
   <section class="card py-sum"><h3>الإجمالي بالتفصيل</h3><dl class="pp-dl">${[["الأساسي","base",""],["نسبة البيع","commission",""],["المكافآت","bonus",""],["الخصم","deductions","−"]].map(([l,k,s])=>`<div><dt>${l}</dt><dd>${payN(t[k],Number(t[k])?s:"")}</dd></div>`).join("")}</dl></section>`;
+  exportMount($("#main .pghead"),()=>payrollExport(a));payrollBonusButton(rows,load);
   $("#pybody").querySelectorAll("tbody tr").forEach(tr=>tr.onclick=e=>{if(!e.target.closest("button"))tr.querySelector("[data-u]").click()});
   $("#pybody").querySelectorAll("[data-u]").forEach(b=>b.onclick=()=>{payGo={id:b.dataset.u,y:payAll.y,m:payAll.m,tab:"pay"};openPerson(b.dataset.u)});
   $("#pybody").querySelectorAll("[data-set]").forEach(b=>b.onclick=()=>{const r=rows.find(x=>x.user_id===b.dataset.set);paySetup(r,payAll,load)});

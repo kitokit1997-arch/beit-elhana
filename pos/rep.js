@@ -44,7 +44,7 @@ function vRep(){
   ${multi?`<div class="chips" id="rplocs" role="group" aria-label="الفرع">${[["","كل الفروع"],...mine.map(l=>[l.id,locShort(l.id)])].map(([v,t])=>`<button type="button" class="chip" data-l="${esc(v)}">${esc(t)}</button>`).join("")}</div>`:""}
   <div id="rpbody"></div></div>`;
   document.querySelectorAll("#rplocs [data-l]").forEach(b=>b.onclick=()=>rpLoc(b.dataset.l));
-  rpLocOn();rpStart();
+  rpLocOn();rpStart();reportTools();
 }
 function rpLocOn(){document.querySelectorAll("#rplocs [data-l]").forEach(b=>{const on=b.dataset.l===repState.loc;b.classList.toggle("on",on);b.setAttribute("aria-pressed",on)})}
 /* دوال الشهر بترجّع كل الفروع مرة واحدة، فتغيير الفرع مش محتاج تحميل */
@@ -69,7 +69,7 @@ function rpStart(){
   $("#rpprev").onclick=()=>step(-1);$("#rpnext").onclick=()=>step(1);
   if(day)$("#dd").onchange=e=>rpDay(e.target.value||today);else $("#rm").onchange=e=>setM(+e.target.value);
   if(focus&&/^rp(prev|next)$|^dd$|^rm$/.test(focus)&&$("#"+focus))$("#"+focus).focus();
-  day?loadDay():loadMonth();
+  day?loadDay():loadMonth();reportTools();
 }
 
 /* ---------- الشهر: كل دالة بترسم أجزاءها أول ما توصل، ولو وقعت الباقي بيفضل شغال ---------- */
