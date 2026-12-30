@@ -5,10 +5,10 @@ const supplierMatch=(id,supplier)=>!supplier||(S.inventorySups?.items||[]).some(
 function mountSellTools(){
   const host=$("#selltools");if(!host)return;
   const c=S.cust;
-  host.innerHTML=`<section class="card sell-tools"><label>مصدر البيع<select id="salechannel">${Object.entries(SALE_CHANNELS).filter(([k])=>k!=="website").map(([k,t])=>`<option value="${k}" ${(S.saleChannel||"branch")===k?"selected":""}>${t}</option>`).join("")}</select></label><small class="muted">المنتجات تُخصم من الفرع المختار أعلاه، حتى لو الطلب أونلاين.</small>
+  host.innerHTML=`<section class="card sell-tools"><label>مصدر البيع<select id="salechannel">${Object.entries(SALE_CHANNELS).filter(([k])=>k!=="website").map(([k,t])=>`<option value="${k}" ${(S.saleChannel||"branch")===k?"selected":""}>${t}</option>`).join("")}</select></label><small class="muted">بيع الفرع يتسجل فورًا. واتساب وماسنجر يفتحوا نموذج طلب للتجهيز والشحن.</small>
   <div class="row"><input type="search" id="sellcustomer" placeholder="تليفون العميل أو كوده أو رابط QR" aria-label="تليفون العميل أو كوده أو رابط QR"><button class="chip" id="sellfind">بحث</button><button class="chip" id="sellqr" aria-label="مسح QR العميل">${ic.qr}</button></div>
   <div id="sellcustinfo" aria-live="polite">${c?.id?`<b>${esc(c.name)}</b> · <bdi dir="ltr">${esc(c.phone||"")}</bdi> · ${esc(c.code||"")} <button class="chip" id="sellcustclear">شيل العميل</button>`:"اختار العميل قبل إضافة المنتجات علشان مشترياته ونقاطه تتسجل على حسابه."}</div></section>`;
-  $("#salechannel").onchange=e=>{S.saleChannel=e.target.value;S.saleReq=null};
+  $("#salechannel").onchange=e=>{const channel=e.target.value;S.saleChannel="branch";S.saleReq=null;e.target.value="branch";if(channel!=="branch")wfOnlineForm(channel)};
   if($("#sellcustclear"))$("#sellcustclear").onclick=dropCust;
   const choose=async q=>{const k=await findCust(q);if(!k)return false;await setCust(k);return "العميل: "+k.name};
   $("#sellqr").onclick=()=>openScan({title:"كيو آر العميل",custOnly:true,onCust:choose,onClose:mountSellTools});

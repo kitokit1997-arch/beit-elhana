@@ -15,3 +15,25 @@ Covered database behavior:
 - POS-only products, opening balances, supplier mappings and public catalogue exclusion.
 
 Browser print-to-PDF and camera QR scanning still require a device smoke test after the reviewed database migration is applied to a staging environment. The automated DOM suite checks the corresponding controls and receipt content, rather than a physical printer or camera.
+
+# Fulfillment and online workflow
+
+`POS_SCHEMA_SNAPSHOT=/private/path/current-schema.json npm run test:fulfillment`
+loads a schema snapshot containing the first operations release, seeds synthetic locations,
+then applies `db/20261230142232_fulfillment_online_workflow.sql` locally. It tests:
+
+- Plans and manual/website intake never move stock or recognize sales.
+- Assignment-only access for an active worker with no global warehouse permissions.
+- Per-line dispatch, whole-task dispatch, immediate destination receipt, actor/time audit and retries.
+- Quantity corrections preserve the original plan and move only the difference; shortages roll back the batch.
+- Online prices, old POS-only products, gifts, discount, shipping and secondary phone.
+- One invoice at dispatch, attributed to the intake employee; delivery creates no second invoice or stock move.
+- Online loyalty on delivery, invoice void reversal, private customer code on receipts.
+- Website auto-assignment, coordinator confirmation, retries and hidden product exclusion.
+- Shipped cancellation requires physical return confirmation and the cancellation permissions.
+- Source-specific financial totals, bonus excluding shipping, private helper/table grants and RLS.
+- Targeted in-app notifications without access to global notifications, and tracking URL validation.
+
+The DOM suite also loads the real fulfillment module and checks worker/coordinator permission branches,
+remaining-quantity inputs, confirmation dialogs, website approval, the online intake form, all 27 governorates,
+source filters, tracking links and export rows. No real orders are created by either test suite.

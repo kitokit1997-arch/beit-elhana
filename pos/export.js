@@ -92,7 +92,7 @@ function employeeExport(st){
   return tables;
 }
 function exportCenter(){
-  const choices=[['sales','مبيعات ومرتجعات الفترة',can('rep')],['stock','كل أرصدة الفروع المسموح بها',can('all')||can('stock')],['products','كل الأصناف',can('prod')],['suppliers','الأصناف والأرصدة لكل مورد',can('sup')||can('all')],['customers','العملاء',can('cust')],['pay','كشف مرتبات الموظفين',isMgr()],['expenses','المصروفات',can('exp')]].filter(x=>x[2]);
+  const choices=[['fulfillment','تكليفات الصرف والتجهيز',!!S.me],['online','تقارير الأونلاين حسب المصدر',can('rep')||can('online_rep')],['onlineorders','طلبات الأونلاين',can('ord')],['sales','مبيعات ومرتجعات الفترة',can('rep')],['stock','كل أرصدة الفروع المسموح بها',can('all')||can('stock')],['products','كل الأصناف',can('prod')],['suppliers','الأصناف والأرصدة لكل مورد',can('sup')||can('all')],['customers','العملاء',can('cust')],['pay','كشف مرتبات الموظفين',isMgr()],['expenses','المصروفات',can('exp')]].filter(x=>x[2]);
   ppSheetOpen('مركز التصدير',`<h2>مركز التصدير</h2><p>اختار قائمة واحدة أو عدة قوائم؛ Excel يجمعها في ملف واحد بأوراق منفصلة.</p><label>من<input type="date" id="exfrom" value="${cairoDay(0).slice(0,8)}01"></label><label>إلى<input type="date" id="exto" value="${cairoDay(0)}"></label><div class="ex-all-select">${choices.map(([k,t])=>`<label><input type="checkbox" value="${k}" name="exkind"> ${t}</label>`).join('')}</div><button class="chip" id="excheckall">اختيار الكل</button><div class="muted">المرتبات للشهر المختار في «من». بيانات العملاء والموظفين متاحة حسب صلاحيات حسابك.</div>${ppButtons('تجهيز التصدير')}`);
   $('#excheckall').onclick=()=>document.querySelectorAll('[name=exkind]').forEach(c=>c.checked=true);
   $('#ppok').onclick=()=>{
@@ -101,7 +101,10 @@ function exportCenter(){
     closeSheet();exportDialog(async()=>{
       const tables=[];const next=new Date(to+'T12:00:00Z');next.setUTCDate(next.getUTCDate()+1);const end=next.toISOString().slice(0,10);
       for(const kind of kinds){
-        if(kind==='stock'||kind==='suppliers'){
+        if(kind==='fulfillment'){const t=await wfRpc('app_fulfillment_list',{p_mine:false,p_kind:null});tables.push(...wfSheets(t.filter(x=>{const d=ntDay(x.created_at);return d>=from&&d<=to})));}
+        else if(kind==='online')tables.push(...wfReportSheets(await wfRpc('app_online_report',{p_from:from,p_to:to,p_channel:null})));
+        else if(kind==='onlineorders'){const o=await wfRpc('app_online_list');tables.push(...wfOrderSheets(o.filter(x=>{const d=ntDay(x.placed_at);return d>=from&&d<=to})));}
+        else if(kind==='stock'||kind==='suppliers'){
           await loadData();await LOADERS.inventorySups();
           const prods=await fetchAll(()=>sb.from('products').select('id,code,name,size_label,category,price,active').order('code'));
           if(kind==='stock')tables.push(...stockExport(prods.filter(p=>!isBundle(p.id)),myLocs()));

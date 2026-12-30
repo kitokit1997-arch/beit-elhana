@@ -14,8 +14,8 @@
 <script src="ui.js?v=9" defer></script>
 <script src="receipt.js?v=10" defer></script>
 <script src="bill.js?v=3" defer></script>
-<script src="operations.js?v=1" defer></script>
-<script src="export.js?v=1" defer></script>
+<script src="operations.js?v=2" defer></script>
+<script src="export.js?v=2" defer></script>
 <link rel="stylesheet" href="operations.css?v=1">
 <script type="module">preview()</script>
 <script src="supabase.js?v=2.121.0" defer></script>
@@ -383,10 +383,10 @@ const PAGE_NEEDS={all:["inventorySups"],stock:["inventorySups"],prod:["inventory
 let needs={};
 function need(k){const n=needs;return n[k]??=LOADERS[k]().then(()=>{n[k].done=true},e=>{delete n[k];throw e})}
 /* ملفات باقي الصفحات: بتتحمّل بالترتيب بعد ما الشاشة الأولى تظهر، أو قبلها لو الصفحة المفتوحة محتاجاها */
-const EXTRA=["log","move","money","pay","people","cust","close","notif","rep","disc","od","admin"],extraDone={};
+const EXTRA=["log","move","money","pay","people","cust","close","notif","rep","disc","od","admin","fulfillment"],extraDone={};
 function extras(){return extras.p??=Promise.all(EXTRA.map(n=>extraDone[n]||new Promise((ok,no)=>{
-  document.body.insertAdjacentHTML("beforeend",`<link rel="stylesheet" href="${n}.css?v=11">`);
-  const s=document.createElement("script");s.src=n+".js?v=11";s.async=false;
+  document.body.insertAdjacentHTML("beforeend",`<link rel="stylesheet" href="${n}.css?v=12">`);
+  const s=document.createElement("script");s.src=n+".js?v=12";s.async=false;
   s.onload=()=>{extraDone[n]=true;ok()};s.onerror=()=>{s.remove();extras.p=null;no(new Error("الصفحة ما اتحمّلتش. اتأكد من النت."))};document.head.append(s)}))).then(navPerson)}
 /* أول ما الصفحة تتفتح: آخر كتالوج محفوظ، للبحث والأسعار بس. البيع بيشتغل لما الأرصدة تيجي من السيرفر */
 const signedIn=()=>{try{return !!localStorage.getItem("sb-opbhdcrnmbrkdlioamen-auth-token")}catch(e){return true}};
@@ -439,11 +439,11 @@ function renderLogin(msg){
     S.view=null;navCur={i:navCur.i};freshLogin=true;boot()};
 }
 /* ---------- shell ---------- */
-const PAGE_T={sell:"بيع",ord:"طلبات الموقع",move:"المخزون",stock:"مخزون الفرع",all:"المخزون",prod:"الأصناف",sup:"الموردين",review:"عكس الأذونات",cust:"العملاء",revs:"آراء العملاء",fb:"شكاوى ومقترحات",exp:"المصروفات",close:"التقفيلة",rep:"التقرير",log:"الحركة",people:"الموظفين",jobs:"الوظايف",disc:"الخصومات",zones:"مناطق الشحن",set:"الإعدادات",me:"صفحتي",od:"أوبن داي",locs:"الفروع"};
+const PAGE_T={sell:"بيع",ord:"الأونلاين",tasks:"مهام التجهيز",dispatch_plan:"تكليفات الصرف",online_rep:"حسابات الأونلاين",move:"المخزون",stock:"مخزون الفرع",all:"المخزون",prod:"الأصناف",sup:"الموردين",review:"عكس الأذونات",cust:"العملاء",revs:"آراء العملاء",fb:"شكاوى ومقترحات",exp:"المصروفات",close:"التقفيلة",rep:"التقرير",log:"الحركة",people:"الموظفين",jobs:"الوظايف",disc:"الخصومات",zones:"مناطق الشحن",set:"الإعدادات",me:"صفحتي",od:"أوبن داي",locs:"الفروع"};
 const PAGE_SHORT={stock:"الرصيد",all:"الأرصدة",review:"عكس إذن",revs:"الآراء",fb:"الشكاوى",close:"التقفيلة",log:"السجل",jobs:"الوظايف",zones:"الشحن"};
 /* الصفحات موزعة على ملفات بتتحمّل بعد ده، فبنوصلها بالاسم */
-const PAGE_FN={sell:"vSell",ord:"vOrders",move:"vMove",stock:"vStock",all:"vAll",prod:"vProd",sup:"vSup",review:"vReview",cust:"vCust",revs:"vRevs",fb:"vFb",exp:"vExp",close:"vClose",rep:"vRep",log:"vLog",people:"vPeople",jobs:"vJobs",disc:"vDisc",zones:"vZones",set:"vSet",me:"vMe",od:"vOd",locs:"vLocs"};
-const GROUPS=[["sell","بيع","sell",["sell"]],["ord","الطلبات","bag",["ord"]],["inv","المخزون","box",["move","stock","all","prod","sup","review","od"]],["close","التقفيلة","close",["close"]],["exp","المصروفات","exp",["exp"]],["cust","العملاء","cust",["cust","revs","fb"]],["money","الحسابات","rep",["rep","log"]],["admin","الإدارة","gear",["people","jobs","locs","disc","zones","set"]]];
+const PAGE_FN={sell:"vSell",ord:"vOrders",tasks:"vTasks",dispatch_plan:"vDispatch",online_rep:"vOnlineReport",move:"vMove",stock:"vStock",all:"vAll",prod:"vProd",sup:"vSup",review:"vReview",cust:"vCust",revs:"vRevs",fb:"vFb",exp:"vExp",close:"vClose",rep:"vRep",log:"vLog",people:"vPeople",jobs:"vJobs",disc:"vDisc",zones:"vZones",set:"vSet",me:"vMe",od:"vOd",locs:"vLocs"};
+const GROUPS=[["sell","بيع","sell",["sell"]],["ord","الطلبات","bag",["ord","tasks"]],["inv","المخزون","box",["dispatch_plan","move","stock","all","prod","sup","review","od"]],["close","التقفيلة","close",["close"]],["exp","المصروفات","exp",["exp"]],["cust","العملاء","cust",["cust","revs","fb"]],["money","الحسابات","rep",["rep","online_rep","log"]],["admin","الإدارة","gear",["people","jobs","locs","disc","zones","set"]]];
 /* حركة المخزون 3 صفحات في نفس الشريط، وكل واحدة ليها صلاحيتها */
 const MV_TABS=[["receive","استلام","move_recv"],["issue","صرف","move_issue"],["ret","مرتجع","move_ret"]];
 const groupOf=v=>(GROUPS.find(g=>g[3].includes(v))||[""])[0];
@@ -464,7 +464,7 @@ function locPick(host,onchange){
   host.innerHTML=`<select class="locpick" aria-label="الفرع">${ls.map(l=>`<option value="${esc(l.id)}" ${l.id===S.loc?"selected":""}>${esc(locShort(l.id))}</option>`).join("")}</select>`;
   host.firstElementChild.onchange=e=>{S.loc=e.target.value;if(S.cart.size){S.cart.clear();S.gifts.clear();S.saleReq=null;S.paid="";toast("السلة فضيت عشان الفرع اتغيّر")}onchange()};
 }
-const pageOk=p=>can(p)||(p==="od"&&permLv("set")>=2)||(p==="locs"&&(can("rep")||permLv("set")>=2))||(p==="exp"&&can("wd"))||(p==="close"&&(can("rep")||canEdit("sell")));
+const pageOk=p=>(p==="tasks"&&!!S.me)||(p==="online_rep"&&(can("online_rep")||can("rep")))||can(p)||(p==="od"&&permLv("set")>=2)||(p==="locs"&&(can("rep")||permLv("set")>=2))||(p==="exp"&&can("wd"))||(p==="close"&&(can("rep")||canEdit("sell")));
 /* "الأرصدة" فيها كل الأماكن، فاللي معاه الصفحة دي مش محتاج "مخزون الفرع" */
 function navGroups(){return GROUPS.map(([k,t,icon,ps])=>({k,t,icon,pages:ps.filter(p=>pageOk(p)&&!(p==="stock"&&can("all")))})).filter(g=>g.pages.length)}
 function bottomTabs(){const c=groupOf(S.view);
@@ -522,7 +522,7 @@ function drawShell(){
   const m=S.me,gs=navGroups(),who=[m.job_name,...(myLocs().length>1&&!S.onOd?[]:[locShort(S.loc)])].filter(Boolean).join(" · "),g=gs.find(x=>x.k===groupOf(S.view))||{k:"",t:"",pages:[]},subs=subPages(g),bar=subs.length>1;
   closeAcct();
   if(S.view!=="sell")S.billOpen=false;
-  $("#root").innerHTML=`<div class="app ${bar?"has-sub":""}"><header class="top"><img class="logo" src="brand.webp" alt="بيت الهنا" width="54" height="50"><span class="where"><b>${esc(PAGE_T[S.view]||"")}</b><small>${esc(who)}</small></span><span class="tbtns">${can("notif")?`<button id="bell" aria-label="الإشعارات">${ic.bell}</button>`:""}<button type="button" id="avatar" aria-label="حسابي" aria-haspopup="menu" aria-expanded="false"><span class="av" aria-hidden="true">${esc(firstLetter(m.name))}</span></button></span></header>
+  $("#root").innerHTML=`<div class="app ${bar?"has-sub":""}"><header class="top"><img class="logo" src="brand.webp" alt="بيت الهنا" width="54" height="50"><span class="where"><b>${esc(PAGE_T[S.view]||"")}</b><small>${esc(who)}</small></span><span class="tbtns">${S.me?`<button id="bell" aria-label="الإشعارات">${ic.bell}</button>`:""}<button type="button" id="avatar" aria-label="حسابي" aria-haspopup="menu" aria-expanded="false"><span class="av" aria-hidden="true">${esc(firstLetter(m.name))}</span></button></span></header>
   ${bar?`<nav class="subnav" id="subnav" aria-label="صفحات ${esc(g.t)}"><div class="hs">${subs.map(([p,k,t])=>{const on=S.view===p&&(!k||S.tab.k===k);return `<button data-p="${p}" data-t="${k}" class="${on?"on":""}" ${on?'aria-current="page"':""}>${esc(t)}</button>`}).join("")}</div></nav>`:""}
   <main id="main"></main><nav class="tabs" aria-label="الأقسام"><div class="hs">${bottomTabs()}</div></nav><div id="cartbar"></div></div>`;
   hStrip($(".tabs"),"tabs");
@@ -1207,7 +1207,6 @@ const qDate=ts=>new Date(ts).toLocaleString("ar-EG-u-nu-latn",{day:"2-digit",mon
 async function rows(q){const {data,error}=await q;if(error)throw error;return data||[]}
 
 
-const ordState={q:"",status:"",per:"",gov:""};
 const ZONES={cairo:"القاهرة والجيزة",shorouk:"الشروق",suburbs:"باقي ضواحي القاهرة والجيزة",alex:"الإسكندرية",canal:"مدن القناة",delta:"الدلتا",upper:"شمال الصعيد",south:"قنا والأقصر وأسوان",borders:"المحافظات الحدودية",sinai:"جنوب سيناء"};
 const zoneT=g=>zonesNow()[g]?.label||ZONES[g]||g||"";
 function zonesNow(){try{return JSON.parse(S.settings.get("site_shipping_zones")||"{}")||{}}catch(e){return{}}}
@@ -1224,64 +1223,14 @@ async function pollFb(){
 setInterval(pollFb,60000);
 async function pollOrders(){
   if(!S.me||!can("ord")||document.hidden)return;
-  const {data,error}=await sb.from("orders").select("id,order_no,name").eq("status","new").order("placed_at",{ascending:false}).limit(100);
+  const {data,error}=await sb.rpc("app_online_badge");
   if(error||!data||!S.me)return;
   const ids=new Set(data.map(o=>o.id)),fresh=ordSeen?data.filter(o=>!ordSeen.has(o.id)):[];
   ordSeen=ids;ordNew=data.length;paintOrdBadge();
-  if(fresh.length){toast(fresh.length===1?"طلب جديد من الموقع #"+fresh[0].order_no+" · "+(fresh[0].name||""):num(fresh.length)+" طلبات جديدة من الموقع");if(S.view==="ord"&&$("#orf")&&!$("#ol [data-sure]"))$("#orf").onclick()}
+  if(fresh.length){toast(fresh.length===1?"طلب أونلاين جديد #"+fresh[0].order_no+" · "+(fresh[0].name||""):num(fresh.length)+" طلبات أونلاين جديدة");if(S.view==="ord"&&$("#wfrefresh")&&!$("#sh"))$("#wfrefresh").onclick()}
 }
 setInterval(pollOrders,30000);document.addEventListener("visibilitychange",pollOrders);
 const ORDST={new:"جديد",confirmed:"متأكد",out_for_delivery:"في الطريق",delivered:"اتسلم",cancelled:"ملغي"};
-const ORD_RPC={confirm:["pos_order_confirm","اتأكد الطلب"],out:["pos_order_out","خرج للتوصيل"],deliver:["pos_order_deliver","اتسلم واتسجلت الفاتورة"],cancel:["pos_order_cancel","اتلغى الطلب"]};
-/* الطلبات اللي خلصت مطوية، واللي اتفتح بيفضل مفتوح مع التحديث */
-const ordOpen=new Set();
-async function vOrders(){
-  $("#main").innerHTML=`<div class="row pghead lk-head"><h2 class="sp">طلبات الموقع<small id="ocnt"></small></h2><button class="chip" id="orf">${ic.undo}تحديث</button></div>
-  <div class="search"><input type="search" id="oq" placeholder="اسم العميل، التليفون، أو رقم الطلب" value="${esc(ordState.q)}"></div><div id="os"></div><div id="of"></div>
-  <div class="lk-hint">«تسليم» بيخصم من مخزون ${esc(locShort("main"))} وبيسجل فاتورة نقدي في الكاشير.</div>
-  <div id="ol">${lkLoad()}</div>`;
-  let data=[];
-  const pic=i=>S.prods.find(p=>p.name===i.name&&(p.size_label||"")===(i.size_label||""))||S.prods.find(p=>p.name===i.name);
-  const paint=()=>{
-    if(!$("#ol"))return;
-    const n=norm(ordState.q);
-    const base=data.filter(o=>(!ordState.gov||o.governorate===ordState.gov)&&(!ordState.per||inPeriod(o.placed_at,ordState.per))&&(!n||norm([o.name,o.phone,o.order_no].join(" ")).includes(n)));
-    const l=base.filter(o=>!ordState.status||o.status===ordState.status);
-    lkSeg($("#os"),"حالة الطلب",[["","الكل",base.length],...Object.entries(ORDST).map(([k,t])=>[k,t,base.filter(o=>o.status===k).length,"st-"+k])],ordState.status,v=>{ordState.status=v;paint()});
-    $("#ocnt").textContent=num(l.length)+" طلب · "+money2(l.reduce((a,o)=>a+(o.status==="cancelled"?0:Number(o.total||0)),0))+" من غير الملغي";
-    $("#ol").className="lk-cols";
-    $("#ol").innerHTML=l.map(o=>{
-      const step=["new","confirmed","out_for_delivery"].indexOf(o.status),open=step>=0;
-      const act=(a,t,c)=>`<button class="${c}" data-oa="${a}" data-o="${o.id}">${t}</button>`;
-      const st=`<span class="lk-st st-${esc(o.status)}">${esc(ORDST[o.status]||o.status)}</span>`,adr=[zoneT(o.governorate),o.address].filter(Boolean).join(" — ");
-      const body=`${adr?`<div class="lw-adr">${ic.pin}<span>${esc(adr)}</span></div>`:""}${o.note?`<div class="lw-note">${ic.chat}<span>ملاحظة: ${esc(o.note)}</span></div>`:""}
-      <ul class="lw-items">${(o.order_items||[]).map(i=>`<li>${lkPic(pic(i))}<span class="lw-nm">${esc(i.name)} <small>${esc(i.size_label||"")}</small></span><b class="lw-q">× ${num(i.qty)}</b><span class="lw-pr">${money2(i.unit_price*i.qty)}</span></li>`).join("")}${o.gift_name?`<li class="gift"><span class="lk-pic">${GIFT_ICON}</span><span class="lw-nm">${esc(o.gift_name)} <span class="tag in">هدية</span></span><b class="lw-q">× ${num(1)}</b></li>`:""}</ul>
-      <div class="lw-sum"><span class="muted">${Number(o.shipping)>0?"شحن "+money2(o.shipping):"توصيل مجاني"}${Number(o.discount)>0?` · خصم ${money2(o.discount)}`:""}${Number(o.cashback_used)>0?` · كاش باك ${money2(o.cashback_used)}`:""}</span></div>`;
-      const who=`<span class="lw-who"><b>${esc(o.name||"عميل")}</b><small>${esc(qDate(o.placed_at))}</small></span>`;
-      if(!open)return `<details class="card lw shut" data-od="${esc(o.id)}" ${ordOpen.has(String(o.id))?"open":""}><summary><span class="lw-no">#${esc(o.order_no)}</span>${who}<span class="lw-end">${st}<b class="lw-tot">${money2(o.total)}</b></span></summary>${lkTel(o.phone)}${body}</details>`;
-      return `<article class="card lw"><div class="lw-h"><span class="lw-no">طلب #${esc(o.order_no)}</span>${st}<b class="lw-tot">${money2(o.total)}</b></div>
-      <div class="lw-steps" aria-hidden="true">${[0,1,2,3].map(i=>`<i class="${i<=step?"on":""}"></i>`).join("")}</div>
-      <div class="lw-cu">${lkAv(o.name)}${who}${lkTel(o.phone)}</div>${body}
-      ${canEdit("ord")?`<div class="lw-acts">${o.status==="new"?act("confirm","تأكيد","btn cta"):""}${o.status==="confirmed"?act("out","خرج للتوصيل","btn cta"):""}${act("deliver","تسليم",o.status==="out_for_delivery"?"btn cta":"btn ghost")}${act("cancel","إلغاء","chip lk-no")}</div>`:""}</article>`}).join("")||lkNone("bag",ordState,"مفيش طلبات مطابقة","لسه مفيش طلبات","أي طلب جديد من الموقع هيظهر هنا لوحده.");
-    lkClr($("#ol"),ordState,vOrders);
-    $("#ol").querySelectorAll("[data-od]").forEach(d=>d.ontoggle=()=>ordOpen[d.open?"add":"delete"](d.dataset.od));
-    $("#ol").querySelectorAll("[data-oa]").forEach(b=>b.onclick=async()=>{
-      const a=b.dataset.oa;
-      if((a==="cancel"||a==="deliver")&&!b.dataset.sure){b.dataset.sure="1";b.textContent="متأكد؟ اضغط تاني";return}
-      b.closest(".card").querySelectorAll("button").forEach(x=>x.disabled=true);
-      const {error}=await sb.rpc(ORD_RPC[a][0],a==="cancel"?{p_order:b.dataset.o,p_reason:"إلغاء من الكاشير"}:{p_order:b.dataset.o});
-      if(error)toast(error.message,true);else{toast(ORD_RPC[a][1]);pollOrders();if(a==="deliver")await refreshStock()}
-      load()});
-  };
-  const load=async()=>{
-    const {data:d,error}=await sb.from("orders").select("*,order_items(name,size_label,qty,unit_price)").order("placed_at",{ascending:false}).limit(300);
-    if(!$("#ol"))return;
-    if(error){lkFail($("#ol"),error.message,load);return}
-    data=d||[];
-    fbar($("#of"),ordState,[{k:"per",opts:PERIOD},{k:"gov",opts:[["","كل المحافظات"],...[...new Set(data.map(o=>o.governorate).filter(Boolean))].map(g=>[g,zoneT(g)])]}],paint);
-    paint()};
-  $("#oq").oninput=e=>{ordState.q=e.target.value;paint()};$("#orf").onclick=load;load();
-}
 /* ---------- شكاوى ومقترحات العملاء ---------- */
 const fbState={q:"",st:"",per:""};
 async function vFb(){
