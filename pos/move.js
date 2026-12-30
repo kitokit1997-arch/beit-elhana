@@ -152,7 +152,7 @@ async function mvReturn(host){
   inp.oninput=()=>find(inp.value);
   $("#rtscan").onclick=()=>openScan({title:"دوّر على فاتورة",onHit:p=>{find(p.code);setTimeout(closeScan,0);return true}});
   try{
-    let sq=sb.from("sales").select("*").order("created_at",{ascending:false}).limit(retF.loc||retF.per||retF.pay?100:30);
+    let sq=sb.from("sales").select("*").is("voided_at",null).order("created_at",{ascending:false}).limit(retF.loc||retF.per||retF.pay?100:30);
     const loc=multi&&!S.od?retF.loc:S.loc;
     if(loc)sq=sq.eq("location_id",loc);
     if(retF.pay)sq=sq.eq("pay_method",retF.pay);

@@ -1,4 +1,4 @@
-/* ---------- فاتورة العميل: عرض، طباعة، صورة للمشاركة، ورسالة واتساب. اسم الموظف مش بيظهر في أي واحدة فيهم ---------- */
+/* ---------- فاتورة العميل: عرض، طباعة، صورة للمشاركة، ورسالة واتساب. هوية البائع والعميل محفوظة في كل صيغ الفاتورة ---------- */
 const PAY={cash:"نقدي",instapay:"إنستاباي",vodafone:"فودافون كاش"};
 const siteUrl=()=>S.settings.get("site_qr_url")||"https://beit-elhana-live.vercel.app/";
 /* العنوان المكتوب جنب الكيو آر: من غير https، وبيتكسر بعد النقطة والشرطة لو طويل */
@@ -25,7 +25,7 @@ function qrDraw(ctx,text,x,y,size){
 const r2=n=>Math.round(+(Number(n)*100).toFixed(6))/100;
 const branchName=id=>String(locName(id)).split(" - ")[0];
 const saleNo=x=>x.no?String(x.no):x.id?String(x.id).slice(-6).toUpperCase():"";
-const placeT=x=>x.web?"طلب من الموقع":"فرع "+branchName(x.loc);
+const placeT=x=>x.web?"طلب من الموقع":(SALE_CHANNELS[x.channel||"branch"]||"بيع من الفرع")+" · "+branchName(x.loc);
 const RC_TZ={timeZone:"Africa/Cairo"};
 const saleDay=x=>new Date(x.at).toLocaleDateString("ar-EG-u-nu-latn",{day:"numeric",month:"long",year:"numeric",...RC_TZ});
 const saleTime=x=>new Date(x.at).toLocaleTimeString("ar-EG-u-nu-latn",{hour:"numeric",minute:"2-digit",...RC_TZ});
@@ -54,13 +54,17 @@ function rcPic(i){
   const p=S.byId.get(i.pid)||S.prods.find(p=>p.name===i.name&&(p.size_label||"")===(i.size||"")),src=p&&picOf(p)?picUrl(p):i.image?thumb(i.image):"";
   return `<span class="rc-pic" aria-hidden="true">${src?`<img src="${src}" alt="">`:ic.box}</span>`;
 }
+const receiptIdentity=x=>[
+  ...(x.seller?[["البائع",x.seller]]:[]),...(x.seller_code?[["كود البائع",x.seller_code]]:[]),
+  ...(x.cust?.name?[["العميل",x.cust.name]]:[]),...(x.cust?.phone?[["تليفون العميل",x.cust.phone]]:[]),...(x.cust?.code?[["كود العميل",x.cust.code]]:[])
+];
 function receiptHtml(x){
   const rr=l=>l.map(([t,v])=>`<div class="rr"><span>${esc(t)}</span><span>${esc(v)}</span></div>`).join("");
   const meta=[["التاريخ",saleDay(x)],["الساعة",saleTime(x)],...(saleNo(x)?[[x.web?"رقم الطلب":"رقم الفاتورة",`<bdi dir="ltr">${esc(saleNo(x))}</bdi>`]]:[])];
   const st=x.ret?`<div class="rc-st ret">${ic.undo}<b>${esc(retT(x))}</b></div>`:x.status?`<div class="rc-st ${x.status==="cancelled"?"ret":""}">${ic.bag}<b>حالة الطلب: ${esc(ORDST[x.status]||x.status)}</b></div>`:"";
   return `<div class="receipt"><div class="rc-hd"><img class="rlogo" src="brand.webp" alt="" width="76" height="70"><div><div class="rh">بيت الهنا</div><div class="rc-br">${esc(placeT(x))}</div></div></div>
   <div class="rc-meta">${meta.map(([t,v])=>`<div><span>${t}</span><b>${v}</b></div>`).join("")}</div>
-  ${x.cust&&x.cust.name?`<div class="rc-cu"><span>العميل</span> <b>${esc(x.cust.name)}</b></div>`:""}${st}
+  ${receiptIdentity(x).length?`<div class="rc-cu">${receiptIdentity(x).map(([t,v])=>`<div><span>${esc(t)}:</span> <b>${esc(v)}</b></div>`).join("")}</div>`:""}${x.status==="voided"?`<div class="rc-void">فاتورة ملغاة · ${esc(x.void_reason||"")}</div>`:st}
   <ul class="rc-its">${x.items.map(i=>`<li>${rcPic(i)}<span class="rc-nm"><b>${esc(i.name)}</b><small>${i.size?`${esc(i.size)} · `:""}${num(i.qty)} × ${money2(i.price)}</small></span><b class="rc-v">${money2(i.qty*i.price)}</b></li>`).join("")}${giftNames(x).map(g=>`<li class="rgift"><span class="rc-pic" aria-hidden="true">${GIFT_ICON}</span><span class="rc-nm"><b>${esc(g)}</b></span><b class="rc-v">هدية</b></li>`).join("")}</ul>
   <div class="rc-sum">${rr(receiptRows(x))}</div><div class="rr rt"><span>الإجمالي</span><span>${money2(x.total)}</span></div><div class="rc-sum">${rr([...(x.pay||!x.web?[["الدفع",PAY[x.pay]||"—"]]:[]),...paidRows(x),...retRows(x)])}</div>
   <div class="rthx">شكرًا لزيارتك</div>
@@ -86,7 +90,7 @@ async function receiptPng(x){
     if(logo){const h=112,w=logo.width*h/logo.height;if(live){c.fillStyle="#fff";c.beginPath();c.arc(W/2,y+82,82,0,7);c.fill();c.drawImage(logo,(W-w)/2,y+26,w,h)}y+=170}
     c.fillStyle="#fff";mid("بيت الهنا",40,800);mid(placeT(x),27,700);band=y+=20;c.fillStyle=INK;y+=22;mid(saleWhen(x),25);
     if(saleNo(x))mid((x.web?"طلب رقم":"فاتورة رقم")+" \u2066"+saleNo(x)+"\u2069",25);
-    if(x.cust&&x.cust.name)mid("العميل: "+x.cust.name,25);
+    receiptIdentity(x).forEach(([t,v])=>mid(t+": "+v,25));if(x.status==="voided")mid("فاتورة ملغاة · "+(x.void_reason||""),26,800);
     rule();
     x.items.forEach(i=>{pair([i.name,i.size].filter(Boolean).join(" "),money2(i.qty*i.price),27,700);if(live)c.fillStyle="#546E6B";pair(num(i.qty)+" × "+money2(i.price),"",23);c.fillStyle="#07292A";y+=6});
     giftNames(x).forEach(g=>{pair(g,"هدية",27,700);y+=6});
@@ -136,7 +140,7 @@ const joinLink=c=>c&&c.token?SITE_BASE+"/?join="+c.token:siteUrl();
 function waLink(x){
   const c=x.cust||{},ph=phoneOf(c.phone),m=n=>new Intl.NumberFormat("en-US",{maximumFractionDigits:2}).format(n)+" ج.م.";
   const L=["*بيت الهنا* 🌿",c.name?"مرحبًا "+c.name+"، شكرًا لتسوقك معنا.":"شكرًا لتسوقك معنا.","",
-    ...(saleNo(x)?[(x.web?"طلب رقم ":"فاتورة رقم ")+saleNo(x)]:[]),placeT(x),saleWhen(x),"",
+    ...(saleNo(x)?[(x.web?"طلب رقم ":"فاتورة رقم ")+saleNo(x)]:[]),placeT(x),saleWhen(x),...receiptIdentity(x).map(([t,v])=>t+": "+v),...(x.status==="voided"?["فاتورة ملغاة · "+(x.void_reason||"")]:[]),"",
     ...x.items.map(i=>"• "+[i.name,i.size].filter(Boolean).join(" ")+" × "+i.qty+" = "+m(i.qty*i.price)),
     ...giftNames(x).map(g=>"🎁 هدية: "+g),
     ...discLines(x).map(([t,v])=>t+": "+m(v)),...(x.ship>0?["التوصيل: "+m(x.ship)]:[]),...(x.cashback>0?["من رصيد الكاش باك: "+m(x.cashback)]:[]),...(x.adj?["التوصيل وتعديلات الطلب: "+m(x.adj)]:[]),
@@ -156,8 +160,9 @@ function rcSheet(body,sh){
 }
 /* emp للمدير بس، ومكتوب برة ورقة العميل */
 function receiptSheet(x,emp,sh){
+  if(!x.seller&&emp)x.seller=emp;
   sh=rcSheet(`${receiptHtml(x)}
-  ${emp?`<div class="muted noprint rcemp">البائع: <b>${esc(emp)}</b> · مش بيظهر للعميل</div>`:""}
+
   <div class="rcacts noprint"><a class="btn wa" href="${esc(waLink(x))}" target="_blank" rel="noopener">${ic.wa}<span>واتساب</span></a><button class="btn cta" id="shr">${RC_IC.share}<span>مشاركة</span></button><button class="btn ghost" id="pr">${RC_IC.print}<span>طباعة</span></button></div>`,sh);
   sh.querySelector("#pr").onclick=()=>window.print();wireShare(sh.querySelector("#shr"),x);
 }
@@ -183,8 +188,8 @@ function billRead(b,ctx){
   const n=v=>Number(v)||0,web=b.kind==="order",items=b.items.map(i=>({pid:i.product_id,name:i.name||"صنف",size:i.size_label||"",qty:n(i.qty),price:n(i.price),image:i.image}));
   const sub=b.subtotal==null?r2(items.reduce((a,i)=>a+i.qty*i.price,0)):n(b.subtotal),disc=n(b.discount),total=n(b.total),ship=n(b.shipping),cashback=n(b.cashback_used);
   return [{id:b.id,no:b.no,web,loc:b.location_id||b.place,at:b.at,pay:b.pay_method,items,sub,disc,parts:disc>0&&b.disc_source?[[discT({source:b.disc_source,percent:b.disc_percent}),disc]]:[],
-    ship,cashback,adj:r2(total-(sub-disc+ship-cashback)),total,gifts:(b.gifts||[]).map(g=>({name:g.name,qty:n(g.qty)||1})),status:web?b.status:"",
-    ret:n(b.returned)>0||n(b.returns)>0||b.status==="returned"||ctx.returned?{v:n(b.returned),all:b.status==="returned"}:null,cust:b.cust_name||ctx.cust?{name:b.cust_name,...ctx.cust}:null},isMgr()?b.employee:""];
+    ship,cashback,adj:r2(total-(sub-disc+ship-cashback)),total,gifts:(b.gifts||[]).map(g=>({name:g.name,qty:n(g.qty)||1})),status:b.status==="voided"?"voided":web?b.status:"",seller:b.employee||"",seller_code:b.seller_code||"",channel:b.channel,void_reason:b.void_reason,
+    ret:n(b.returned)>0||n(b.returns)>0||b.status==="returned"||ctx.returned?{v:n(b.returned),all:b.status==="returned"}:null,cust:b.cust_name||b.cust_phone||ctx.cust?{name:b.cust_name,phone:b.cust_phone,code:b.cust_code,...ctx.cust}:null},b.employee||""];
 }
 async function orderRead(id){
   const o=(await rows(sb.from("orders").select("*,order_items(*)").eq("id",id)))[0],n=v=>Number(v)||0;
@@ -211,7 +216,7 @@ function doneSheet(x,shown){
   $("#cc").onclick=closeSheet;$("#nx").onclick=()=>{closeSheet();openScan()};$("#pr").onclick=()=>{closeSheet();receiptSheet(x)};wireShare($("#shr"),x);
 }
 /* فاتورة قديمة من جدول المبيعات: الصف كله أو رقمه بس */
-function receiptFromSale(row){return billSheet(()=>saleRead(row))}
+function receiptFromSale(row){return openBill("sale",typeof row==="string"?row:row.id)}
 async function saleRead(row){
     if(typeof row==="string")row=(await rows(sb.from("sales").select("*").eq("id",row)))[0];
     if(!row)throw new Error(RC_NONE);
@@ -226,10 +231,10 @@ async function saleRead(row){
     const old=new Map(miss.length?(await rows(sb.from("products").select("id,name,size_label").in("id",miss))).map(p=>[p.id,p]):[]);
     const items=its.map(i=>{const p=S.byId.get(i.product_id)||old.get(i.product_id)||{};return {pid:i.product_id,name:p.name||"صنف",size:p.size_label||"",qty:i.qty,price:Number(i.price)||0}});
     const sum=r2(items.reduce((a,i)=>a+i.qty*i.price,0)),n=v=>Number(v)||0;
-    return [{id:row.id,loc:row.location_id,at:row.created_at,pay:row.pay_method,items,total:n(row.total),
+    return [{id:row.id,seller:row.employee,seller_code:row.seller_code,channel:row.channel,status:row.voided_at?"voided":"",void_reason:row.void_reason,loc:row.location_id,at:row.created_at,pay:row.pay_method,items,total:n(row.total),
       sub:ord?n(ord.subtotal)||sum:row.subtotal==null?sum:n(row.subtotal),disc:n(ord?ord.discount:row.discount_amount),
       parts:ord?[]:saleParts(row),ship:n(ord&&ord.shipping),cashback:n(ord&&ord.cashback_used),gift:ord&&ord.gift_name||"",gifts:giftItems(gf),
-      cust:card?{name:card.name,phone:card.phone}:ord?{name:ord.name,phone:ord.phone}:null,ret:rt.length?{v:r2(rt.reduce((a,r)=>a+n(r.total),0))}:null},isMgr()?row.employee:""];
+      cust:card?{name:card.name,phone:card.phone,code:card.code}:ord?{name:ord.name,phone:ord.phone}:null,ret:rt.length?{v:r2(rt.reduce((a,r)=>a+n(r.total),0))}:null},row.employee||""];
 }
 /* اسم الخصم من مصدره: manual يدوي · manager خصم المدير · level مستوى العميل · code كود. الاسم اللي المدير كتبه بيتسجل برقم الخصم */
 const discNotes=new Map(),pTxt=p=>num(Math.round((Number(p)||0)*100)/100)+"%";

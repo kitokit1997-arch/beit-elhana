@@ -304,7 +304,7 @@ async function ppLoad(st){
   st.manage=!st.own&&canEdit("people")&&(isMgr()||(!st.self&&p.role!=="manager"));
   st.del=st.manage&&canDel("people");
   body.removeAttribute("aria-busy");body.className="";
-  ppHero(st);ppBody(st);
+  ppHero(st);ppBody(st);exportMount($("#pproot"),()=>employeeExport(st));
 }
 /* الهوية وحضور النهارده */
 function ppHero(st){
@@ -313,7 +313,7 @@ function ppHero(st){
   /* من غير today = مالوش حضور */
   const now=!on||!t?"":!t.in_at?["wait",own?"لسه ما سجلتش حضور النهارده":"لسه ما سجلش حضور النهارده"]:!t.out_at?["on",`${own?"حضرت":"حضر"} الساعة <b>${ppTime(t.in_at)}</b>`]:["done",`من <b>${ppTime(t.in_at)}</b> لحد <b>${ppTime(t.out_at)}</b>`];
   $("#pptop").innerHTML=`<section class="rp-lead pp-hero"><div class="pp-id">${own?`<button type="button" class="pp-photo" id="ppphoto" aria-label="تغيير الصورة">${ppPhoto(p)}<i>${ppIc.cam}</i></button><input type="file" id="ppfile" accept="image/*" hidden>`:ppPhoto(p)}
-    <div class="pp-main"><h2 class="${p.name.length>24?"long":""}">${esc(p.name)}</h2><b class="pp-role">${esc(p.job_name||"من غير وظيفة")}</b><span class="pp-br">${esc(ppBranch(p))}</span></div>${on?"":ppStatus(p)}</div>
+    <div class="pp-main"><h2 class="${p.name.length>24?"long":""}">${esc(p.name)}</h2><b class="pp-role">${esc(p.job_name||"من غير وظيفة")}</b><span class="muted">كود الموظف: <bdi dir="ltr">${esc(p.employee_code||"—")}</bdi></span><span class="pp-br">${esc(ppBranch(p))}</span></div>${on?"":ppStatus(p)}</div>
     ${now?`<div class="pp-now ${now[0]}"><span class="pp-nowt">${now[0]==="wait"?ppIc.clock:ppIc.ok}<span>${now[1]}${now[0]==="done"&&own?"، شكرًا على تعبك":""}</span></span>${act?`<button type="button" class="btn cta pp-attend" id="ppatt" data-k="${act[0]}">${act[1]}</button><div id="ppgeo" role="status"></div><small class="pp-geonote">مكانك بيتسجل لحظة ما تدوس بس، ومفيش تتبّع طول اليوم.</small>`:""}</div>`:""}</section>`;
   if(!own)return;
   $("#ppphoto").onclick=()=>$("#ppfile").click();

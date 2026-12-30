@@ -1,0 +1,6 @@
+{
+ "name":"beit-elhana-operations-checks",
+ "private":true,
+ "scripts":{"test":"node tests/client.test.mjs","test:db":"node tests/database.test.mjs"},
+ "devDependencies":{"@electric-sql/pglite":"0.3.14","jsdom":"26.1.0"}
+}
