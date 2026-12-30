@@ -1,5 +1,5 @@
 /* ---------- الإشعارات: الجرس، القايمة، وإعدادات الأنواع ---------- */
-const NT_TOPIC={receive:["استلام","recv"],issue:["صرف","issue"],return:["مرتجع","ret"],withdrawal:["سحب","wd"],daily_sales:["مبيعات اليوم","rep"],sale:["بيع","sell"],sale_edit:["تعديل بيع","pen"],balance_edit:["تعديل رصيد","pen"],expense:["مصروف","exp"],low_stock:["نقص مخزون","box"],site_order:["طلب من الموقع","bag"],feedback:["شكوى أو اقتراح","chat"],signup:["تسجيل جديد","cust"]};
+const NT_TOPIC={fulfillment:["التجهيز والصرف","box"],receive:["استلام","recv"],issue:["صرف","issue"],return:["مرتجع","ret"],withdrawal:["سحب","wd"],daily_sales:["مبيعات اليوم","rep"],sale:["بيع","sell"],sale_edit:["تعديل بيع","pen"],balance_edit:["تعديل رصيد","pen"],expense:["مصروف","exp"],low_stock:["نقص مخزون","box"],site_order:["طلب من الموقع","bag"],feedback:["شكوى أو اقتراح","chat"],signup:["تسجيل جديد","cust"]};
 const NT_X='<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>';
 const NS={uid:null,items:[],loaded:false,known:new Set(),filter:"",visible:[],view:null,timer:null,last:0,seenT:0};
 const ntTopicLabel=t=>NT_TOPIC[t]?NT_TOPIC[t][0]:t;
@@ -7,7 +7,7 @@ const ntDay=at=>new Intl.DateTimeFormat("en-CA",{timeZone:"Africa/Cairo"}).forma
 const ntDayLabel=at=>{const k=ntDay(at);if(k===cairoDay(0))return "النهارده";if(k===cairoDay(1))return "امبارح";return new Date(at).toLocaleDateString("ar-EG-u-nu-latn",{weekday:"long",day:"numeric",month:"long",timeZone:"Africa/Cairo"})};
 const ntTime=at=>new Date(at).toLocaleTimeString("ar-EG-u-nu-latn",{hour:"numeric",minute:"2-digit",timeZone:"Africa/Cairo"});
 const ntUnread=()=>NS.items.filter(r=>!r.read).length;
-const ntAllowed=()=>!!S.me&&(isMgr()||can("notif"));
+const ntAllowed=()=>!!S.me;
 
 /* ---------- السحب: كل دقيقة والصفحة ظاهرة، وبيقف لما الحساب يتقفل ---------- */
 function resetNotifs(uid){NS.uid=uid;NS.items=[];NS.loaded=false;NS.known=new Set();NS.filter="";clearTimeout(NS.seenT)}
@@ -78,6 +78,7 @@ function renderNotifList(){
   const rows=NS.items.filter(r=>!f||r.topic===f).slice().sort((a,b)=>new Date(b.at)-new Date(a.at));
   NS.visible=rows;
   list.innerHTML=rows.length?ntGroups(rows):`<div class="nt-empty">${ic.log}<b>${!NS.loaded?"بنجيب الإشعارات...":NS.items.length?"مفيش إشعارات من النوع ده":"مفيش إشعارات لسه"}</b></div>`;
+  list.querySelectorAll("[data-wftasks]").forEach(b=>b.onclick=()=>{closeSheet();goPage("tasks")});
 }
 function ntGroups(rows){
   let out="",last="";
@@ -85,7 +86,7 @@ function ntGroups(rows){
     const k=ntDay(r.at);
     if(k!==last){out+=`<h3 class="nt-day">${esc(ntDayLabel(r.at))}</h3>`;last=k}
     const [label,icon]=NT_TOPIC[r.topic]||["إشعار","log"];
-    out+=`<article class="nt-item ${r.read?"":"unread"}"><i class="nt-ic">${ic[icon]||ic.log}</i><div class="nt-b"><div class="nt-top"><b class="nt-title">${esc(r.title)}</b>${r.read?"":'<span class="nt-new">جديد</span>'}</div>${r.body?`<div class="nt-body">${esc(r.body)}</div>`:""}<div class="nt-meta muted">${esc(label)} · ${esc(ntTime(r.at))}${r.location_id?` · ${esc(locTiny(r.location_id))}`:""}</div></div></article>`;
+    out+=`<article class="nt-item ${r.read?"":"unread"}"><i class="nt-ic">${ic[icon]||ic.log}</i><div class="nt-b"><div class="nt-top"><b class="nt-title">${esc(r.title)}</b>${r.read?"":'<span class="nt-new">جديد</span>'}</div>${r.body?`<div class="nt-body">${esc(r.body)}</div>`:""}<div class="nt-meta muted">${esc(label)} · ${esc(ntTime(r.at))}${r.location_id?` · ${esc(locTiny(r.location_id))}`:""}</div>${r.topic==="fulfillment"?'<button class="chip" data-wftasks>مهام التجهيز والصرف</button>':""}</div></article>`;
   }
   return out;
 }

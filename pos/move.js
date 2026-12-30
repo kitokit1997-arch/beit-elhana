@@ -41,6 +41,7 @@ function vMove(){
   /* التابات في الشريط اللي فوق، والتاب المفتوح في S.tab */
   const t=MV_TABS.find(x=>x[0]===S.tab.k&&can(x[2]));
   if(!t){$("#main").innerHTML=lkEmpty("shield","مفيش صلاحية للصفحة دي");return}
+  if(t[0]==="issue")return vDispatch();
   mv.tab=t[0];
   $("#main").innerHTML=`<div class="row pghead lk-head"><h2 class="sp">${t[1]}</h2><span id="mvloc"></span><div id="odsw"></div></div><div id="mvbody"></div>`;
   odSwitch($("#odsw"));
