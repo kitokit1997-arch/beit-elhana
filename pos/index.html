@@ -13,9 +13,9 @@
 <script src="qrcode.js?v=1.4.4" defer></script>
 <script src="ui.js?v=9" defer></script>
 <script src="receipt.js?v=10" defer></script>
-<script src="bill.js?v=3" defer></script>
-<script src="operations.js?v=2" defer></script>
-<script src="export.js?v=2" defer></script>
+<script src="bill.js?v=4" defer></script>
+<script src="operations.js?v=3" defer></script>
+<script src="export.js?v=3" defer></script>
 <link rel="stylesheet" href="operations.css?v=1">
 <script type="module">preview()</script>
 <script src="supabase.js?v=2.121.0" defer></script>
@@ -383,10 +383,10 @@ const PAGE_NEEDS={all:["inventorySups"],stock:["inventorySups"],prod:["inventory
 let needs={};
 function need(k){const n=needs;return n[k]??=LOADERS[k]().then(()=>{n[k].done=true},e=>{delete n[k];throw e})}
 /* ملفات باقي الصفحات: بتتحمّل بالترتيب بعد ما الشاشة الأولى تظهر، أو قبلها لو الصفحة المفتوحة محتاجاها */
-const EXTRA=["log","move","money","pay","people","cust","close","notif","rep","disc","od","admin","fulfillment"],extraDone={};
+const EXTRA=["log","move","money","pay","people","cust","close","notif","rep","disc","od","admin","fulfillment","workflows","finance"],extraDone={};
 function extras(){return extras.p??=Promise.all(EXTRA.map(n=>extraDone[n]||new Promise((ok,no)=>{
-  document.body.insertAdjacentHTML("beforeend",`<link rel="stylesheet" href="${n}.css?v=12">`);
-  const s=document.createElement("script");s.src=n+".js?v=12";s.async=false;
+  document.body.insertAdjacentHTML("beforeend",`<link rel="stylesheet" href="${n}.css?v=13">`);
+  const s=document.createElement("script");s.src=n+".js?v=13";s.async=false;
   s.onload=()=>{extraDone[n]=true;ok()};s.onerror=()=>{s.remove();extras.p=null;no(new Error("الصفحة ما اتحمّلتش. اتأكد من النت."))};document.head.append(s)}))).then(navPerson)}
 /* أول ما الصفحة تتفتح: آخر كتالوج محفوظ، للبحث والأسعار بس. البيع بيشتغل لما الأرصدة تيجي من السيرفر */
 const signedIn=()=>{try{return !!localStorage.getItem("sb-opbhdcrnmbrkdlioamen-auth-token")}catch(e){return true}};
@@ -421,10 +421,12 @@ async function boot(){
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&S.me&&window.ppAttendAsk&&ppAskDay&&ppAskDay!==cairoDay(0))ppAttendAsk(false)});
 /* كل حاجة تخص الحساب بتتمسح من الجهاز مع الخروج */
 function clearLocal(){
+  if(typeof WO!=="undefined")WO.draft=null;
+  if(typeof FIN!=="undefined"){FIN.data=null;FIN.search=FIN.seller=FIN.channel=""}
   endEdit();odReset();
   try{localStorage.removeItem(CAT_KEY)}catch(e){}
   needs={};ordSeen=null;ordNew=0;fbNew=0;S.cart.clear();
-  Object.assign(S,{me:null,view:null,lastView:null,tab:{},billOpen:false,q:"",cat:"",stock:new Map(),names:[],settings:new Map(),sups:[],supItems:[],custs:[],levels:[],prodAll:null,lastSale:null,paid:"",cust:null,code:null,codeInfo:null,saleReq:null,saleLost:null,srvNum:null,oldDb:undefined,cartN:0});mgrDisc=null;clearTimeout(mgrT);discNotes.clear();
+  Object.assign(S,{me:null,view:null,lastView:null,tab:{},billOpen:false,saleChannel:"branch",q:"",cat:"",stock:new Map(),names:[],settings:new Map(),sups:[],supItems:[],custs:[],levels:[],prodAll:null,lastSale:null,paid:"",cust:null,code:null,codeInfo:null,saleReq:null,saleLost:null,srvNum:null,oldDb:undefined,cartN:0});mgrDisc=null;clearTimeout(mgrT);discNotes.clear();
 }
 function renderLogin(msg){
   $("#root").innerHTML=`<div class="login"><img class="login-logo" src="brand.webp" alt="" width="130" height="120"><h1>بيت الهنا</h1><div class="muted">الكاشير والمخزون</div>
@@ -439,11 +441,11 @@ function renderLogin(msg){
     S.view=null;navCur={i:navCur.i};freshLogin=true;boot()};
 }
 /* ---------- shell ---------- */
-const PAGE_T={sell:"بيع",ord:"الأونلاين",tasks:"مهام التجهيز",dispatch_plan:"تكليفات الصرف",online_rep:"حسابات الأونلاين",move:"المخزون",stock:"مخزون الفرع",all:"المخزون",prod:"الأصناف",sup:"الموردين",review:"عكس الأذونات",cust:"العملاء",revs:"آراء العملاء",fb:"شكاوى ومقترحات",exp:"المصروفات",close:"التقفيلة",rep:"التقرير",log:"الحركة",people:"الموظفين",jobs:"الوظايف",disc:"الخصومات",zones:"مناطق الشحن",set:"الإعدادات",me:"صفحتي",od:"أوبن داي",locs:"الفروع"};
+const PAGE_T={sell:"بيع",ord:"الأونلاين",tasks:"مهام التجهيز",dispatch_plan:"تكليفات الصرف",online_rep:"حسابات الأونلاين",move:"المخزون",stock:"مخزون الفرع",all:"المخزون",prod:"الأصناف",sup:"الموردين",review:"عكس الأذونات",cust:"العملاء",revs:"آراء العملاء",fb:"شكاوى ومقترحات",exp:"المصروفات",close:"التقفيلة",rep:"الحسابات",analytics:"تحليل المبيعات",log:"الحركة",people:"الموظفين",jobs:"الوظايف",disc:"الخصومات",zones:"مناطق الشحن",set:"الإعدادات",me:"صفحتي",od:"أوبن داي",locs:"الفروع"};
 const PAGE_SHORT={stock:"الرصيد",all:"الأرصدة",review:"عكس إذن",revs:"الآراء",fb:"الشكاوى",close:"التقفيلة",log:"السجل",jobs:"الوظايف",zones:"الشحن"};
 /* الصفحات موزعة على ملفات بتتحمّل بعد ده، فبنوصلها بالاسم */
-const PAGE_FN={sell:"vSell",ord:"vOrders",tasks:"vTasks",dispatch_plan:"vDispatch",online_rep:"vOnlineReport",move:"vMove",stock:"vStock",all:"vAll",prod:"vProd",sup:"vSup",review:"vReview",cust:"vCust",revs:"vRevs",fb:"vFb",exp:"vExp",close:"vClose",rep:"vRep",log:"vLog",people:"vPeople",jobs:"vJobs",disc:"vDisc",zones:"vZones",set:"vSet",me:"vMe",od:"vOd",locs:"vLocs"};
-const GROUPS=[["sell","بيع","sell",["sell"]],["ord","الطلبات","bag",["ord","tasks"]],["inv","المخزون","box",["dispatch_plan","move","stock","all","prod","sup","review","od"]],["close","التقفيلة","close",["close"]],["exp","المصروفات","exp",["exp"]],["cust","العملاء","cust",["cust","revs","fb"]],["money","الحسابات","rep",["rep","online_rep","log"]],["admin","الإدارة","gear",["people","jobs","locs","disc","zones","set"]]];
+const PAGE_FN={sell:"vSell",ord:"vOrders",tasks:"vTasks",dispatch_plan:"vIssue",online_rep:"vOnlineReport",move:"vMove",stock:"vStock",all:"vAll",prod:"vProd",sup:"vSup",review:"vReview",cust:"vCust",revs:"vRevs",fb:"vFb",exp:"vExp",close:"vClose",rep:"vFinance",analytics:"vAnalytics",log:"vLog",people:"vPeople",jobs:"vJobs",disc:"vDisc",zones:"vZones",set:"vSet",me:"vMe",od:"vOd",locs:"vLocs"};
+const GROUPS=[["sell","بيع","sell",["sell"]],["ord","الطلبات","bag",["ord","tasks"]],["inv","المخزون","box",["dispatch_plan","move","stock","all","prod","sup","review","od"]],["close","التقفيلة","close",["close"]],["exp","المصروفات","exp",["exp"]],["cust","العملاء","cust",["cust","revs","fb"]],["money","الحسابات","rep",["rep","analytics","online_rep","log"]],["admin","الإدارة","gear",["people","jobs","locs","disc","zones","set"]]];
 /* حركة المخزون 3 صفحات في نفس الشريط، وكل واحدة ليها صلاحيتها */
 const MV_TABS=[["receive","استلام","move_recv"],["issue","صرف","move_issue"],["ret","مرتجع","move_ret"]];
 const groupOf=v=>(GROUPS.find(g=>g[3].includes(v))||[""])[0];
@@ -462,9 +464,9 @@ function locPick(host,onchange){
   /* موظف الأوبن داي: الأوبن داي ليه زرار لوحده (odSwitch)، وهو عليه مفيش قايمة فروع */
   const ls=openLocs().filter(l=>!S.od||l.id!==S.od.location_id);if(S.onOd||ls.length<2){host.innerHTML="";return}
   host.innerHTML=`<select class="locpick" aria-label="الفرع">${ls.map(l=>`<option value="${esc(l.id)}" ${l.id===S.loc?"selected":""}>${esc(locShort(l.id))}</option>`).join("")}</select>`;
-  host.firstElementChild.onchange=e=>{S.loc=e.target.value;if(S.cart.size){S.cart.clear();S.gifts.clear();S.saleReq=null;S.paid="";toast("السلة فضيت عشان الفرع اتغيّر")}onchange()};
+  host.firstElementChild.onchange=e=>{S.loc=e.target.value;if(S.cart.size&&!onlineCart()){S.cart.clear();S.gifts.clear();S.saleReq=null;S.paid="";toast("السلة فضيت عشان الفرع اتغيّر")}onchange()};
 }
-const pageOk=p=>(p==="tasks"&&!!S.me)||(p==="online_rep"&&(can("online_rep")||can("rep")))||can(p)||(p==="od"&&permLv("set")>=2)||(p==="locs"&&(can("rep")||permLv("set")>=2))||(p==="exp"&&can("wd"))||(p==="close"&&(can("rep")||canEdit("sell")));
+const pageOk=p=>(p==="sell"&&canEdit("ord"))||(p==="analytics"&&can("rep"))||(p==="tasks"&&!!S.me)||(p==="online_rep"&&(can("online_rep")||can("rep")))||can(p)||(p==="od"&&permLv("set")>=2)||(p==="locs"&&(can("rep")||permLv("set")>=2))||(p==="exp"&&can("wd"))||(p==="close"&&(can("rep")||canEdit("sell")));
 /* "الأرصدة" فيها كل الأماكن، فاللي معاه الصفحة دي مش محتاج "مخزون الفرع" */
 function navGroups(){return GROUPS.map(([k,t,icon,ps])=>({k,t,icon,pages:ps.filter(p=>pageOk(p)&&!(p==="stock"&&can("all")))})).filter(g=>g.pages.length)}
 function bottomTabs(){const c=groupOf(S.view);
@@ -730,7 +732,9 @@ const stepHtml=(id,q)=>`${q?`<button class="mn" data-cm="${esc(id)}" aria-label=
 function paintSteps(){document.querySelectorAll(".pstep[data-st]").forEach(s=>{const q=S.cart.get(s.dataset.st)||0;if(s.dataset.n===String(q))return;s.dataset.n=q;s.innerHTML=stepHtml(s.dataset.st,q)})}
 let sellPl=null;
 function paintLastSale(){const el=$("#lrs");if(!el)return;const x=S.lastSale;el.innerHTML=x&&x.loc===S.loc?`<button class="chip">فاتورة آخر بيعة</button>`:"";if(el.firstChild)el.firstChild.onclick=()=>receiptSheet(S.lastSale)}
+function onlineCart(){return ["whatsapp","facebook"].includes(S.saleChannel)}
 function vSell(){
+  if(!canEdit("sell")&&canEdit("ord")&&!onlineCart())S.saleChannel="whatsapp";
   $("#main").innerHTML=`<div class="row pghead"><h2 class="sp">بيع</h2><span id="lrs"></span><span id="lp"></span><div id="odsw"></div></div><div id="selltools"></div><div id="camask"></div><div id="pl"></div>`;
   paintLastSale();mountSellTools();camAsk();loadDisc();odSwitch($("#odsw"));locPick($("#lp"),render);
   const add=(p,el)=>{const ok=addCart(p.id);if(ok)flyToCart(el&&(el.closest(".prow")||el).querySelector(".ppic img")||el);return ok};
@@ -744,9 +748,9 @@ function afterSale(){if(S.view==="sell"&&$("#lrs")){paintLastSale();sellPl.redra
 function cartMinus(id){const q=(S.cart.get(id)||0)-1;S.saleReq=null;q>0?S.cart.set(id,q):S.cart.delete(id);if(!S.cart.size)S.gifts.clear();drawCart()}
 function addCart(id){
   const p=S.byId.get(id),b=isBundle(id),cur=S.cart.get(id)||0,have=freeQty(id);
-  if(b){if(have===null){toast("في صنف في العرض ده رصيده مش مسجل في المكان",true);return false}}
-  else if(!hasRow(S.loc,id)){toast("رصيد "+p.name+" لسه ما اتسجلش في المكان ده",true);return false}
-  if(have<=0){toast(b?"مفيش رصيد كفاية من العرض":("مفيش رصيد كفاية من "+p.name),true);return false}
+  if(b){if(have===null&&!onlineCart()){toast("في صنف في العرض ده رصيده مش مسجل في المكان",true);return false}}
+  else if(!hasRow(S.loc,id)&&!onlineCart()){toast("رصيد "+p.name+" لسه ما اتسجلش في المكان ده",true);return false}
+  if(have<=0&&!onlineCart()){toast(b?"مفيش رصيد كفاية من العرض":("مفيش رصيد كفاية من "+p.name),true);return false}
   S.saleReq=null;S.cart.set(id,cur+1);S.lastAdd=id;drawCart();if(!scan)toast("اتضاف: "+p.name+(b?" (عرض)":" "+(p.size_label||"")));return true;
 }
 function cartTotal(){let t=0,n=0;for(const [id,q] of S.cart){t+=(S.byId.get(id).price||0)*q;n+=q}return{t,n}}
@@ -760,7 +764,7 @@ function drawCart(){
   el.innerHTML=`<div class="cartbar"><section class="bill ${n?S.cartN?"":"pop":"empty"} ${S.billOpen?"open":""}" id="bill" aria-label="الفاتورة">
     <button type="button" class="bltop" id="bltop" aria-expanded="${!!S.billOpen}" aria-controls="bllines"><i>${ic.sell}${n?`<em class="${S.cartN!==n?"bump":""}">${num(n)}</em>`:""}</i><span class="blnm"><b>الفاتورة</b><small>${esc(names)}</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg></button>
     <div class="bllines" id="bllines">${ids.map(id=>{const p=S.byId.get(id),q=S.cart.get(id);return `<div class="line">${picOf(p)?`<img src="${picUrl(p)}" alt="">`:""}<div class="nm">${esc(p.name)}<div class="muted">${esc(p.size_label||"")} · ${money2((Number(p.price)||0)*q)}</div></div><div class="step"><button type="button" data-bm="${esc(id)}" aria-label="نقص ${esc(p.name)}">−</button><b>${num(q)}</b><button type="button" data-bp="${esc(id)}" aria-label="زود ${esc(p.name)}">+</button></div></div>`}).join("")||`<div class="muted plnone">الفاتورة فاضية. دوس على منتج أو امسحه.</div>`}${n?giftLines()+giftBtn():""}</div>${n?c.rows.map(r=>`<div class="sumrow blcut"><span>${esc(r.t)}</span><b>− ${money2(r.v)}</b></div>`).join(""):""}
-    <div class="blfoot"><button type="button" class="scan-cta" id="scn">${ic.scan}<span>كاشير</span></button>${n?`<button type="button" class="btn blgo" id="oc"><span>كمّل البيع</span><b>${money2(c.total)}</b></button>`:""}</div></section></div>`;
+    <div class="blfoot"><button type="button" class="scan-cta" id="scn">${ic.scan}<span>كاشير</span></button>${n?`<button type="button" class="btn blgo" id="oc"><span>${onlineCart()?"استكمال طلب الأونلاين":"كمّل البيع"}</span><b>${money2(c.total)}</b></button>`:""}</div></section></div>`;
   S.cartN=n;
   $("#bllines").scrollTop=top;
   /* مكان الفاتورة المطوية بيتحجز تحت القايمة عشان آخر منتج يفضل باين */
@@ -913,6 +917,7 @@ async function afterChange(e){
 }
 /* ---------- السلة ---------- */
 function openCart(){
+  if(onlineCart())return workflowCheckout();
   if(!S.cart.size){closeSheet();drawCart();return}
   S.cust=S.cust||{name:"",phone:"",info:""};
   if(S.cust.id&&!S.cust.card&&!S.cust.wait)loadCard(S.cust);
@@ -1164,7 +1169,7 @@ function openImport(){
 }
 /* ---------- sale edit (التقرير نفسه في rep.js) ---------- */
 function cairoInput(iso){const p=new Intl.DateTimeFormat("en-CA",{timeZone:"Africa/Cairo",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hour12:false}).formatToParts(new Date(iso)).reduce((a,x)=>(a[x.type]=x.value,a),{});return `${p.year}-${p.month}-${p.day}T${p.hour==="24"?"00":p.hour}:${p.minute}`}
-async function openSaleEdit(id){
+async function openSaleEdit(id,done=loadDay){
   const r0=await sb.from("sales").select("*").eq("id",id).single();
   if(r0.error){toast(r0.error.message,true);return}
   const sale=r0.data;
@@ -1194,9 +1199,9 @@ async function openSaleEdit(id){
       const r=await sb.rpc("app_sale_item_set_disc",{p_sale:id,p_product:oldId,p_new_product:prod.id,p_qty:qty,p_price:price});
       if(r.error){toast(r.error.message,true);e.target.disabled=false;return}
     }
-    closeSheet();toast("اتحفظت الفاتورة");await refreshStock();loadDay();
+    closeSheet();toast("اتحفظت الفاتورة");await refreshStock();await done();
   };
-  if($("#edel"))$("#edel").onclick=()=>voidSaleDialog(id,sale,async()=>{await refreshStock();loadDay()});
+  if($("#edel"))$("#edel").onclick=()=>voidSaleDialog(id,sale,async()=>{await refreshStock();await done()});
 }
 
 window.addEventListener('error',e=>{window.__err=(window.__err||[]).concat(String(e.message||e))});

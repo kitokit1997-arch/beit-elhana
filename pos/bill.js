@@ -33,7 +33,7 @@ function openGift(back){
   prodList($("#gfl"),{st:{},pool:()=>S.prods.filter(p=>!isBundle(p.id)&&p.category!==PROMO),loc:S.loc,showQty:true,avail:p=>freeQty(p.id),stickyTop:false,
     sort:l=>[...l].sort((a,b)=>(freeQty(b.id)>0)-(freeQty(a.id)>0)),
     onPick:p=>{const f=freeQty(p.id);
-      if(!(f>0)){toast(f===null?"رصيد "+p.name+" لسه ما اتسجلش في المكان ده":"مفيش رصيد من "+p.name,true);return false}
+      if(!(f>0)&&!onlineCart()){toast(f===null?"رصيد "+p.name+" لسه ما اتسجلش في المكان ده":"مفيش رصيد من "+p.name,true);return false}
       giftSet(p.id,(S.gifts.get(p.id)||0)+1);close();toast("هدية: "+p.name)}});
 }
 

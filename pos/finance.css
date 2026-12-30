@@ -1,0 +1,109 @@
+.finfilters {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  align-items: end;
+}
+.finfilters label {
+  flex: 1;
+  min-width: 145px;
+}
+.finstats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 12px;
+  margin: 15px 0;
+}
+.finstat {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.finstat b {
+  font-size: 1.25rem;
+}
+.finstat p {
+  margin: 0;
+  font-size: 0.8rem;
+}
+.fin-note {
+  background: var(--wash);
+  padding: 14px;
+  border-radius: 14px;
+  font-size: 0.85rem;
+  line-height: 1.9;
+}
+.fin-table {
+  overflow: auto;
+  margin: 16px 0;
+}
+.fin-table table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.fin-table th,
+.fin-table td {
+  padding: 12px;
+  border-bottom: 1px solid var(--line);
+  text-align: right;
+  white-space: nowrap;
+}
+.fin-table th {
+  background: var(--wash);
+}
+#fintabs {
+  overflow: auto;
+  margin: 16px 0;
+}
+.finbar {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  padding: 12px;
+  margin: 8px 0;
+  background: #f2f7f5;
+  border-radius: 8px;
+  overflow: hidden;
+}
+.finbar span,
+.finbar b {
+  z-index: 1;
+}
+.finbar i {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  height: 4px;
+  background: var(--green);
+}
+.findaybars {
+  height: 200px;
+  display: flex;
+  gap: 4px;
+  overflow: auto;
+  align-items: end;
+  border-bottom: 1px solid var(--line);
+  margin: 15px 0;
+}
+.fin-day {
+  height: 100%;
+  min-width: 22px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: end;
+  align-items: center;
+  border: 0;
+  background: transparent;
+  padding: 0;
+}
+.fin-day i {
+  display: block;
+  width: 75%;
+  background: var(--green);
+  min-height: 1px;
+}
+.fin-day small {
+  font-size: 0.65rem;
+}

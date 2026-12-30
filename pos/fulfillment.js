@@ -426,37 +426,7 @@ function wfLinesEditor(
   };
   draw();
 }
-async function wfTransferForm() {
-  try {
-    const ps = await wfRpc("app_fulfillment_people"),
-      lines = new Map(),
-      req = uid();
-    ppSheetOpen(
-      "تكليف صرف جديد",
-      `<h2>تكليف صرف لفرع / أوبن داي</h2><div class="pp-form"><label>من المخزن<select id="wffrom">${wfOpts(openLocs(), S.loc)}</select></label><label>إلى الفرع<select id="wfto">${wfOpts(
-        S.locs.filter((l) => !l.closed),
-        null,
-      )}</select></label><label>الموظف المنفذ<select id="wfperson">${wfOpts(ps, null)}</select></label></div><p class="muted">الأوبن داي يظهر ضمن الفروع بعد إنشائه من صفحته.</p><div id="wflines"></div><label>ملاحظات<textarea id="wfnote" maxlength="1000"></textarea></label><p>سيتلقى الموظف إشعارًا. لا خصم ولا إضافة لرصيد الفرع إلا بعد تأكيده الصرف.</p>${ppButtons("تسجيل التكليف وإشعار الموظف")}`,
-    );
-    wfLinesEditor($("#wflines"), lines, { plain: true });
-    ppBusy($("#ppok"), async () => {
-      if (!lines.size) throw new Error("اختر الأصناف");
-      await wfRpc("app_transfer_plan", {
-        p_from: $("#wffrom").value,
-        p_to: $("#wfto").value,
-        p_assignee: $("#wfperson").value || null,
-        p_items: [...lines].map(([product_id, qty]) => ({ product_id, qty })),
-        p_note: $("#wfnote").value,
-        p_request: req,
-      });
-      closeSheet();
-      toast("اتسجل التكليف بدون تحريك المخزون");
-      vDispatch();
-    });
-  } catch (e) {
-    toast(e.message, true);
-  }
-}
+async function wfTransferForm(){if(S.view==='dispatch_plan'||S.view==='move'&&S.tab.k==='issue')return vIssue();return goPage('dispatch_plan')}
 async function vOrders() {
   const host = $("#main");
   host.innerHTML = `<div class="row pghead"><h2 class="sp">طلبات الأونلاين</h2><button class="chip" id="wfrefresh">تحديث</button>${canEdit("ord") ? '<button class="btn" id="wfneworder">طلب واتساب / ماسنجر</button>' : ""}${canDel("dispatch_plan") ? '<button class="chip" id="wfoconfig">إعداد التجهيز</button>' : ""}</div><div class="row wf-filters"><label>المصدر<select id="wfosource"><option value="">كل الأونلاين</option>${Object.entries(
@@ -668,77 +638,7 @@ function wfOrderCancel(o) {
     vOrders();
   });
 }
-async function wfOnlineForm(channel = "whatsapp") {
-  if (!canEdit("ord")) return toast("تسجيل الطلب يحتاج صلاحية الطلبات", true);
-  try {
-    const [c, ps] = await Promise.all([
-        wfRpc("app_fulfillment_config"),
-        wfRpc("app_fulfillment_people"),
-      ]),
-      lines = new Map(),
-      gifts = new Map(),
-      req = uid();
-    ppSheetOpen(
-      "طلب أونلاين جديد",
-      `<h2>تسجيل طلب واتساب / ماسنجر</h2><div class="pp-form"><label>المصدر<select id="wonchannel"><option value="whatsapp">واتساب</option><option value="facebook">ماسنجر</option></select></label><label>مخزن الصرف<select id="wonlocation">${wfOpts(openLocs(), c.warehouse)}</select></label><label>موظف التجهيز<select id="wonperson">${wfOpts(ps, c.assignee)}</select></label><label>اسم العميل<input id="wonname" maxlength="100" autocomplete="name"></label><label>التليفون الأساسي<input id="wonphone" type="tel" dir="ltr" autocomplete="tel"></label><label>تليفون إضافي (اختياري)<input id="wonalt" type="tel" dir="ltr"></label><label>المحافظة<select id="wongov"><option value="">اختر المحافظة</option>${WF_GOV.map((g) => `<option>${esc(g)}</option>`).join("")}</select></label><label>العنوان بالتفصيل<textarea id="wonaddress" maxlength="500"></textarea></label></div><h3>المنتجات</h3><div id="wonlines"></div><h3>الهدايا (اختياري)</h3><div id="wongifts"></div><div class="pp-form"><label>الخصم بالجنيه<input id="wondiscount" type="number" min="0" step="0.01" value="0"></label><label>الشحن<input id="wonshipping" type="number" min="0" step="0.01" value="0"></label><label>طريقة الدفع<select id="wonpay"><option value="cash">نقدي / عند الاستلام</option><option value="instapay">إنستاباي</option><option value="vodafone">فودافون كاش</option></select></label><label>ملاحظات<textarea id="wonnote" maxlength="1000"></textarea></label></div><p id="wontotal"></p><p class="muted">الأسعار من الكاشير وتشمل المنتجات الخاصة به. التسجيل يرسل تكليفًا بدون خصم مخزون. المبيعات تتحقق عند اكتمال الصرف مع الشحن.</p>${ppButtons("تسجيل الطلب وإشعار موظف التجهيز")}`,
-    );
-    $("#wonchannel").value = channel;
-    const total = () => {
-      const sub = [...lines].reduce(
-        (a, [id, q]) => a + q * Number(S.byId.get(id)?.price || 0),
-        0,
-      );
-      $("#wontotal").textContent =
-        "المنتجات " +
-        money2(sub) +
-        " · الإجمالي " +
-        money2(
-          sub +
-            Number($("#wonshipping").value || 0) -
-            Number($("#wondiscount").value || 0),
-        );
-    };
-    wfLinesEditor($("#wonlines"), lines, { onChange: total });
-    wfLinesEditor($("#wongifts"), gifts, { gifts: true, plain: true });
-    $("#wondiscount").oninput = $("#wonshipping").oninput = total;
-    total();
-    ppBusy($("#ppok"), async () => {
-      if (!lines.size) throw new Error("اختر منتجات الطلب");
-      const id = await wfRpc("app_online_order_create", {
-        p: {
-          channel: $("#wonchannel").value,
-          location: $("#wonlocation").value,
-          name: $("#wonname").value,
-          phone: phoneOf($("#wonphone").value),
-          phone_alt: phoneOf($("#wonalt").value),
-          governorate: $("#wongov").value,
-          address: $("#wonaddress").value,
-          note: $("#wonnote").value,
-          discount: Number($("#wondiscount").value),
-          shipping: Number($("#wonshipping").value),
-          expected_total:
-            [...lines].reduce(
-              (a, [id, q]) => a + q * Number(S.byId.get(id)?.price || 0),
-              0,
-            ) +
-            Number($("#wonshipping").value) -
-            Number($("#wondiscount").value),
-          pay_method: $("#wonpay").value,
-        },
-        p_items: [...lines].map(([product_id, qty]) => ({ product_id, qty })),
-        p_gifts: [...gifts].map(([product_id, qty]) => ({ product_id, qty })),
-        p_assignee: $("#wonperson").value || null,
-        p_request: req,
-      });
-      closeSheet();
-      toast("اتسجل الطلب بدون خصم مخزون");
-      if (S.view === "ord") await vOrders();
-      else goPage("ord");
-    });
-  } catch (e) {
-    toast(e.message, true);
-  }
-}
+async function wfOnlineForm(channel='whatsapp'){return workflowStartOnline(channel)}
 async function vOnlineReport() {
   const h = $("#main"),
     d = cairoDay(0),
