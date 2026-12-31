@@ -45,7 +45,7 @@ function receiptRows(x){
 /* هدايا الفاتورة بالاسم من غير سعر: هدية طلب الموقع (gift) وهدايا الكاشير (gifts) */
 const giftItems=l=>(l||[]).map(g=>{const p=S.byId.get(g.product_id);return {name:p?[p.name,p.size_label].filter(Boolean).join(" "):g.name||"هدية",qty:Number(g.qty)||1}});
 const giftNames=x=>[...(x.gift?[x.gift]:[]),...(x.gifts||[]).map(g=>g.name+(g.qty>1?" × "+num(g.qty):""))];
-const paidRows=x=>x.pay==="cash"&&x.paid>=x.total?[["المدفوع",money2(x.paid)],["الباقي",money2(r2(x.paid-x.total))]]:[];
+const paidRows=x=>!x.collection&&x.pay==="cash"&&x.paid>=x.total?[["المدفوع",money2(x.paid)],["الباقي",money2(r2(x.paid-x.total))]]:[];
 /* المرتجع: v قيمته لو معروفة */
 const retT=x=>!x.ret?"":x.ret.all||x.ret.v>=x.total&&x.total>0?"الفاتورة دي اترجعت كلها":x.ret.v>0?"اترجع منها "+money2(x.ret.v):"عليها مرتجع";
 const retRows=x=>x.ret&&x.ret.v>0?[["المرتجع","− "+money2(x.ret.v)]]:[];
@@ -55,9 +55,11 @@ function rcPic(i){
   return `<span class="rc-pic" aria-hidden="true">${src?`<img src="${src}" alt="">`:ic.box}</span>`;
 }
 const receiptIdentity=x=>[
+  ...(x.executor?[["منفذ الصرف",x.executor]]:[]),...(x.dispatched_at?[["وقت الخروج مع الشحن",saleWhen({at:x.dispatched_at})]]:[]),
   ...(x.seller?[["البائع",x.seller]]:[]),...(x.seller_code?[["كود البائع",x.seller_code]]:[]),
   ...(x.cust?.name?[["العميل",x.cust.name]]:[]),...(x.cust?.phone?[["تليفون العميل",x.cust.phone]]:[]),...(x.cust?.code?[["كود العميل",x.cust.code]]:[])
 ];
+function receiptPaymentRows(x){if(!x.collection)return x.pay||!x.web?[["الدفع",PAY[x.pay]||"—"]]:[];const c=x.collection;const labels={unconfirmed:"التحصيل غير مؤكد",partial:"محصل جزئيًا",paid:"محصل بالكامل",carrier:"مبلغ لدى شركة الشحن",refund_due:"مبلغ مطلوب رده",refunded:"تم رد التحصيل"};return [["طريقة السداد المتوقعة",PAY[x.pay]||"—"],["حالة التحصيل",labels[c.status]||"التحصيل غير مؤكد"],["صافي المحصل المثبت",money2(c.net_received)],["المتبقي",money2(c.remaining)],...(Number(c.refund_due)>0?[["مبلغ مطلوب رده",money2(c.refund_due)]]:[]),...(Number(c.carrier_held)>0?[["لدى شركة الشحن",money2(c.carrier_held)]]:[])];}
 function receiptHtml(x){
   const rr=l=>l.map(([t,v])=>`<div class="rr"><span>${esc(t)}</span><span>${esc(v)}</span></div>`).join("");
   const meta=[["التاريخ",saleDay(x)],["الساعة",saleTime(x)],...(saleNo(x)?[[x.web?"رقم الطلب":"رقم الفاتورة",`<bdi dir="ltr">${esc(saleNo(x))}</bdi>`]]:[])];
@@ -66,7 +68,7 @@ function receiptHtml(x){
   <div class="rc-meta">${meta.map(([t,v])=>`<div><span>${t}</span><b>${v}</b></div>`).join("")}</div>
   ${receiptIdentity(x).length?`<div class="rc-cu">${receiptIdentity(x).map(([t,v])=>`<div><span>${esc(t)}:</span> <b>${esc(v)}</b></div>`).join("")}</div>`:""}${x.status==="voided"?`<div class="rc-void">فاتورة ملغاة · ${esc(x.void_reason||"")}</div>`:st}
   <ul class="rc-its">${x.items.map(i=>`<li>${rcPic(i)}<span class="rc-nm"><b>${esc(i.name)}</b><small>${i.size?`${esc(i.size)} · `:""}${num(i.qty)} × ${money2(i.price)}</small></span><b class="rc-v">${money2(i.qty*i.price)}</b></li>`).join("")}${giftNames(x).map(g=>`<li class="rgift"><span class="rc-pic" aria-hidden="true">${GIFT_ICON}</span><span class="rc-nm"><b>${esc(g)}</b></span><b class="rc-v">هدية</b></li>`).join("")}</ul>
-  <div class="rc-sum">${rr(receiptRows(x))}</div><div class="rr rt"><span>الإجمالي</span><span>${money2(x.total)}</span></div><div class="rc-sum">${rr([...(x.pay||!x.web?[["الدفع",PAY[x.pay]||"—"]]:[]),...paidRows(x),...retRows(x)])}</div>
+  <div class="rc-sum">${rr(receiptRows(x))}</div><div class="rr rt"><span>الإجمالي</span><span>${money2(x.total)}</span></div><div class="rc-sum">${rr([...receiptPaymentRows(x),...paidRows(x),...retRows(x)])}</div>
   <div class="rthx">شكرًا لزيارتك</div>
   <div class="rqr"><div><b>بيت الهنا</b><span dir="ltr">${siteParts().map(esc).join("<wbr>")}</span></div>${qrSvg(siteUrl())}</div></div>`;
 }
@@ -97,7 +99,7 @@ async function receiptPng(x){
     rule();receiptRows(x).forEach(([a,b])=>pair(a,b,26));
     y+=10;if(live){c.fillStyle=GREEN;c.beginPath();if(c.roundRect)c.roundRect(M-20,y,W-2*M+40,78,22);else c.rect(M-20,y,W-2*M+40,78);c.fill();c.fillStyle="#fff"}
     y+=8;pair("الإجمالي",money2(x.total),36,800);y+=20;c.fillStyle=INK;
-    if(x.pay||!x.web)pair("الدفع",PAY[x.pay]||"—",26);[...paidRows(x),...retRows(x)].forEach(([a,b])=>pair(a,b,26));
+    receiptPaymentRows(x).forEach(([a,b])=>pair(a,b,26));[...paidRows(x),...retRows(x)].forEach(([a,b])=>pair(a,b,26));
     mid("شكرًا لزيارتك",25);
     /* كيو آر الموقع صغير في الزاوية تحت، وجنبه الاسم والعنوان */
     y+=24;const q=198,tx=M+q+22,max=W-M-tx;if(live)qrDraw(c,siteUrl(),M,y,q);
@@ -144,7 +146,7 @@ function waLink(x){
     ...x.items.map(i=>"• "+[i.name,i.size].filter(Boolean).join(" ")+" × "+i.qty+" = "+m(i.qty*i.price)),
     ...giftNames(x).map(g=>"🎁 هدية: "+g),
     ...discLines(x).map(([t,v])=>t+": "+m(v)),...(x.ship>0?["التوصيل: "+m(x.ship)]:[]),...(x.cashback>0?["من رصيد الكاش باك: "+m(x.cashback)]:[]),...(x.adj?["التوصيل وتعديلات الطلب: "+m(x.adj)]:[]),
-    "*الإجمالي: "+m(x.total)+"*",...(x.pay||!x.web?["الدفع: "+(PAY[x.pay]||"—")]:[]),...(x.ret&&x.ret.v>0?["المرتجع: "+m(x.ret.v)]:[]),""];
+    "*الإجمالي: "+m(x.total)+"*",...receiptPaymentRows(x).map(([t,v])=>t+": "+v),...(x.ret&&x.ret.v>0?["المرتجع: "+m(x.ret.v)]:[]),""];
   if(c.earned_points>0)L.push("أضفنا إلى رصيدك "+new Intl.NumberFormat("en-US").format(Math.round(c.earned_points))+" نقطة"+(c.earned_cashback>0?" و"+m(c.earned_cashback)+" كاش باك":"")+" 🎁");
   L.push(c.token?"أكمل تسجيل حسابك من هنا لتحتفظ بنقاطك وتستفيد من هداياك:":c.name?"تابع نقاطك وهداياك من حسابك:":"موقعنا:",joinLink(c));
   return "https://wa.me/"+(isPhone(ph)?"2"+ph:"")+"?text="+encodeURIComponent(L.join("\n"));
@@ -187,8 +189,8 @@ function openBill(kind,id,ctx={}){return billSheet(async()=>{
 function billRead(b,ctx){
   const n=v=>Number(v)||0,web=b.kind==="order",items=b.items.map(i=>({pid:i.product_id,name:i.name||"صنف",size:i.size_label||"",qty:n(i.qty),price:n(i.price),image:i.image}));
   const sub=b.subtotal==null?r2(items.reduce((a,i)=>a+i.qty*i.price,0)):n(b.subtotal),disc=n(b.discount),total=n(b.total),ship=n(b.shipping),cashback=n(b.cashback_used);
-  return [{id:b.id,no:b.no,web,loc:b.location_id||b.place,at:b.at,pay:b.pay_method,items,sub,disc,parts:disc>0&&b.disc_source?[[discT({source:b.disc_source,percent:b.disc_percent}),disc]]:[],
-    ship,cashback,adj:r2(total-(sub-disc+ship-cashback)),total,gifts:(b.gifts||[]).map(g=>({name:g.name,qty:n(g.qty)||1})),status:b.status==="voided"?"voided":web?b.status:"",seller:b.employee||"",seller_code:b.seller_code||"",channel:b.channel,void_reason:b.void_reason,
+  return [{id:b.id,no:b.no,web,loc:b.location_id||b.place,at:b.at,pay:b.pay_method,collection:b.collection,executor:b.fulfillment?.executor,dispatched_at:b.fulfillment?.dispatched_at,items,sub,disc,parts:disc>0&&b.disc_source?[[discT({source:b.disc_source,percent:b.disc_percent}),disc]]:[],
+    ship,cashback,adj:r2(total-(sub-disc+ship-cashback)),total,gifts:(b.gifts||[]).map(g=>({name:g.name,qty:n(g.qty)||1})),status:b.status==="voided"?"voided":web?b.status:b.collection?b.order_status||"":"",seller:b.employee||"",seller_code:b.seller_code||"",channel:b.channel,void_reason:b.void_reason,
     ret:n(b.returned)>0||n(b.returns)>0||b.status==="returned"||ctx.returned?{v:n(b.returned),all:b.status==="returned"}:null,cust:b.cust_name||b.cust_phone||ctx.cust?{name:b.cust_name,phone:b.cust_phone,code:b.cust_code,...ctx.cust}:null},b.employee||""];
 }
 async function orderRead(id){

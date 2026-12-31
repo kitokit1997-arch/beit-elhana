@@ -7,8 +7,8 @@ const CZ_PAY=[["cash","كاش"],["instapay","إنستاباي"],["vodafone","ف�
 const CZ_STOCK=[["received","استلام",1],["issued","صرف",-1],["sold","بيع",-1],["returned","مرتجع",1],["withdrawn","مسحوبات",-1],["adjusted","جرد وطلبات موقع",1]];
 const czN=v=>Number(v)||0;
 const czSigned=n=>(n>0?"+":n<0?"−":"")+num(Math.abs(n));
-const czSales=d=>CZ_PAY.reduce((a,[k])=>a+czN(d.pay&&d.pay[k]),0);
-const czEmpty=d=>!czN(d.bills)&&!czN(d.returns&&d.returns.count)&&!czN(d.expenses_total)&&!(d.stock||[]).length&&!(d.moves||[]).length;
+const czSales=d=>d.sales_total!=null?czN(d.sales_total):CZ_PAY.reduce((a,[k])=>a+czN(d.pay&&d.pay[k]),0);
+const czEmpty=d=>!czN(d.collection_count)&&!czN(d.collected)&&!czN(d.bills)&&!czN(d.returns&&d.returns.count)&&!czN(d.expenses_total)&&!(d.stock||[]).length&&!(d.moves||[]).length;
 const czName=x=>[x.name,x.size].filter(Boolean).join(" ");
 const czChanges=r=>CZ_STOCK.filter(([k])=>czN(r[k])).map(([k,t,dir])=>[t,dir*czN(r[k])]);
 const czKind=k=>KIND[k]?KIND[k][0]:k==="return"?"مرتجع":k;
@@ -97,7 +97,7 @@ function czTab(k){
 }
 function czSum(d){
   return `<div class="card cz-cash"><span>المبيعات</span><b class="cz-big">${money2(d.total)}</b>
-    ${czRow("كاش",money2(d.cash))}${czRow("تحويل (إنستاباي ومحافظ)",money2(d.other))}${czRow("المصروفات",money2(d.expenses))}${czRow("المفروض في الدرج",money2(d.cash_due),"cz-due")}
+    ${czRow("صافي النقدي المثبت",money2(d.cash))}${czRow("صافي التحويلات المثبتة",money2(d.other))}${czRow("المصروفات",money2(d.expenses))}${czRow("المفروض في الدرج",money2(d.cash_due),"cz-due")}
     <div class="muted">${num(czN(d.count))} فاتورة${czN(d.discount)?" · خصومات "+money2(d.discount):""}</div></div>`;
 }
 function czLists(d,range){
@@ -139,7 +139,7 @@ function czMineText(){
   const d=czMine||{},who=cz.emp&&(czNames||[]).find(n=>n.user_id===cz.emp);
   const part=(t,l)=>l.length?["",t,...l.map(x=>"• "+x)]:[];
   return [`بيت الهنا · التقفيلة`,czWhen(),[who&&who.name,cz.bloc&&locShort(cz.bloc)].filter(Boolean).join(" · "),
-    `المبيعات: ${money2(d.total)} (${num(czN(d.count))} فاتورة)`,`كاش: ${money2(d.cash)}`,`تحويل: ${money2(d.other)}`,`الخصومات: ${money2(d.discount)}`,`المصروفات: ${money2(d.expenses)}`,`المفروض في الدرج: ${money2(d.cash_due)}`,
+    `المبيعات: ${money2(d.total)} (${num(czN(d.count))} فاتورة)`,`صافي النقدي المثبت: ${money2(d.cash)}`,`صافي التحويلات المثبتة: ${money2(d.other)}`,`الخصومات: ${money2(d.discount)}`,`المصروفات: ${money2(d.expenses)}`,`المفروض في الدرج: ${money2(d.cash_due)}`,
     ...part("المنتجات المباعة:",(d.products||[]).map(x=>`${[x.name,x.size_label].filter(Boolean).join(" ")} × ${num(czN(x.qty))} = ${money2(x.total)}`)),
     ...part("الهدايا:",(d.gifts||[]).map(x=>`${x.name} × ${num(czN(x.qty))}`))].filter((x,i)=>x!==""||i>2).join("\n");
 }
@@ -192,9 +192,9 @@ function czBranch(d){
   const pay=d.pay||{},ret=d.returns||{},sold=d.sold||[],cats=d.by_category||[],stock=d.stock||[],moves=d.moves||[],exps=d.expenses||[];
   const qty=cats.reduce((a,c)=>a+czN(c.qty),0);
   return `<div class="card cz-cash"><span>الكاش المفروض يكون في الدرج</span><b class="cz-big">${money2(d.expected_cash)}</b>
-    ${czRow("مبيعات كاش",money2(pay.cash))}${czRow("− مرتجعات كاش",money2(ret.cash))}${czRow("− مصروفات",money2(d.expenses_total))}
+    ${czRow(d.pay_basis==="actual"?"صافي التحصيل النقدي المثبت":"مبيعات كاش",money2(pay.cash))}${d.pay_basis==="actual"?"":czRow("− مرتجعات كاش",money2(ret.cash))}${czRow("− مصروفات",money2(d.expenses_total))}
     <div class="muted">من غير أي فكة كانت في الدرج أول اليوم.</div></div>`
-  +czSec("المبيعات حسب طريقة الدفع",money2(czSales(d)),CZ_PAY.map(([k,t])=>czRow(t,money2(pay[k]))).join("")+czRow("عدد الفواتير",num(czN(d.bills)))+czRow("الخصومات",money2(d.discount))+czDisc(d).map(([t,n,v])=>czRow(`${esc(t)} <span class="muted">${esc(n)}</span>`,money2(v),"cz-sub")).join(""),true)
+  +czSec(d.pay_basis==="actual"?"صافي التحصيل حسب الوسيلة":"المبيعات حسب طريقة الدفع",money2(d.pay_basis==="actual"?d.collected:czSales(d)),CZ_PAY.map(([k,t])=>czRow(t,money2(pay[k]))).join("")+czRow("عدد الفواتير",num(czN(d.bills)))+czRow("الخصومات",money2(d.discount))+czDisc(d).map(([t,n,v])=>czRow(`${esc(t)} <span class="muted">${esc(n)}</span>`,money2(v),"cz-sub")).join(""),true)
   +czSec("المباع من كل قسم",num(qty)+" قطعة",cats.map(c=>czRow(`${esc(c.category||"من غير قسم")} <span class="muted">× ${num(czN(c.qty))}</span>`,money2(c.total))).join("")||`<div class="muted">مفيش مبيعات</div>`,true)
   +czSec("المباع من كل صنف",num(sold.length)+" صنف",sold.map(x=>prodRow(czProduct(x,czN(x.qty)?czN(x.total)/czN(x.qty):null),{right:`<span class="cz-qty"><b>× ${num(czN(x.qty))}</b><span>${money2(x.total)}</span></span>`})).join("")||`<div class="muted">مفيش مبيعات</div>`)
   +czSec("تغييرات المخزون",num(stock.length)+" صنف",(stock.map(x=>prodRow(czProduct(x,null),{
