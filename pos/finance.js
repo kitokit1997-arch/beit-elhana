@@ -6,6 +6,8 @@ const FIN = {
   from: cairoDay(0),
   to: cairoDay(0),
   location: "",
+  center: "all",
+  source: "",
   tab: "summary",
   search: "",
   channel: "",
@@ -44,7 +46,17 @@ function vAnalytics() {
 }
 async function finView() {
   const h = $("#main");
-  h.innerHTML = `<div class="row pghead"><h2 class="sp">${FIN.analytic ? "تحليل المبيعات" : "الحسابات والتفاصيل المالية"}</h2><button class="chip" id="finrefresh">تحديث</button></div><div class="card finfilters"><label>الفترة<select id="finmode"><option value="day">يوم محدد</option><option value="month">شهر كامل</option><option value="range">فترة محددة</option></select></label><div id="finperiod"></div><label>الفرع / المخزن<select id="finlocation">${wfOpts(myLocs(), FIN.location, "كل الأماكن المسموح بها")}</select></label><button class="btn" id="finload">عرض التفاصيل</button></div><div id="finbody" aria-live="polite"></div>`;
+  h.innerHTML = `<div class="row pghead"><h2 class="sp">${FIN.analytic ? "تحليل المبيعات" : "الحسابات والتفاصيل المالية"}</h2><button class="chip" id="finrefresh">تحديث</button></div><div class="card finfilters"><label>الفترة<select id="finmode"><option value="day">يوم محدد</option><option value="month">شهر كامل</option><option value="range">فترة محددة</option></select></label><div id="finperiod"></div><label>الفرع / المخزن<select id="finlocation">${wfOpts(myLocs(), FIN.location, "كل الأماكن المسموح بها")}</select></label><label>النشاط<select id="fincenter"><option value="all">كل النشاط</option><option value="branch">بيع الفرع المحلي</option><option value="online">الأونلاين</option><option value="warehouse">خدمة المخزن</option></select></label><label>قناة الأونلاين<select id="finsource"><option value="">كل قنوات الأونلاين</option><option value="site">الموقع</option><option value="whatsapp">واتساب</option><option value="facebook">ماسنجر</option></select></label><button class="btn" id="finload">عرض التفاصيل</button></div><div id="finbody" aria-live="polite"></div>`;
+  $("#fincenter").value = FIN.center;
+  $("#finsource").value = FIN.source;
+  $("#finsource").disabled = FIN.center !== "online";
+  $("#fincenter").onchange = (e) => {
+    FIN.center = e.target.value;
+    if (FIN.center !== "online") FIN.source = "";
+    $("#finsource").value = FIN.source;
+    $("#finsource").disabled = FIN.center !== "online";
+  };
+  $("#finsource").onchange = (e) => (FIN.source = e.target.value);
   $("#finmode").value = FIN.mode;
   $("#finmode").onchange = (e) => {
     FIN.mode = e.target.value;
@@ -69,36 +81,38 @@ function finDates() {
 }
 async function finLoad() {
   const seq = ++FIN.seq,
-    h = $("#finbody");
+    h = $("#finbody"),
+    who = S.me?.user_id;
   if (!h) return;
   h.textContent = "جاري حساب الفترة كاملة...";
   try {
     const [from, to] = finPeriod();
     if (!from || !to || from > to) throw new Error("راجع الفترة");
-    const d = await wfRpc("app_finance_period", {
-      p_from: from,
-      p_to: to,
-      p_location: FIN.location || null,
-    });
-    if (seq !== FIN.seq || !h.isConnected) return;
-    FIN.profit = null;
+    const args = {
+        p_from: from,
+        p_to: to,
+        p_location: FIN.location || null,
+        p_center: FIN.center,
+        p_source: FIN.center === "online" ? FIN.source || null : null,
+      },
+      d = await wfRpc("app_finance_period_v2", args);
+    if (seq !== FIN.seq || !opsCurrent(who, h)) return;
+    let profit = null;
+    FIN.profitError = null;
     if (can("costs") || can("branch_fin")) {
       try {
-        FIN.profit = await wfRpc("app_profit_period", {
-          p_from: from,
-          p_to: to,
-          p_location: FIN.location || null,
-        });
+        profit = await wfRpc("app_profit_period_v2", args);
       } catch (e) {
         FIN.profitError = e.message || "تعذر حساب الأرباح";
       }
     }
-    if (seq !== FIN.seq || !h.isConnected) return;
+    if (seq !== FIN.seq || !opsCurrent(who, h)) return;
+    FIN.profit = profit;
     FIN.data = d;
     FIN.page = 0;
     finDraw();
   } catch (e) {
-    if (seq === FIN.seq) wfError(h, e);
+    if (seq === FIN.seq && opsCurrent(who, h)) wfError(h, e);
   }
 }
 const finTile = (title, value, detail = "") =>
@@ -108,13 +122,13 @@ function finDraw() {
     d = FIN.data;
   if (!h || !d) return;
   const t = d.totals;
-  h.innerHTML = `<p class="muted">من ${esc(d.from)} إلى ${esc(d.to)} · توقيت القاهرة · آخر حساب ${esc(wfAt(d.generated_at))}</p><div class="finstats">${finTile("المبيعات بعد الخصم", finMoney(t.sales), `${num(t.invoices)} فاتورة · يشمل الشحن`)}${finTile("المرتجعات", finMoney(t.returns), `${num(t.return_count)} مرتجع في الفترة`)}${finTile("صافي المبيعات بعد المرتجعات", finMoney(t.net_sales))}${finTile("المصروفات والمستحقات المحملة", finMoney(t.expenses))}${finTile("صافي المبيعات ناقص المصروفات", finMoney(t.sales_less_expenses), "قبل طرح تكلفة البضاعة والهدايا والهالك")}${finTile("صافي إيراد المنتجات", finMoney(t.merchandise_net), "بعد الخصم والمرتجعات، بدون الشحن")}${finTile("القطع المباعة / المرتجعة", num(t.sold_qty) + " / " + num(t.returned_qty))}${finTile("متوسط الفاتورة", finMoney(t.average_invoice))}</div><p class="fin-note">المبيعات تُسجل وقت البيع أو خروج الأونلاين مع الشحن. هذه الأرقام تعرض المبيعات المسجلة؛ التحصيل الفعلي غير متابع في هذا الإصدار. المسحوبات منتجات وليست مصروفًا نقديًا أو مبيعات. الفاتورة الملغاة مستبعدة من المبيعات وتظهر في سجل الإلغاء.</p>${Math.abs(finN(t.unallocated_merchandise)) > 0.005 ? `<p class="error">فرق تسوية تفاصيل المنتجات ${finMoney(t.unallocated_merchandise)}. توجد فواتير أو مرتجعات بدون تفاصيل أصناف كافية؛ راجع المصدر قبل اعتماد توزيع إيراد المنتجات.</p>` : ""}${Math.abs(finN(t.invoice_reconciliation)) > 0.005 ? `<p class="error">فرق تسوية الفواتير ${finMoney(t.invoice_reconciliation)} بين تفاصيل الأصناف والخصم والشحن والإجمالي المسجل. راجع الفواتير الأصلية.</p>` : ""}<div id="finexport"></div><div id="fintabs"></div><div id="fincontent"></div>`;
+  h.innerHTML = `<p class="muted">من ${esc(d.from)} إلى ${esc(d.to)} · توقيت القاهرة · آخر حساب ${esc(wfAt(d.generated_at))}</p><div class="finstats">${finTile("المبيعات بعد الخصم", finMoney(t.sales), `${num(t.invoices)} فاتورة · يشمل الشحن`)}${finTile("المرتجعات", finMoney(t.returns), `${num(t.return_count)} مرتجع في الفترة`)}${finTile("صافي المبيعات بعد المرتجعات", finMoney(t.net_sales))}${finTile("المصروفات والمستحقات المحملة", finMoney(t.expenses))}${finTile("صافي المبيعات ناقص المصروفات", finMoney(t.sales_less_expenses), "قبل طرح تكلفة البضاعة والهدايا والهالك")}${finTile("صافي إيراد المنتجات", finMoney(t.merchandise_net), "بعد الخصم والمرتجعات، بدون الشحن")}${finTile("القطع المباعة / المرتجعة", num(t.sold_qty) + " / " + num(t.returned_qty))}${finTile("متوسط الفاتورة", finMoney(t.average_invoice))}</div><p class="fin-note">المبيعات تُسجل وقت البيع أو خروج الأونلاين مع الشحن. هذه الأرقام تعرض المبيعات المسجلة. التحصيل الفعلي يتابع مستقلًا في التحصيل والتقفيلة؛ طريقة السداد المكتوبة على الفاتورة لا تثبت استلام الفلوس. المسحوبات منتجات وليست مصروفًا نقديًا أو مبيعات. الفاتورة الملغاة مستبعدة من المبيعات وتظهر في سجل الإلغاء.</p>${Math.abs(finN(t.unallocated_merchandise)) > 0.005 ? `<p class="error">فرق تسوية تفاصيل المنتجات ${finMoney(t.unallocated_merchandise)}. توجد فواتير أو مرتجعات بدون تفاصيل أصناف كافية؛ راجع المصدر قبل اعتماد توزيع إيراد المنتجات.</p>` : ""}${Math.abs(finN(t.invoice_reconciliation)) > 0.005 ? `<p class="error">فرق تسوية الفواتير ${finMoney(t.invoice_reconciliation)} بين تفاصيل الأصناف والخصم والشحن والإجمالي المسجل. راجع الفواتير الأصلية.</p>` : ""}<div id="finexport"></div><div id="fintabs"></div><div id="fincontent"></div>`;
   if (FIN.profit) {
     const p = FIN.profit,
       t = p.totals;
     const box = document.createElement("section");
     box.className = "card";
-    box.innerHTML = `<h3>الربح بعد تكلفة المنتجات</h3><p>${t.complete ? "مجمل الربح: " + finMoney(t.gross_profit) + " · النتيجة التشغيلية: " + finMoney(t.operating_profit) : "الربح النهائي غير مكتمل — استكمل تكلفة الأصناف والهدايا الناقصة"}</p><p>تكلفة المباع بعد المرتجعات: ${finMoney(t.cogs)} · الهدايا: ${finMoney(t.gift_cost)} · الهالك: ${finMoney(t.inventory_loss)} · تسويات خصم خارج الفواتير: ${finMoney(t.discount_adjustments)}.</p><p>${num(t.unknown_rows)} بند تكلفة ناقص · ${num(t.estimated_rows)} بند بتكلفة تقديرية أو اعتماد تاريخي. النتيجة التشغيلية تخص الفترة والمصروفات المسجلة، ولا تمثل تحصيلًا نقديًا.</p><details><summary>تكلفة وربح المنتجات والفواتير</summary>${profitProductTable(p.products || [])}${profitItemsTable(p.items)}</details>`;
+    box.innerHTML = `<h3>الربح بعد تكلفة المنتجات</h3><p>${t.complete ? "مجمل الربح: " + finMoney(t.gross_profit) + " · النتيجة التشغيلية: " + finMoney(t.operating_profit) : "الربح النهائي غير مكتمل — استكمل تكلفة الأصناف والهدايا الناقصة"}</p><p>تكلفة المباع بعد المرتجعات: ${finMoney(t.cogs)} · الهدايا: ${finMoney(t.gift_cost)} · الهالك: ${finMoney(t.inventory_loss)} · تسويات خصم خارج الفواتير: ${finMoney(t.discount_adjustments)}.</p><p>${Number(t.unassigned_channel_costs) > 0 ? "توجد مصاريف أونلاين مشتركة لم توزع على القنوات بعد. " : ""}${num(t.unknown_rows)} بند تكلفة ناقص · ${num(t.estimated_rows)} بند بتكلفة تقديرية أو اعتماد تاريخي. النتيجة التشغيلية تخص الفترة والمصروفات المسجلة، ولا تمثل تحصيلًا نقديًا.</p><details><summary>تكلفة وربح المنتجات والفواتير</summary>${profitProductTable(p.products || [])}${profitItemsTable(p.items)}</details>`;
     $("#finexport").before(box);
     profitWire(box, () => {
       closeSheet();
@@ -357,7 +371,7 @@ function finContent() {
     h.innerHTML = ["branch", "channel", "seller", "payment"]
       .map(
         (kind) =>
-          `<h3>${{ branch: "الفروع", channel: "مصادر البيع", seller: "البائعون", payment: "طرق الدفع المسجلة" }[kind]}</h3>` +
+          `<h3>${{ branch: "الفروع", channel: "مصادر البيع", seller: "البائعون", payment: "طرق السداد المكتوبة على الفواتير" }[kind]}</h3>` +
           finTable(
             ["البيان", "الفواتير", "المبيعات", "المرتجعات", "الصافي"],
             d.dimensions

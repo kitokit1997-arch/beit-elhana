@@ -48,6 +48,7 @@ function vMove(){
   if(mv.tab==="ret")return mvReturn($("#mvbody"));
   locPick($("#mvloc"),()=>{mv.receive.req=mv.issue.req=null;vMove()});
   mvVoucher($("#mvbody"),mv.tab);
+  if(mv.tab==='receive'&&canEdit('costs')&&canEdit('move_recv')){const btn=document.createElement('button');btn.className='btn cta';btn.textContent='استلام شحنة بسعر الشراء وتكلفة النقل';btn.onclick=async()=>{btn.disabled=true;try{CST.data=await wfRpc('app_cost_catalog');costReceive()}catch(e){toast(e.message,true)}finally{btn.disabled=false}};$('#mvbody').prepend(btn)}
 }
 
 function mvVoucher(host,kind){

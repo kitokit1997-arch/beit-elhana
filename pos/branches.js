@@ -55,16 +55,17 @@ async function branchLoad() {
     });
     if (!h.isConnected) return;
     BRN.data = d;
-    h.innerHTML = `<p class="fin-note">النتيجة التشغيلية قبل الضرائب والمصروفات غير المسجلة. المستحقات التعاقدية تُوزّع على أيام الفترة؛ التسوية تستبدل المستحق لنفس البند والفترة. المبيعات لا تعني تحصيلًا نقديًا. التكلفة الناقصة تمنع عرض ربح نهائي، والتكلفة التقديرية موضحة.</p><div class="finstats">${d.locations
+    h.innerHTML = `<p class="fin-note">النتيجة التشغيلية قبل الضرائب والمصروفات غير المسجلة. المستحقات التعاقدية تُوزّع على أيام الفترة؛ التسوية تستبدل المستحق لنفس البند والفترة. المبيعات لا تعني تحصيلًا نقديًا. التكلفة الناقصة تمنع عرض ربح نهائي، والتكلفة التقديرية موضحة. ربح الفرع هنا من بيعه المحلي؛ الأونلاين وخدمة المخزن يظهران مستقلين حتى لو خرجت بضاعتهما من نفس المكان.</p><div class="finstats">${d.locations
       .map((l) => {
         const t = l.profit.totals;
-        return `<section class="card"><h3>${esc(l.name)}</h3><p>صافي المبيعات ${finMoney(t.net_sales)}<br>تسويات الخصم ${finMoney(t.discount_adjustments)}<br>تكلفة المباع المعلومة ${finMoney(t.cogs)}<br>هدايا ${finMoney(t.gift_cost)} · هالك مخزون ${finMoney(t.inventory_loss)}<br>مصاريف ومستحقات ${finMoney(t.expenses)}</p><b>${t.complete ? "مجمل الربح " + finMoney(t.gross_profit) + "<br>نتيجة تشغيلية " + finMoney(t.operating_profit) : "الأرباح غير مكتملة: " + num(t.unknown_rows) + " بند تكلفة ناقص"}</b>${Number(t.estimated_rows) > 0 ? '<p class="error">يشمل تكاليف تقديرية / تاريخية معتمدة</p>' : ""}<p>الرصيد الحالي ${num(l.stock.qty)} قطعة · قيمة الجزء المعلوم ${finMoney(l.stock.value)}<br>كمية غير مقيمة ${num(Number(l.stock.qty) - Number(l.stock.known_qty))}</p><button class="chip" data-brdetail="${esc(l.id)}">تفاصيل الربح والتكاليف</button></section>`;
+        return `<section class="card"><h3>${esc(l.name)}</h3><p>صافي المبيعات ${finMoney(t.net_sales)}<br>تسويات الخصم ${finMoney(t.discount_adjustments)}<br>تكلفة المباع المعلومة ${finMoney(t.cogs)}<br>هدايا ${finMoney(t.gift_cost)} · هالك مخزون ${finMoney(t.inventory_loss)}<br>مصاريف ومستحقات ${finMoney(t.expenses)}</p><b>${t.complete ? "مجمل الربح " + finMoney(t.gross_profit) + "<br>نتيجة تشغيلية " + finMoney(t.operating_profit) : "الأرباح غير مكتملة: " + num(t.unknown_rows) + " بند تكلفة ناقص"}</b>${Number(t.estimated_rows) > 0 ? '<p class="error">يشمل تكاليف تقديرية / تاريخية معتمدة</p>' : ""}<p>الرصيد الحالي ${num(l.stock.qty)} قطعة · قيمة الجزء المعلوم ${finMoney(l.stock.value)}<br>كمية غير مقيمة ${num(Number(l.stock.qty) - Number(l.stock.known_qty))}</p><button class="chip" data-brdetail="${esc(l.id)}">تفاصيل الربح والتكاليف</button><button class="chip" data-brstock="${esc(l.id)}">منتجات الفرع وقيمتها</button></section>`;
       })
       .join("")}</div><h3>مصروفات ومستحقات الفترة</h3>${finTable(
-      ["اليوم", "الفرع", "البند", "القيمة", "البيان", "الأساس"],
+      ["اليوم", "المكان", "النشاط", "البند", "القيمة", "البيان", "الأساس"],
       d.cost_rows.map((x) => [
         esc(x.expense_date),
         esc(locName(x.location_id)),
+        esc(opsCenterName(x.cost_center || "branch")),
         esc(BCAT[x.category] || x.category),
         finMoney(x.amount),
         esc(x.details),
@@ -146,6 +147,14 @@ async function branchLoad() {
         esc(x.reason || ""),
       ]),
     )}</details>`;
+    h.querySelectorAll("[data-brstock]").forEach(
+      (b) =>
+        (b.onclick = () => {
+          VAL.location = b.dataset.brstock;
+          VAL.mode = valuationCanCost() ? "both" : "sale";
+          goPage("valuation");
+        }),
+    );
     h.querySelectorAll("[data-brdetail]").forEach(
       (b) =>
         (b.onclick = () =>
@@ -169,7 +178,25 @@ async function branchLoad() {
     h.querySelectorAll("[data-broff]").forEach(
       (b) => (b.onclick = () => branchOfferResults(b.dataset.broff)),
     );
-    exportMount(h, () => branchSheets(d));
+    if (d.online && d.warehouse) {
+      const panel = document.createElement("section");
+      panel.className = "workspace-grid";
+      panel.innerHTML = [
+        ["الأونلاين من المخازن المختارة", d.online],
+        ["خدمة المخزن في الأماكن المختارة", d.warehouse],
+      ]
+        .map(
+          ([name, p]) =>
+            `<section class="card"><h3>${name}</h3><p>صافي المبيعات ${finMoney(p.totals.net_sales)} · المصروفات ${finMoney(p.totals.expenses)}</p><b>${p.totals.complete ? "النتيجة التشغيلية " + finMoney(p.totals.operating_profit) : "نتيجة غير مكتملة لوجود تكاليف ناقصة"}</b></section>`,
+        )
+        .join("");
+      h.prepend(panel);
+    }
+    exportMount(h, () => [
+      ...branchSheets(d),
+      ...(d.online ? profitSheets(d.online, "تكاليف الأونلاين") : []),
+      ...(d.warehouse ? profitSheets(d.warehouse, "خدمة المخزن") : []),
+    ]);
   } catch (e) {
     wfError(h, e);
   }
@@ -303,7 +330,7 @@ function branchContract(c = {}) {
   });
 }
 async function branchCharge(p = {}) {
-  if (!BRN.data)
+  if (!BRN.data || p.task_id)
     try {
       BRN.data = await wfRpc("app_branch_accounts", {
         p_from: BRN.from,
@@ -317,7 +344,7 @@ async function branchCharge(p = {}) {
     loc = p.location_id || BRN.location || S.loc;
   ppSheetOpen(
     "مصروف أو تسوية فرع",
-    `<h2>مصروف / تسوية / خصم للفرع</h2><div class="pp-form"><label>الفرع<select id="bhloc">${wfOpts(myLocs(), loc)}</select></label><label>البند<select id="bhcat">${Object.entries(
+    `<h2>مصروف / تسوية / خصم للفرع</h2><div class="pp-form"><label>الفرع<select id="bhloc">${wfOpts(myLocs(), loc)}</select></label><label>جهة التحميل<select id="bhcenter"><option value="branch">بيع الفرع</option><option value="online">الأونلاين</option><option value="warehouse">خدمة المخزن</option></select></label><label>قناة الأونلاين إن كانت محددة<select id="bhsource"><option value="">أونلاين عام</option><option value="site">الموقع</option><option value="whatsapp">واتساب</option><option value="facebook">ماسنجر</option></select></label><label>البند<select id="bhcat">${Object.entries(
       BCAT,
     )
       .map(
@@ -328,10 +355,15 @@ async function branchCharge(p = {}) {
         "",
       )}</select></label><label>المبلغ<input id="bhamount" type="number" step="0.01"></label><label>الطريقة<select id="bhmode"><option value="additional">إضافة فعلية مستقلة</option><option value="settlement">بدل الإيجار أو العمولة التعاقدية للفترة</option></select></label><label>من<input id="bhfrom" type="date" value="${BRN.to}"></label><label>إلى<input id="bhto" type="date" value="${BRN.to}"></label><label>ربط بمصروف موجود (لمنع التكرار)<select id="bhexpense"><option value="">مصروف جديد / غير مسجل سابقًا</option>${BRN.data.expenses.map((e) => `<option value="${e.id}">${esc(locName(e.location_id))} · ${esc(e.details || "مصروف")} · ${money2(e.amount)}</option>`).join("")}</select></label><label>تكليف الصرف إن وجد<select id="bhtask"><option value="">بدون تكليف</option>${BRN.data.tasks.map((t) => `<option value="${t.id}" ${p.task_id === t.id ? "selected" : ""}>#${num(t.task_no)} · ${esc(locName(t.to_location))}</option>`).join("")}</select></label><label>عرض / إيفنت مرتبط<select id="bhcampaign"><option value="">بدون عرض</option>${BRN.data.campaigns.map((c) => `<option value="${c.id}">${esc(c.name)}</option>`).join("")}</select></label></div><label>البيان / السبب<textarea id="bhnote"></textarea></label><p class="muted">الخصم المسجل على فاتورة لا يعاد إدخاله هنا. تسوية خصم المبيعات للتسويات الخارجية غير المسجلة فقط. الهدايا وهالك المخزون يُحسبان من حركتهما تلقائيًا؛ لا تدخل تكلفتهما مرة ثانية. توزيع المبلغ على الفترة لا يعني أنه دُفع نقدًا.</p>${ppButtons("تسجيل القيد")}`,
   );
+  $("#bhcenter").value = p.cost_center || "branch";
+  $("#bhsource").disabled = $("#bhcenter").value !== "online";
+  $("#bhcenter").onchange = () =>
+    ($("#bhsource").disabled = $("#bhcenter").value !== "online");
   $("#bhexpense").onchange = (e) => {
     const x = BRN.data.expenses.find((x) => x.id === e.target.value);
     if (x) {
       $("#bhloc").value = x.location_id;
+      $("#bhcenter").value = x.cost_center || "branch";
       $("#bhamount").value = x.amount;
       $("#bhnote").value = x.details || "";
       $("#bhfrom").value = $("#bhto").value = x.expense_date;
@@ -346,6 +378,11 @@ async function branchCharge(p = {}) {
       p: {
         location_id: $("#bhloc").value,
         category: $("#bhcat").value,
+        cost_center: $("#bhcenter").value,
+        source_channel:
+          $("#bhcenter").value === "online"
+            ? $("#bhsource").value || null
+            : null,
         amount: Number($("#bhamount").value),
         period_from: $("#bhfrom").value,
         period_to: $("#bhto").value,
@@ -734,39 +771,146 @@ async function branchOfferResults(id) {
 }
 
 function branchAllocation() {
-  const req = uid();
-  ppSheetOpen(
-    "توزيع مصروف مشترك",
-    `<h2>توزيع مصروف على الفروع</h2><label>المصدر<select id="allocsource"><option value="">مصروف جديد لم يُسجل سابقًا</option>${BRN.data.expenses.map((e) => `<option value="${e.id}">${esc(e.details || "مصروف")} · ${finMoney(e.amount)} · ${esc(locName(e.location_id))}</option>`).join("")}</select></label><label>البند<select id="alloccat">${["transport", "wages", "utilities", "samples", "breakage", "shipping", "other"].map((k) => `<option value="${k}">${BCAT[k]}</option>`).join("")}</select></label><label>الإجمالي<input id="alloctotal" type="number" min="0.01" step="0.01"></label><div class="row"><label>من<input type="date" id="allocfrom" value="${BRN.from}"></label><label>إلى<input type="date" id="allocto" value="${BRN.to}"></label></div>${myLocs()
-      .map(
-        (l) =>
-          `<label>${esc(l.name)}<input data-alloc="${esc(l.id)}" type="number" min="0" step="0.01" placeholder="نصيبه"></label>`,
-      )
-      .join(
-        "",
-      )}<label>البيان<textarea id="allocnote"></textarea></label><p>أدخل نصيب كل فرع؛ يجب أن يساوي المجموع الإجمالي. ربط مصروف موجود يستبدل حسابه الأصلي بالتوزيع، وإلغاء التوزيع يعيده. الأنصبة اليدوية لا تتغير إذا تغيرت المبيعات لاحقًا.</p>${ppButtons("اعتماد التوزيع")}`,
+  const req = uid(),
+    d = BRN.data,
+    rows = [];
+  let next = 0;
+  const sources = (d.charges || []).filter(
+    (c) =>
+      c.status === "posted" &&
+      !c.trip_id &&
+      Number(c.amount) > 0 &&
+      c.category !== "sales_discount" &&
+      !(d.allocations || []).some(
+        (a) => a.status === "posted" && a.source_charge_id === c.id,
+      ),
   );
-  $("#allocsource").onchange = (e) => {
-    const x = BRN.data.expenses.find((x) => x.id === e.target.value);
+  ppSheetOpen(
+    "توزيع مصروف أو خدمة مشتركة",
+    `<h2>مصدر واحد وتوزيع محفوظ</h2><label>المصدر<select id="allocsource"><option value="">مصروف جديد لم يسجل سابقًا</option><optgroup label="مصروف مدفوع مسجل">${d.expenses.map((e) => `<option value="e:${e.id}">${esc(e.details || "مصروف")} · ${finMoney(e.amount)}</option>`).join("")}</optgroup><optgroup label="قيد تكلفة / خدمة مخزن / أجر معتمد">${sources.map((c) => `<option value="c:${c.id}">${esc(c.note)} · ${finMoney(c.amount)} · ${esc(opsCenterName(c.cost_center || "branch"))}</option>`).join("")}</optgroup></select></label><div class="pp-form"><label>البند<select id="alloccat">${["rent", "commission", "transport", "wages", "utilities", "samples", "breakage", "shipping", "other"].map((k) => `<option value="${k}">${BCAT[k]}</option>`).join("")}</select></label><label>الإجمالي<input id="alloctotal" type="number" min="0.01" step="0.01"></label><label>طريقة التوزيع<select id="allocmethod"><option value="manual">مبالغ يدوية محددة</option><option value="percent">نسب ثابتة مجموعها 100%</option><option value="equal">بالتساوي بين الجهات المختارة</option><option value="sales">حسب صافي مبيعات الفترة</option></select></label><label>من<input type="date" id="allocfrom" value="${BRN.from}"></label><label>إلى<input type="date" id="allocto" value="${BRN.to}"></label></div><div id="allocrows"></div><button class="chip" id="allocadd">إضافة جهة / نشاط</button><p id="allocsum" class="muted"></p><label>البيان ومرجع قاعدة التوزيع<textarea id="allocnote"></textarea></label><p class="fin-note">المصروف الأصلي يُستبدل بأنصبته في التقارير، ولا يتحمل مرتين. التوزيع حسب المبيعات أو النسب يُحفظ بقيمته وقت الاعتماد، ولا يتغير لاحقًا وحده. لا تضف أجرًا جديدًا إذا كان مسجلًا من توزيع وقت العمل؛ اختر قيد خدمة المخزن أو الأجر كمصدر.</p>${ppButtons("اعتماد التوزيع")}`,
+  );
+  $("#alloccat").value = "other";
+  const sum = () => {
+    const method = $("#allocmethod").value,
+      total = rows
+        .filter((r) => r.use)
+        .reduce((n, r) => n + Number(r.value || 0), 0);
+    $("#allocsum").textContent =
+      method === "manual"
+        ? "مجموع المبالغ المختارة: " + finMoney(total)
+        : method === "percent"
+          ? "مجموع النسب المختارة: " + num(total) + "%"
+          : "الجهات المختارة: " + num(rows.filter((r) => r.use).length);
+  };
+  const draw = () => {
+    const method = $("#allocmethod").value;
+    $("#allocrows").innerHTML = rows
+      .map(
+        (r) =>
+          `<div class="card allocation-target"><label class="row"><input type="checkbox" data-aruse="${r.id}" ${r.use ? "checked" : ""}>جهة مستفيدة</label><div class="pp-form"><label>المكان<select data-arloc="${r.id}">${wfOpts(myLocs(), r.loc)}</select></label><label>النشاط<select data-arcenter="${r.id}">${["branch", "online", "warehouse"].map((k) => `<option value="${k}" ${r.center === k ? "selected" : ""}>${opsCenterName(k)}</option>`).join("")}</select></label><label>قناة الأونلاين<select data-arsource="${r.id}" ${r.center !== "online" ? "disabled" : ""}><option value="">أونلاين عام</option>${["site", "whatsapp", "facebook"].map((k) => `<option value="${k}" ${r.source === k ? "selected" : ""}>${WF_CHANNEL[k]}</option>`).join("")}</select></label>${["manual", "percent"].includes(method) ? `<label>${method === "percent" ? "النسبة %" : "المبلغ"}<input data-arvalue="${r.id}" type="number" min="0" step="0.01" value="${r.value}"></label>` : ""}</div><button class="chip" data-ardel="${r.id}">حذف الجهة</button></div>`,
+      )
+      .join("");
+    for (const [attr, key] of [
+      ["aruse", "use"],
+      ["arloc", "loc"],
+      ["arcenter", "center"],
+      ["arsource", "source"],
+      ["arvalue", "value"],
+    ])
+      $("#allocrows")
+        .querySelectorAll("[data-" + attr + "]")
+        .forEach(
+          (e) =>
+            (e.onchange = () => {
+              const r = rows.find((r) => r.id === Number(e.dataset[attr]));
+              r[key] = key === "use" ? e.checked : e.value;
+              if (key === "center") {
+                r.source = "";
+                draw();
+              }
+              sum();
+            }),
+        );
+    $("#allocrows")
+      .querySelectorAll("[data-ardel]")
+      .forEach(
+        (b) =>
+          (b.onclick = () => {
+            rows.splice(
+              rows.findIndex((r) => r.id === Number(b.dataset.ardel)),
+              1,
+            );
+            draw();
+            sum();
+          }),
+      );
+    sum();
+  };
+  for (const loc of myLocs())
+    rows.push({
+      id: next++,
+      loc: loc.id,
+      center: "branch",
+      source: "",
+      value: "",
+      use: false,
+    });
+  $("#allocadd").onclick = () => {
+    rows.push({
+      id: next++,
+      loc: BRN.location || S.loc,
+      center: "online",
+      source: "",
+      value: "",
+      use: true,
+    });
+    draw();
+  };
+  $("#allocmethod").onchange = draw;
+  $("#allocsource").onchange = () => {
+    const [type, id] = $("#allocsource").value.split(":"),
+      x =
+        type === "e"
+          ? d.expenses.find((e) => e.id === id)
+          : sources.find((c) => c.id === id);
     if (x) {
       $("#alloctotal").value = x.amount;
-      $("#allocnote").value = x.details || "";
+      $("#allocnote").value = x.details || x.note || "";
+      if (type === "c") {
+        $("#allocfrom").value = x.period_from;
+        $("#allocto").value = x.period_to;
+        $("#alloccat").value = x.category;
+      }
+      sum();
     }
   };
+  draw();
   ppBusy($("#ppok"), async () => {
-    await wfRpc("app_branch_allocation", {
-      p_from: $("#allocfrom").value,
-      p_to: $("#allocto").value,
-      p_category: $("#alloccat").value,
-      p_total: Number($("#alloctotal").value),
-      p_parts: [...document.querySelectorAll("[data-alloc]")]
-        .filter((e) => Number(e.value) > 0)
-        .map((e) => ({
-          location_id: e.dataset.alloc,
-          amount: Number(e.value),
-        })),
-      p_expense: $("#allocsource").value || null,
-      p_note: $("#allocnote").value,
+    const [type, id] = $("#allocsource").value.split(":"),
+      method = $("#allocmethod").value,
+      parts = rows
+        .filter((r) => r.use)
+        .map((r) => ({
+          location_id: r.loc,
+          cost_center: r.center,
+          source_channel: r.center === "online" ? r.source || null : null,
+          ...(method === "percent"
+            ? { percent: Number(r.value) }
+            : { amount: Number(r.value) }),
+        }));
+    if (!parts.length) throw new Error("اختر جهة مستفيدة واحدة على الأقل");
+    await wfRpc("app_ops_allocate", {
+      p: {
+        from: $("#allocfrom").value,
+        to: $("#allocto").value,
+        category: $("#alloccat").value,
+        total: Number($("#alloctotal").value),
+        method,
+        parts,
+        expense_id: type === "e" ? id : null,
+        source_charge_id: type === "c" ? id : null,
+        note: $("#allocnote").value,
+      },
       p_request: req,
     });
     closeSheet();

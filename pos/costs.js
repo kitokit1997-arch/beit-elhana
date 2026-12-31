@@ -575,73 +575,17 @@ async function costMaterials(edit = null) {
     costMaterials();
   });
 }
-function costReceive() {
-  const lines = new Map(),
-    prices = new Map(),
-    st = { lines, q: "", cat: "" },
-    req = uid();
-  ppSheetOpen(
-    "توريد بتكلفة فعلية",
-    `<h2>استلام منتجات وتسجيل تكلفة شرائها</h2><p>التكلفة للوحدة النهائية تشمل ما تحملته من خامة وعبوة وتجهيز ونقل مشتريات. البضاعة تدخل المخزون بقيمتها، ولا تُخصم كتكلفة مبيعات إلا عند البيع.</p><label>المخزن<select id="crloc">${wfOpts(openLocs(), S.loc)}</select></label><label>المورد<select id="crsupplier">${wfOpts(CST.data.suppliers, null, "بدون مورد")}</select></label><div id="crchosen"></div><div id="crcatalog"></div><label>ملاحظات / مرجع الفاتورة<textarea id="crnote"></textarea></label>${ppButtons("تأكيد استلام الكميات والتكاليف")}`,
-  );
-  const draw = () => {
-    $("#crchosen").innerHTML = [...lines]
-      .map(([id, q]) => {
-        const p = CST.data.products.find((p) => p.id === id);
-        return `<div class="row cost-receive-line"><span class="sp">${esc(p.name)} ${esc(p.size_label || "")}</span><label>الكمية<input type="number" min="1" data-crqty="${id}" value="${q}"></label><label>تكلفة الوحدة<input type="number" min="0" step="any" data-crcost="${id}" value="${prices.get(id) ?? ""}"></label><button class="chip" data-crdel="${id}">حذف</button></div>`;
-      })
-      .join("");
-    $("#crchosen")
-      .querySelectorAll("[data-crqty]")
-      .forEach(
-        (e) => (e.onchange = () => lines.set(e.dataset.crqty, Number(e.value))),
-      );
-    $("#crchosen")
-      .querySelectorAll("[data-crcost]")
-      .forEach(
-        (e) => (e.oninput = () => prices.set(e.dataset.crcost, e.value)),
-      );
-    $("#crchosen")
-      .querySelectorAll("[data-crdel]")
-      .forEach(
-        (e) =>
-          (e.onclick = () => {
-            lines.delete(e.dataset.crdel);
-            draw();
-          }),
-      );
-  };
-  prodList($("#crcatalog"), {
-    st,
-    pool: () => CST.data.products.filter((p) => p.active && !p.bundle),
-    showQty: false,
-    stickyTop: false,
-    onPick: (p) => {
-      lines.set(p.id, (lines.get(p.id) || 0) + 1);
-      if (!prices.has(p.id)) prices.set(p.id, p.cost?.total ?? "");
-      draw();
-    },
-  });
-  ppBusy($("#ppok"), async () => {
-    if (!lines.size) throw new Error("اختر أصناف التوريد");
-    const items = [...lines].map(([product_id, qty]) => {
-      const raw = prices.get(product_id);
-      if (raw === "" || raw == null || !Number.isInteger(qty) || qty <= 0)
-        throw new Error("كل صنف يحتاج كمية صحيحة وتكلفة فعلية");
-      return { product_id, qty, unit_cost: Number(raw) };
-    });
-    await wfRpc("app_cost_receive", {
-      p_location: $("#crloc").value,
-      p_supplier: $("#crsupplier").value || null,
-      p_lines: items,
-      p_note: $("#crnote").value,
-      p_request: req,
-    });
-    closeSheet();
-    toast("اتسجل التوريد ورصيد التكلفة");
-    await wfRefreshStock();
-    vCosts();
-  });
+function costReceive(){
+ const lines=new Map(),prices=new Map(),weights=new Map(),shares=new Map(),st={lines,q:'',cat:''},req=uid();let context={expenses:[],people:[]},previewSig='';
+ ppSheetOpen('استلام شحنة مورد بتكلفتها',`<h2>استلام شحنة المورد</h2><p>أدخل سعر شراء المنتج المستلم قبل نقل هذه الشحنة. النقل يتوزع مرة واحدة داخل قيمة المخزون. وقت الموظف في الاستلام يذهب لخدمة المخزن.</p><div class="pp-form"><label>المخزن<select id="crloc">${wfOpts(openLocs(),S.loc)}</select></label><label>المورد<select id="crsupplier">${wfOpts(CST.data.suppliers,null,'بدون مورد')}</select></label><label>تكلفة نقل الشحنة<input id="crfreight" type="number" min="0" step="0.01" value="0"></label><label>توزيع النقل<select id="crmethod"><option value="value">بنسبة قيمة المشتريات</option><option value="quantity">حسب عدد القطع المتقاربة</option><option value="weight">حسب وزن الوحدات بالكجم</option><option value="manual">توزيع يدوي</option></select></label></div><label>ربط بمصروف نقل مسجل سابقًا<select id="crexpense"><option value="">لم يسجل سابقًا</option></select></label><label>الموظف الذي استلم الشحنة — لتسجيل وقته<select id="crreceiver"><option value="">بدون تكليف وقت الآن</option></select></label><div id="crchosen"></div><div id="crcatalog"></div><label>ملاحظات / مرجع فاتورة المورد<textarea id="crnote"></textarea></label><button class="chip" id="crpreview">معاينة توزيع التكلفة</button><div id="crpreviewbox"></div>${ppButtons('تأكيد الاستلام والتكلفة')}`);
+ const draw=()=>{$('#crchosen').innerHTML=[...lines].map(([id,q])=>{const p=CST.data.products.find(p=>p.id===id);return `<div class="row cost-receive-line"><span class="sp">${esc(p.name)} ${esc(p.size_label||'')}</span><label>الكمية<input type="number" min="1" data-crqty="${id}" value="${q}"></label><label>شراء الوحدة قبل نقل الشحنة<input type="number" min="0" step="any" data-crcost="${id}" value="${prices.get(id)??''}"></label><label ${$('#crmethod').value!=='weight'?'hidden':''}>وزن الوحدة كجم<input type="number" min="0.000001" step="any" data-crweight="${id}" value="${weights.get(id)??''}"></label><label ${$('#crmethod').value!=='manual'?'hidden':''}>نصيب النقل<input type="number" min="0" step="0.01" data-crshare="${id}" value="${shares.get(id)??''}"></label><button class="chip" data-crdel="${id}">حذف</button></div>`}).join('');for(const [attr,map]of[['crqty',lines],['crcost',prices],['crweight',weights],['crshare',shares]])$('#crchosen').querySelectorAll('[data-'+attr+']').forEach(e=>e.oninput=()=>{map.set(e.dataset[attr],attr==='crqty'?Number(e.value):e.value);previewSig=''});$('#crchosen').querySelectorAll('[data-crdel]').forEach(b=>b.onclick=()=>{lines.delete(b.dataset.crdel);previewSig='';draw()})};
+ prodList($('#crcatalog'),{st,pool:()=>CST.data.products.filter(p=>p.active&&!p.bundle),showQty:false,stickyTop:false,onPick:p=>{lines.set(p.id,(lines.get(p.id)||0)+1);if(!prices.has(p.id))prices.set(p.id,'');previewSig='';draw()}});
+ const payload=()=>{if(!lines.size)throw new Error('اختر أصناف التوريد');return [...lines].map(([product_id,qty])=>{const raw=prices.get(product_id);if(raw==null||raw===''||!Number.isInteger(qty)||qty<=0)throw new Error('كل صنف يحتاج كمية وسعر شراء فعلي');return{product_id,qty,unit_cost:Number(raw),unit_weight:weights.get(product_id)==null||weights.get(product_id)===''?null:Number(weights.get(product_id)),freight_share:shares.get(product_id)==null||shares.get(product_id)===''?null:Number(shares.get(product_id))}})};
+ const signature=items=>JSON.stringify([items,$('#crfreight').value,$('#crmethod').value]);
+ const preview=async()=>{const items=payload(),sig=signature(items),rows=await wfRpc('app_cost_freight_preview',{p_lines:items,p_freight:Number($('#crfreight').value),p_method:$('#crmethod').value});if(!$('#crpreviewbox'))return;$('#crpreviewbox').innerHTML=finTable(['المنتج','العدد','شراء الوحدة','نصيب النقل','الوحدة بعد النقل'],rows.map(x=>[esc(S.byId.get(x.product_id)?.name||x.product_id),num(x.qty),finMoney(x.purchase_unit_cost),finMoney(x.freight_share),finMoney(x.unit_cost)]))+`<p>إجمالي الشحنة بعد النقل: ${finMoney(rows.reduce((n,x)=>n+Number(x.unit_cost)*Number(x.qty),0))}</p>`;if(sig===signature(payload()))previewSig=sig;return rows};
+ $('#crpreview').onclick=async()=>{try{await preview()}catch(e){toast(e.message,true)}};$('#crmethod').onchange=()=>{previewSig='';draw()};$('#crfreight').oninput=()=>{previewSig=''};
+ const loadContext=async()=>{const el=$('#crexpense'),receiver=$('#crreceiver'),loc=$('#crloc').value;try{const d=await wfRpc('app_cost_receipt_context',{p_location:loc});if(!el.isConnected||$('#crloc').value!==loc)return;context=d;el.innerHTML='<option value="">لم يسجل سابقًا</option>'+d.expenses.map(e=>`<option value="${e.id}">${esc(e.details||'مصروف')} · ${money2(e.amount)} · ${esc(e.expense_date)}</option>`).join('');receiver.innerHTML='<option value="">بدون تكليف وقت الآن</option>'+wfOpts(d.people,S.me.user_id);receiver.value=d.people.some(p=>p.id===S.me.user_id)?S.me.user_id:''}catch(e){if(el.isConnected)toast(e.message,true)}};$('#crloc').onchange=()=>{previewSig='';loadContext()};$('#crexpense').onchange=()=>{const e=context.expenses.find(e=>e.id===$('#crexpense').value);if(e){$('#crfreight').value=e.amount;previewSig=''}};loadContext();
+ ppBusy($('#ppok'),async()=>{const items=payload();if(previewSig!==signature(items)){await preview();throw new Error('راجع توزيع التكلفة الظاهر ثم اضغط تأكيد الاستلام مرة أخرى')}const result=await wfRpc('app_cost_receive_v3',{p_location:$('#crloc').value,p_supplier:$('#crsupplier').value||null,p_lines:items,p_freight:Number($('#crfreight').value),p_method:$('#crmethod').value,p_note:$('#crnote').value,p_request:req,p_freight_expense:$('#crexpense').value||null,p_receiver:$('#crreceiver').value||null});closeSheet();toast('اتسجلت الشحنة والتكلفة'+(result.work_task_id?' وتكليف وقت الاستلام':''));await wfRefreshStock();if(S.view==='costs')vCosts();else render()});
 }
 
 const COST_IMPORT_HEADERS = [

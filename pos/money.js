@@ -2,7 +2,7 @@
 const EXP_TAG={personal:"شخصي",uber:"أوبر",shipping:"شحن"};
 const OLD_EXP_KIND={personal:"استخدام شخصي",withdrawal:"مسحوبات"};
 const mn={tab:"exp",
-  exp:{amount:"",tag:"",note:"",req:null},
+  exp:{amount:"",tag:"",note:"",center:"branch",method:"cash",account:"",req:null},
   wd:{lines:new Map(),q:"",cat:"",person:"",kind:"personal",note:"",req:null},
   f:{tag:"",per:"",loc:""}};
 function vExp(){
@@ -20,6 +20,7 @@ function exCash(host){
   const st=mn.exp,loc=S.loc,edit=canEdit("exp");
   host.innerHTML=(edit?`<div class="card mvform">
     <label class="examt">المبلغ<input type="number" id="exa" min="0" step="any" inputmode="decimal" placeholder="0" value="${esc(st.amount)}"></label>
+    <div class="pp-form"><label>جهة التحميل<select id="excenter">${[['branch','بيع الفرع'],['online','الأونلاين'],['warehouse','خدمة المخزن']].map(([k,v])=>`<option value="${k}" ${st.center===k?'selected':''}>${v}</option>`).join('')}</select></label><label>طريقة الدفع الفعلية<select id="exmethod">${[['cash','نقدي'],['instapay','إنستاباي'],['vodafone','فودافون كاش']].map(([k,v])=>`<option value="${k}" ${st.method===k?'selected':''}>${v}</option>`).join('')}</select></label><label>حساب الدفع<select id="exaccount"><option value="">حساب الموظف المسجل في هذا الفرع</option></select></label></div>
     <div class="extags" role="group" aria-label="نوع المصروف">${Object.entries(EXP_TAG).map(([k,t])=>`<button type="button" class="chip ${st.tag===k?"on":""}" aria-pressed="${st.tag===k}" data-t="${k}">${t}</button>`).join("")}</div>
     <textarea id="exn" rows="2" aria-label="تعليق" placeholder="تعليق">${esc(st.note)}</textarea>
     <button type="button" class="btn cta" id="exgo">تسجيل المصروف</button></div>`:"")
@@ -32,6 +33,9 @@ function exCash(host){
     st.tag=st.tag===b.dataset.t?"":b.dataset.t;st.req=null;
     host.querySelectorAll("[data-t]").forEach(x=>{const on=x.dataset.t===st.tag;x.classList.toggle("on",on);x.setAttribute("aria-pressed",on)});
   });
+  let accounts=[];const drawAccounts=()=>{const el=host.querySelector('#exaccount');if(!el)return;const matching=accounts.filter(a=>a.method===(st.method||'cash'));el.innerHTML='<option value="">حساب الموظف المسجل في هذا الفرع</option>'+matching.map(a=>`<option value="${esc(a.id)}" ${st.account===a.id?'selected':''}>${esc(a.name)}</option>`).join('');if(st.account&&!matching.some(a=>a.id===st.account)){st.account='';st.req=null}};
+  for(const [id,key]of[['excenter','center'],['exmethod','method'],['exaccount','account']])host.querySelector('#'+id).onchange=e=>{st[key]=e.target.value;st.req=null;if(key==='method')drawAccounts()};
+  sb.rpc('app_expense_accounts').then(({data,error})=>{if(host.isConnected&&!error){accounts=data||[];drawAccounts()}});
   const go=$("#exgo");
   go.onclick=async()=>{
     const amount=Number(st.amount),note=st.note.trim();
@@ -39,7 +43,7 @@ function exCash(host){
     if(!st.tag&&!note){toast("اختار شخصي أو أوبر أو شحن، أو اكتب تعليق",true);return}
     go.disabled=true;
     st.req=st.req||uid();
-    const {error}=await sb.rpc("app_expense_add",{p_location:loc,p_amount:amount,p_tag:st.tag||null,p_note:note||null,p_request:st.req});
+    const {error}=await sb.rpc("app_expense_add_v2",{p_location:loc,p_amount:amount,p_tag:st.tag||null,p_note:note||null,p_request:st.req,p_center:st.center||"branch",p_method:st.method||"cash",p_account:st.account||null});
     if(error){toast(error.message,true);go.disabled=false;odFail();return}
     st.amount=st.tag=st.note="";st.req=null;
     toast("اتسجل المصروف");
@@ -60,7 +64,7 @@ async function exHistory(){
     el.innerHTML=(await rows(q)).map(x=>{
       const tag=EXP_TAG[x.tag]||OLD_EXP_KIND[x.kind];
       return `<div class="mvrec"><div class="row"><b class="sp">${money2(x.amount)}</b>${tag?`<span class="tag">${esc(tag)}</span>`:""}</div>
-      ${x.details?`<div>${esc(x.details)}</div>`:""}
+      ${x.details?`<div>${esc(x.details)}</div>`:""}<div class="muted">${esc(({branch:"بيع الفرع",online:"الأونلاين",warehouse:"خدمة المخزن"})[x.cost_center]||"بيع الفرع")} · ${esc(PAY[x.paid_method||"cash"]||x.paid_method)}</div>
       <div class="muted">${[new Date(x.expense_date+"T00:00:00Z").toLocaleDateString("ar-EG-u-nu-latn",{day:"numeric",month:"short",timeZone:"UTC"}),x.recorded_by,multi&&locShort(x.location_id)].filter(Boolean).map(esc).join(" · ")}</div></div>`}).join("")||`<div class="muted">مفيش مصروفات مطابقة</div>`;
   }catch(e){el.innerHTML=`<div class="muted">${esc(e.message)}</div>`}
 }

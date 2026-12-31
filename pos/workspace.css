@@ -1,0 +1,308 @@
+/* Responsive application shell, sharing the established Bayt Elhana palette. */
+body {
+  background: #f4f6f1;
+}
+.workspace-app {
+  background: #f4f6f1;
+}
+.workspace-app .top {
+  background: #fff;
+  color: var(--ink);
+  border-bottom: 1px solid var(--line);
+}
+.workspace-app .top button {
+  background: var(--wash);
+  color: var(--green);
+}
+.workspace-app .top .where {
+  opacity: 1;
+}
+.workspace-sidebar {
+  display: none;
+}
+.workspace-app main {
+  padding-top: 22px;
+  padding-bottom: 110px;
+}
+.workspace-app .subnav {
+  background: #fff;
+}
+.workspace-app .tabs .hs {
+  display: grid !important;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  width: 100%;
+  gap: 0;
+  overflow: visible;
+}
+.workspace-app .tabs button {
+  min-width: 0;
+  width: 100%;
+  font-size: 12px;
+  padding: 10px 3px;
+}
+.workspace-app .tabs {
+  overflow: visible;
+}
+.workspace-app .tabs .more-nav {
+  color: var(--muted);
+}
+.workspace-quick,
+.workspace-shortcuts {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 14px 0;
+}
+.workspace-quick .chip:first-child {
+  background: var(--green);
+  color: #fff;
+  border-color: var(--green);
+}
+.workspace-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 16px;
+}
+.workspace-task {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 13px 0;
+  border-top: 1px solid var(--line);
+}
+.workspace-task:first-of-type {
+  border-top: 0;
+}
+.workspace-task > span:first-child {
+  flex: 1;
+  min-width: 0;
+}
+.workspace-task b {
+  font-size: 14px;
+}
+.workspace-task small {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  margin-top: 4px;
+}
+.workspace-task .chip {
+  font-size: 12px;
+  padding: 7px 11px;
+}
+.workspace-menu {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 16px 0;
+}
+.workspace-menu-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg);
+  text-align: right;
+  min-width: 0;
+}
+.workspace-menu-item small {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 5px;
+}
+.workspace-menu-item .nic svg {
+  width: 22px;
+  height: 22px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.8;
+}
+.workspace-report-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.workspace-report {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 19px;
+  text-align: right;
+}
+.workspace-report b {
+  display: block;
+  color: var(--green);
+  font-size: 17px;
+}
+.workspace-report small {
+  display: block;
+  color: var(--muted);
+  margin-top: 8px;
+  font-size: 13px;
+}
+.workspace-app .finstats {
+  margin-top: 18px;
+}
+.workspace-app main > .row.pghead {
+  flex-wrap: wrap;
+}
+.workspace-app .pghead h2 {
+  min-width: 170px;
+}
+.workspace-sidebar .nic svg {
+  width: 21px;
+  height: 21px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+@media (min-width: 1050px) {
+  :root {
+    --nav: 0px;
+  }
+  .workspace-app {
+    padding-inline-start: 232px;
+  }
+  .workspace-sidebar {
+    display: flex;
+    position: fixed;
+    inset-inline-start: 0;
+    top: 0;
+    bottom: 0;
+    width: 232px;
+    background: var(--green);
+    color: #e9f2e9;
+    z-index: 40;
+    flex-direction: column;
+    padding: 24px 14px;
+    overflow-y: auto;
+  }
+  .workspace-brand {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    padding: 0 9px 18px;
+    border-bottom: 1px solid #ffffff35;
+    margin-bottom: 17px;
+  }
+  .workspace-brand img {
+    width: 51px;
+    height: 48px;
+    object-fit: contain;
+    background: #fff;
+    border-radius: 9px;
+  }
+  .workspace-brand b {
+    display: block;
+    color: #e7cd94;
+    font-size: 22px;
+  }
+  .workspace-brand small {
+    font-size: 11px;
+    color: #d3e1d6;
+  }
+  .workspace-sidebar nav {
+    display: grid;
+    gap: 5px;
+  }
+  .workspace-sidebar button {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    padding: 12px 10px;
+    text-align: right;
+    border-radius: 9px;
+    font-size: 13px;
+    min-height: 45px;
+    position: relative;
+  }
+  .workspace-sidebar button.on {
+    background: #e6d5a4;
+    color: #153b2f;
+    font-weight: 800;
+  }
+  .workspace-sidefoot {
+    margin-top: auto;
+    border-top: 1px solid #ffffff35;
+    padding: 17px 10px 0;
+    font-size: 12px;
+    color: #d3e1d6;
+  }
+  .workspace-app .tabs {
+    display: none;
+  }
+  .workspace-app .top {
+    padding-inline: 25px;
+  }
+  .workspace-app .top > .logo {
+    display: none;
+  }
+  .workspace-app .top .where {
+    font-size: 17px;
+  }
+  .workspace-app main {
+    padding-inline: 25px;
+    padding-bottom: 50px;
+    max-width: 1400px;
+  }
+  .workspace-app .subnav {
+    padding-inline: 20px;
+  }
+  .workspace-app .cartbar {
+    inset-inline-start: 232px;
+    bottom: 12px;
+  }
+  .workspace-app .subnav .hs {
+    flex-wrap: wrap;
+    overflow: visible;
+  }
+  .workspace-app .subnav {
+    height: auto;
+    min-height: var(--sub);
+  }
+  .workspace-app .subnav:after,
+  .workspace-app .subnav:before {
+    display: none;
+  }
+  .workspace-app .search {
+    top: calc(var(--hdr) + var(--sub));
+  }
+}
+@media (max-width: 600px) {
+  .workspace-grid,
+  .workspace-report-grid,
+  .workspace-menu {
+    grid-template-columns: 1fr;
+  }
+  .workspace-app .top {
+    gap: 8px;
+    padding: 10px 12px;
+  }
+  .workspace-app .top .where {
+    font-size: 13px;
+  }
+  .workspace-app main {
+    padding-inline: 12px;
+  }
+  .workspace-app .finfilters {
+    gap: 10px;
+  }
+  .workspace-app .finstats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .workspace-quick .chip {
+    font-size: 13px;
+  }
+  .workspace-app .workspace-task {
+    flex-wrap: wrap;
+  }
+}

@@ -22,3 +22,4 @@
   grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
   gap: 12px;
 }
+.allocation-target{margin:12px 0}.allocation-target>label{margin-bottom:10px}

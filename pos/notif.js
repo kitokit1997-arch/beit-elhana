@@ -1,5 +1,5 @@
 /* ---------- الإشعارات: الجرس، القايمة، وإعدادات الأنواع ---------- */
-const NT_TOPIC={fulfillment:["التجهيز والصرف","box"],receive:["استلام","recv"],issue:["صرف","issue"],return:["مرتجع","ret"],withdrawal:["سحب","wd"],daily_sales:["مبيعات اليوم","rep"],sale:["بيع","sell"],sale_edit:["تعديل بيع","pen"],balance_edit:["تعديل رصيد","pen"],expense:["مصروف","exp"],low_stock:["نقص مخزون","box"],site_order:["طلب من الموقع","bag"],feedback:["شكوى أو اقتراح","chat"],signup:["تسجيل جديد","cust"]};
+const NT_TOPIC={prints:["المطبوعات وإعادة الطباعة","box"],work:["مهام ووقت العمل","staff"],fulfillment:["التجهيز والصرف","box"],receive:["استلام","recv"],issue:["صرف","issue"],return:["مرتجع","ret"],withdrawal:["سحب","wd"],daily_sales:["مبيعات اليوم","rep"],sale:["بيع","sell"],sale_edit:["تعديل بيع","pen"],balance_edit:["تعديل رصيد","pen"],expense:["مصروف","exp"],low_stock:["نقص مخزون","box"],site_order:["طلب من الموقع","bag"],feedback:["شكوى أو اقتراح","chat"],signup:["تسجيل جديد","cust"]};
 const NT_X='<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>';
 const NS={uid:null,items:[],loaded:false,known:new Set(),filter:"",visible:[],view:null,timer:null,last:0,seenT:0};
 const ntTopicLabel=t=>NT_TOPIC[t]?NT_TOPIC[t][0]:t;
@@ -86,7 +86,7 @@ function ntGroups(rows){
     const k=ntDay(r.at);
     if(k!==last){out+=`<h3 class="nt-day">${esc(ntDayLabel(r.at))}</h3>`;last=k}
     const [label,icon]=NT_TOPIC[r.topic]||["إشعار","log"];
-    out+=`<article class="nt-item ${r.read?"":"unread"}"><i class="nt-ic">${ic[icon]||ic.log}</i><div class="nt-b"><div class="nt-top"><b class="nt-title">${esc(r.title)}</b>${r.read?"":'<span class="nt-new">جديد</span>'}</div>${r.body?`<div class="nt-body">${esc(r.body)}</div>`:""}<div class="nt-meta muted">${esc(label)} · ${esc(ntTime(r.at))}${r.location_id?` · ${esc(locTiny(r.location_id))}`:""}</div>${r.topic==="fulfillment"?'<button class="chip" data-wftasks>مهام التجهيز والصرف</button>':""}</div></article>`;
+    out+=`<article class="nt-item ${r.read?"":"unread"}"><i class="nt-ic">${ic[icon]||ic.log}</i><div class="nt-b"><div class="nt-top"><b class="nt-title">${esc(r.title)}</b>${r.read?"":'<span class="nt-new">جديد</span>'}</div>${r.body?`<div class="nt-body">${esc(r.body)}</div>`:""}<div class="nt-meta muted">${esc(label)} · ${esc(ntTime(r.at))}${r.location_id?` · ${esc(locTiny(r.location_id))}`:""}</div>${r.topic==="prints"?'<button class="chip" data-ntprints>المطبوعات</button>':r.topic==="work"?'<button class="chip" data-ntwork>مهام العمل</button>':r.topic==="fulfillment"?'<button class="chip" data-wftasks>مهام التجهيز والصرف</button>':""}</div></article>`;
   }
   return out;
 }
@@ -147,3 +147,5 @@ function paintBrowserNotif(){
   const btn=$("#nperm");
   if(btn)btn.onclick=async()=>{let r="default";try{r=await Notification.requestPermission()}catch(e){}paintBrowserNotif();if(r==="granted")toast("التنبيهات اتفعّلت")};
 }
+
+document.addEventListener("click",e=>{if(e.target.closest("[data-ntprints]")){closeSheet();goPage("prints")}if(e.target.closest("[data-ntwork]")){closeSheet();goPage("work")}});
