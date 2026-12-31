@@ -12,8 +12,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <script src="qrcode.js?v=1.4.4" defer></script>
 <script src="ui.js?v=9" defer></script>
-<script src="receipt.js?v=10" defer></script>
-<script src="bill.js?v=4" defer></script>
+<script src="receipt.js?v=11" defer></script>
+<script src="bill.js?v=5" defer></script>
 <script src="operations.js?v=3" defer></script>
 <script src="export.js?v=3" defer></script>
 <link rel="stylesheet" href="operations.css?v=1">
@@ -383,10 +383,10 @@ const PAGE_NEEDS={all:["inventorySups"],stock:["inventorySups"],prod:["inventory
 let needs={};
 function need(k){const n=needs;return n[k]??=LOADERS[k]().then(()=>{n[k].done=true},e=>{delete n[k];throw e})}
 /* ملفات باقي الصفحات: بتتحمّل بالترتيب بعد ما الشاشة الأولى تظهر، أو قبلها لو الصفحة المفتوحة محتاجاها */
-const EXTRA=["log","move","money","pay","people","cust","close","notif","rep","disc","od","admin","fulfillment","workflows","finance"],extraDone={};
+const EXTRA=["log","move","money","pay","people","cust","close","notif","rep","disc","od","admin","fulfillment","workflows","finance","costs","branches","campaigns"],extraDone={};
 function extras(){return extras.p??=Promise.all(EXTRA.map(n=>extraDone[n]||new Promise((ok,no)=>{
-  document.body.insertAdjacentHTML("beforeend",`<link rel="stylesheet" href="${n}.css?v=13">`);
-  const s=document.createElement("script");s.src=n+".js?v=13";s.async=false;
+  document.body.insertAdjacentHTML("beforeend",`<link rel="stylesheet" href="${n}.css?v=14">`);
+  const s=document.createElement("script");s.src=n+".js?v=14";s.async=false;
   s.onload=()=>{extraDone[n]=true;ok()};s.onerror=()=>{s.remove();extras.p=null;no(new Error("الصفحة ما اتحمّلتش. اتأكد من النت."))};document.head.append(s)}))).then(navPerson)}
 /* أول ما الصفحة تتفتح: آخر كتالوج محفوظ، للبحث والأسعار بس. البيع بيشتغل لما الأرصدة تيجي من السيرفر */
 const signedIn=()=>{try{return !!localStorage.getItem("sb-opbhdcrnmbrkdlioamen-auth-token")}catch(e){return true}};
@@ -422,7 +422,10 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&S.me&&win
 /* كل حاجة تخص الحساب بتتمسح من الجهاز مع الخروج */
 function clearLocal(){
   if(typeof WO!=="undefined")WO.draft=null;
-  if(typeof FIN!=="undefined"){FIN.data=null;FIN.search=FIN.seller=FIN.channel=""}
+  if(typeof CST!=="undefined"){CST.data=null;CST.copy=null}
+  if(typeof BRN!=="undefined")BRN.data=null;
+  if(typeof CAMP!=="undefined"){CAMP.sig="";CAMP.selected=null;CAMP.offers=[]}S.campaignID=null;
+  if(typeof FIN!=="undefined"){FIN.data=null;FIN.profit=null;FIN.seq++;FIN.search=FIN.seller=FIN.channel=""}
   endEdit();odReset();
   try{localStorage.removeItem(CAT_KEY)}catch(e){}
   needs={};ordSeen=null;ordNew=0;fbNew=0;S.cart.clear();
@@ -441,11 +444,11 @@ function renderLogin(msg){
     S.view=null;navCur={i:navCur.i};freshLogin=true;boot()};
 }
 /* ---------- shell ---------- */
-const PAGE_T={sell:"بيع",ord:"الأونلاين",tasks:"مهام التجهيز",dispatch_plan:"تكليفات الصرف",online_rep:"حسابات الأونلاين",move:"المخزون",stock:"مخزون الفرع",all:"المخزون",prod:"الأصناف",sup:"الموردين",review:"عكس الأذونات",cust:"العملاء",revs:"آراء العملاء",fb:"شكاوى ومقترحات",exp:"المصروفات",close:"التقفيلة",rep:"الحسابات",analytics:"تحليل المبيعات",log:"الحركة",people:"الموظفين",jobs:"الوظايف",disc:"الخصومات",zones:"مناطق الشحن",set:"الإعدادات",me:"صفحتي",od:"أوبن داي",locs:"الفروع"};
+const PAGE_T={sell:"بيع",ord:"الأونلاين",tasks:"مهام التجهيز",dispatch_plan:"تكليفات الصرف",online_rep:"حسابات الأونلاين",move:"المخزون",stock:"مخزون الفرع",all:"المخزون",prod:"الأصناف",sup:"الموردين",review:"عكس الأذونات",cust:"العملاء",revs:"آراء العملاء",fb:"شكاوى ومقترحات",exp:"المصروفات",close:"التقفيلة",rep:"الحسابات",costs:"تكاليف المنتجات",branch_fin:"حسابات الفروع",analytics:"تحليل المبيعات",log:"الحركة",people:"الموظفين",jobs:"الوظايف",disc:"الخصومات",zones:"مناطق الشحن",set:"الإعدادات",me:"صفحتي",od:"أوبن داي",locs:"الفروع"};
 const PAGE_SHORT={stock:"الرصيد",all:"الأرصدة",review:"عكس إذن",revs:"الآراء",fb:"الشكاوى",close:"التقفيلة",log:"السجل",jobs:"الوظايف",zones:"الشحن"};
 /* الصفحات موزعة على ملفات بتتحمّل بعد ده، فبنوصلها بالاسم */
-const PAGE_FN={sell:"vSell",ord:"vOrders",tasks:"vTasks",dispatch_plan:"vIssue",online_rep:"vOnlineReport",move:"vMove",stock:"vStock",all:"vAll",prod:"vProd",sup:"vSup",review:"vReview",cust:"vCust",revs:"vRevs",fb:"vFb",exp:"vExp",close:"vClose",rep:"vFinance",analytics:"vAnalytics",log:"vLog",people:"vPeople",jobs:"vJobs",disc:"vDisc",zones:"vZones",set:"vSet",me:"vMe",od:"vOd",locs:"vLocs"};
-const GROUPS=[["sell","بيع","sell",["sell"]],["ord","الطلبات","bag",["ord","tasks"]],["inv","المخزون","box",["dispatch_plan","move","stock","all","prod","sup","review","od"]],["close","التقفيلة","close",["close"]],["exp","المصروفات","exp",["exp"]],["cust","العملاء","cust",["cust","revs","fb"]],["money","الحسابات","rep",["rep","analytics","online_rep","log"]],["admin","الإدارة","gear",["people","jobs","locs","disc","zones","set"]]];
+const PAGE_FN={sell:"vSell",ord:"vOrders",tasks:"vTasks",dispatch_plan:"vIssue",online_rep:"vOnlineReport",move:"vMove",stock:"vStock",all:"vAll",prod:"vProd",sup:"vSup",review:"vReview",cust:"vCust",revs:"vRevs",fb:"vFb",exp:"vExp",close:"vClose",rep:"vFinance",costs:"vCosts",branch_fin:"vBranches",analytics:"vAnalytics",log:"vLog",people:"vPeople",jobs:"vJobs",disc:"vDisc",zones:"vZones",set:"vSet",me:"vMe",od:"vOd",locs:"vLocs"};
+const GROUPS=[["sell","بيع","sell",["sell"]],["ord","الطلبات","bag",["ord","tasks"]],["inv","المخزون","box",["dispatch_plan","move","stock","all","prod","sup","review","od"]],["close","التقفيلة","close",["close"]],["exp","المصروفات","exp",["exp"]],["cust","العملاء","cust",["cust","revs","fb"]],["money","الحسابات","rep",["rep","costs","branch_fin","analytics","online_rep","log"]],["admin","الإدارة","gear",["people","jobs","locs","disc","zones","set"]]];
 /* حركة المخزون 3 صفحات في نفس الشريط، وكل واحدة ليها صلاحيتها */
 const MV_TABS=[["receive","استلام","move_recv"],["issue","صرف","move_issue"],["ret","مرتجع","move_ret"]];
 const groupOf=v=>(GROUPS.find(g=>g[3].includes(v))||[""])[0];
@@ -773,7 +776,7 @@ function drawCart(){
   $("#bllines").onclick=e=>{if(giftClick(e))return;const b=e.target.closest("[data-bp],[data-bm]");if(b)b.dataset.bp?addCart(b.dataset.bp):cartMinus(b.dataset.bm)};
   if(n)$("#oc").onclick=openCart;
   $("#scn").onclick=()=>openScan();
-  paintSteps();
+  paintSteps();if(typeof queueCampaignQuote==="function")queueCampaignQuote();
 }
 const DISCOUNT={};  /* خصم المدير على الفاتورة لكل مكان (bill.js) */
 const discPct=()=>{const d=manDisc();return d&&d.k==="pct"?d.v:0},discAmt=()=>{const d=manDisc();return d&&d.k==="amt"?d.v:0};
@@ -813,7 +816,7 @@ function cartNums(){
   const pct=discPct(),rule=cartRule(),m=mgrNow();let sub=0;
   for(const [id,q] of S.cart)sub+=Math.round((Number(S.byId.get(id).price)||0)*100)*q;
   const part=(v,ppm)=>Math.floor((v*ppm+5e5)/1e6),man=Math.round(pct*1e4),rp=Math.round(rule.pct*1e6);
-  const out=(cut,l,src)=>({sub:sub/100,total:(sub-cut)/100,pct,rule,src,rows:l.filter(x=>x.v>0).map(x=>({...x,v:x.v/100}))});
+  const out=(cut,l,src)=>{const result={sub:sub/100,total:(sub-cut)/100,pct,rule,src,rows:l.filter(x=>x.v>0).map(x=>({...x,v:x.v/100}))};return typeof campaignApply==="function"?campaignApply(result):result};
   const manT="خصم إضافي "+pTxt(pct),ruleT=rule.t+" "+pctTxt(rule.pct);
   if(S.oldDb){  /* v4: الخصم الإضافي الأول، وبعده المستوى أو الكود على الباقي */
     const a=part(sub,man),b=part(sub-a,rp);return out(a+b,[{t:manT,v:a},{t:ruleT,v:b,why:rule.why}],a?"manual":b?rule.src:null);
@@ -883,7 +886,7 @@ const within=(p,ms)=>Promise.race([Promise.resolve(p).catch(e=>({error:e})),new 
    رقم العملية واحد في كل المحاولات، فالإعادة بعد ما النت يقع بترجّع نفس الفاتورة. خطأ من غير code = مش عارفين وصلت ولا لأ */
 async function sellCall(args,shown,extra){
   const send=async()=>{
-    const upgraded=await within(sb.rpc("app_sell_pay_v7",{...args,...extra,p_expected:shown,p_channel:S.saleChannel||"branch"}),30000);
+    const upgraded=await within(sb.rpc("app_sell_pay_v8",{...args,...extra,p_expected:shown,p_channel:S.saleChannel||"branch",p_campaign:S.campaignID||null}),30000);
     if(!upgraded||!noFn(upgraded.error))return upgraded;
     if((S.saleChannel||"branch")!=="branch")return {error:{code:"UPGRADE",message:"مصدر البيع الأونلاين يحتاج تحديث قاعدة البيانات؛ الفاتورة لم تتسجل."}};
     if(!S.oldDb&&S.v6!==false){
@@ -916,7 +919,8 @@ async function afterChange(e){
   drawCart();
 }
 /* ---------- السلة ---------- */
-function openCart(){
+async function openCart(){
+  if(S.cart.size&&typeof campaignQuote==="function")await campaignQuote(campaignSig());
   if(onlineCart())return workflowCheckout();
   if(!S.cart.size){closeSheet();drawCart();return}
   S.cust=S.cust||{name:"",phone:"",info:""};

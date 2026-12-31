@@ -9,6 +9,7 @@ function mountSellTools(){
   <div class="row"><input type="search" id="sellcustomer" placeholder="تليفون العميل أو كوده أو رابط QR" aria-label="تليفون العميل أو كوده أو رابط QR"><button class="chip" id="sellfind">بحث</button><button class="chip" id="sellqr" aria-label="مسح QR العميل">${ic.qr}</button></div>
   <div id="sellcustinfo" aria-live="polite">${c?.id?`<b>${esc(c.name)}</b> · <bdi dir="ltr">${esc(c.phone||"")}</bdi> · ${esc(c.code||"")} <button class="chip" id="sellcustclear">شيل العميل</button>`:"اختار العميل قبل إضافة المنتجات علشان مشترياته ونقاطه تتسجل على حسابه."}</div></section>`;
   $("#salechannel").onchange=e=>{const value=e.target.value;if(typeof workflowSourceChanged==="function")workflowSourceChanged(value);else extras().then(()=>workflowSourceChanged(value),err=>toast(err.message,true))};
+  if(typeof campaignPaint==="function")campaignPaint();
   if($("#sellcustclear"))$("#sellcustclear").onclick=dropCust;
   const choose=async q=>{const k=await findCust(q);if(!k)return false;await setCust(k);return "العميل: "+k.name};
   $("#sellqr").onclick=()=>openScan({title:"كيو آر العميل",custOnly:true,onCust:choose,onClose:mountSellTools});

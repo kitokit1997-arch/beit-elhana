@@ -3,6 +3,7 @@ const WO = { draft: null };
 async function workflowStartOnline(channel = "whatsapp") {
   if (!canEdit("ord"))
     return toast("تسجيل الطلب يحتاج صلاحية طلبات الأونلاين", true);
+  S.campaignID=null;if(typeof CAMP!=="undefined")CAMP.sig="";
   S.saleChannel = channel;
   S.saleReq = null;
   S.srvNum = null;
@@ -20,6 +21,7 @@ function workflowSourceChanged(channel) {
     toast("تسجيل الطلب يحتاج صلاحية الأونلاين", true);
     return mountSellTools();
   }
+  S.campaignID=null;if(typeof CAMP!=="undefined")CAMP.sig="";
   S.saleChannel = channel;
   S.saleReq = null;
   S.srvNum = null;
@@ -103,9 +105,8 @@ async function vIssue() {
 async function workflowCheckout() {
   if (!S.cart.size) return;
   if (!canEdit("ord")) return toast("غير مسموح بتسجيل الأونلاين", true);
-  const sig = JSON.stringify([...S.cart]),
-    base = cartNums(),
-    c = S.cust || {};
+  const sig = JSON.stringify([...S.cart]),c=S.cust||{};
+  let base=cartNums();
   if (!WO.draft)
     WO.draft = {
       sig,
@@ -147,6 +148,12 @@ async function workflowCheckout() {
     ]);
     d.person = d.person || cfg.assignee || "";
     d.location = d.location || cfg.warehouse;
+    const quote=await wfRpc("app_branch_offer_quote",{p_location:d.location,p_items:[...S.cart].map(([product_id,qty])=>({product_id,qty})),p_channel:S.saleChannel,p_campaign:d.location===S.loc?S.campaignID||null:null});
+    d.offer=quote.selected||null;d.campaign_id=d.offer?.id||null;
+    const cut=Number(d.offer?.discount||0),minimum=Math.max(base.sub-base.total,cut);
+    if(d.discount_kind==='amount' && (Number(d.discount)===d.autoDiscount||Number(d.discount)<minimum))d.discount=minimum;
+    d.autoDiscount=minimum;
+
     ppSheetOpen(
       "استكمال طلب أونلاين",
       `<h2>طلب ${esc(WF_CHANNEL[S.saleChannel])}</h2><div id="onlineitems">${[
@@ -158,7 +165,7 @@ async function workflowCheckout() {
         })
         .join(
           "",
-        )}</div><button class="chip" id="onlineback">تعديل المنتجات والكميات</button><div class="pp-form"><div class="row"><input id="wonlookup" type="search" placeholder="تليفون العميل أو كوده"><button class="chip" id="wonfind">تحميل بيانات العميل</button></div><label>اسم العميل<input id="wonname" maxlength="100" value="${esc(d.name)}"></label><label>التليفون الأساسي<input id="wonphone" type="tel" dir="ltr" value="${esc(d.phone)}"></label><label>تليفون إضافي (اختياري)<input id="wonphone_alt" type="tel" dir="ltr" value="${esc(d.phone_alt)}"></label><label>المحافظة<select id="wongovernorate"><option value="">اختر المحافظة</option>${WF_GOV.map((g) => `<option ${g === d.governorate ? "selected" : ""}>${esc(g)}</option>`).join("")}</select></label><label>العنوان بالتفصيل<textarea id="wonaddress" maxlength="500">${esc(d.address)}</textarea></label><label>مخزن الصرف<select id="wonlocation">${wfOpts(openLocs(), d.location)}</select></label><label>الموظف المكلف بالتجهيز<select id="wonperson">${wfOpts(people, d.person)}</select></label><label>الخصم<input id="wondiscount" type="number" min="0" step="0.01" value="${d.discount}"></label><label>نوع الخصم<select id="wondiscountkind"><option value="amount" ${d.discount_kind === "amount" ? "selected" : ""}>جنيه</option><option value="percent" ${d.discount_kind === "percent" ? "selected" : ""}>نسبة %</option></select></label><label>الشحن<input id="wonshipping" type="number" min="0" step="0.01" value="${d.shipping}"></label><label>الدفع<select id="wonpay_method"><option value="cash">نقدي / عند الاستلام</option><option value="instapay">إنستاباي</option><option value="vodafone">فودافون كاش</option></select></label><label>ملاحظات<textarea id="wonnote" maxlength="1000">${esc(d.note)}</textarea></label></div><div id="onlinegifts">${giftLines()}</div><button class="chip" id="onlinegift">اختيار هدية من المنتجات</button>${S.code ? `<p>كود الخصم: ${esc(S.code)}</p>` : ""}<p id="onlinetotal" aria-live="polite"></p><p class="muted">التسجيل لا يخصم مخزون ولا يسجل مبيعات. الموظف المكلف يؤكد الصرف مع شركة الشحن. مسجل الطلب: ${esc(S.me.name || S.me.username)}.</p>${ppButtons("تسجيل الطلب وإرساله للتجهيز")}`,
+        )}</div><button class="chip" id="onlineback">تعديل المنتجات والكميات</button><div class="pp-form"><div class="row"><input id="wonlookup" type="search" placeholder="تليفون العميل أو كوده"><button class="chip" id="wonfind">تحميل بيانات العميل</button></div><label>اسم العميل<input id="wonname" maxlength="100" value="${esc(d.name)}"></label><label>التليفون الأساسي<input id="wonphone" type="tel" dir="ltr" value="${esc(d.phone)}"></label><label>تليفون إضافي (اختياري)<input id="wonphone_alt" type="tel" dir="ltr" value="${esc(d.phone_alt)}"></label><label>المحافظة<select id="wongovernorate"><option value="">اختر المحافظة</option>${WF_GOV.map((g) => `<option ${g === d.governorate ? "selected" : ""}>${esc(g)}</option>`).join("")}</select></label><label>العنوان بالتفصيل<textarea id="wonaddress" maxlength="500">${esc(d.address)}</textarea></label><label>مخزن الصرف<select id="wonlocation">${wfOpts(openLocs(), d.location)}</select></label><label>الموظف المكلف بالتجهيز<select id="wonperson">${wfOpts(people, d.person)}</select></label><label>الخصم<input id="wondiscount" type="number" min="0" step="0.01" value="${d.discount}"></label><label>نوع الخصم<select id="wondiscountkind"><option value="amount" ${d.discount_kind === "amount" ? "selected" : ""}>جنيه</option><option value="percent" ${d.discount_kind === "percent" ? "selected" : ""}>نسبة %</option></select></label><label>الشحن<input id="wonshipping" type="number" min="0" step="0.01" value="${d.shipping}"></label><label>الدفع<select id="wonpay_method"><option value="cash">نقدي / عند الاستلام</option><option value="instapay">إنستاباي</option><option value="vodafone">فودافون كاش</option></select></label><label>ملاحظات<textarea id="wonnote" maxlength="1000">${esc(d.note)}</textarea></label></div><div id="onlinegifts">${manualGiftLines()}${d.offer?.discount_kind==="gift"?`<p>هدية العرض: ${esc(S.byId.get(d.offer.gift_product_id)?.name||"منتج")} × ${num(d.offer.gift_qty)} · ${esc(d.offer.name)}</p>`:""}</div><button class="chip" id="onlinegift">اختيار هدية من المنتجات</button>${S.code ? `<p>كود الخصم: ${esc(S.code)}</p>` : ""}<p id="onlinetotal" aria-live="polite"></p><p class="muted">التسجيل لا يخصم مخزون ولا يسجل مبيعات. الموظف المكلف يؤكد الصرف مع شركة الشحن. مسجل الطلب: ${esc(S.me.name || S.me.username)}.</p>${ppButtons("تسجيل الطلب وإرساله للتجهيز")}`,
     );
     for (const key of [
       "name",
@@ -181,6 +188,7 @@ async function workflowCheckout() {
         total();
       };
     }
+    $("#wonlocation").onchange=()=>{d.location=$("#wonlocation").value;d.request=uid();workflowCheckout()};
     const total = () => {
       const raw = Number(d.discount) || 0,
         disc =
@@ -247,6 +255,7 @@ async function workflowCheckout() {
           pay_method: d.pay_method,
           expected_total: d.total,
           code: S.code || null,
+          campaign_id:d.campaign_id||null,
         },
         p_items: [...S.cart].map(([product_id, qty]) => ({ product_id, qty })),
         p_gifts: [...S.gifts].map(([product_id, qty]) => ({ product_id, qty })),

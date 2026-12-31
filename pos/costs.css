@@ -1,0 +1,24 @@
+.cost-component {
+  border: 1px solid var(--line);
+  padding: 12px;
+  border-radius: 14px;
+  margin: 12px 0;
+}
+.cost-component .pp-form {
+  margin-top: 10px;
+}
+.cost-receive-line {
+  border-bottom: 1px solid var(--line);
+  padding: 10px 0;
+  flex-wrap: wrap;
+}
+.cost-receive-line input {
+  max-width: 120px;
+}
+#crcatalog .plist {
+  max-height: 40vh;
+  overflow: auto;
+}
+#costcatalog .fin-table {
+  max-height: 75vh;
+}

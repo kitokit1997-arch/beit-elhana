@@ -1,0 +1,24 @@
+.branch-product-picker .plist {
+  max-height: 35vh;
+  overflow: auto;
+}
+.branch-product-picker {
+  margin: 12px 0;
+}
+.branch-picked {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.branch-picked .chip {
+  max-width: 100%;
+  white-space: normal;
+}
+#branchbody details {
+  margin: 18px 0;
+}
+#tripparts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 12px;
+}

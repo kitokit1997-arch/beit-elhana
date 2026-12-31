@@ -3,10 +3,10 @@ const PERM_SECTIONS=[
   ["البيع",["sell","ord"]],
   ["المخزون",["dispatch_plan","move_recv","move_issue","move_ret","stock","all","prod","sup","review"]],
   ["العملاء",["cust","revs","fb"]],
-  ["الحسابات",["exp","wd","rep","online_rep","log"]],
+  ["الحسابات",["exp","wd","rep","online_rep","costs","branch_fin","log"]],
   ["الإدارة",["people","jobs","disc","zones","set","notif"]]
 ];
-const PERM_T={sell:"بيع",ord:"طلبات الأونلاين",dispatch_plan:"إنشاء وإدارة تكليفات الصرف",online_rep:"تقارير الأونلاين",move_recv:"استلام",move_issue:"صرف",move_ret:"مرتجع",stock:"مخزوني",all:"كل المخازن",prod:"الأصناف",sup:"الموردين",review:"عكس إذن",cust:"العملاء",revs:"آراء العملاء",fb:"الشكاوى والاقتراحات",exp:"المصروفات",wd:"المسحوبات",rep:"التقارير",log:"سجل الحركة",people:"الموظفين",jobs:"الوظايف والصلاحيات",disc:"الخصومات",zones:"أسعار الشحن",set:"الإعدادات",notif:"الإشعارات"};
+const PERM_T={sell:"بيع",ord:"طلبات الأونلاين",dispatch_plan:"إنشاء وإدارة تكليفات الصرف",online_rep:"تقارير الأونلاين",costs:"تكاليف المنتجات وتقييم المخزون",branch_fin:"حسابات الفروع والعروض",move_recv:"استلام",move_issue:"صرف",move_ret:"مرتجع",stock:"مخزوني",all:"كل المخازن",prod:"الأصناف",sup:"الموردين",review:"عكس إذن",cust:"العملاء",revs:"آراء العملاء",fb:"الشكاوى والاقتراحات",exp:"المصروفات",wd:"المسحوبات",rep:"التقارير",log:"سجل الحركة",people:"الموظفين",jobs:"الوظايف والصلاحيات",disc:"الخصومات",zones:"أسعار الشحن",set:"الإعدادات",notif:"الإشعارات"};
 const PERM_LV=["مخفية","يشوف بس","يشوف ويعدّل","يشوف ويعدّل ويحذف"];
 const pplF={q:"",job:"",loc:"",st:""};
 let ppList=[],ppJobs=[],ppSeq=0;

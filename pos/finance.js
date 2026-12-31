@@ -81,6 +81,19 @@ async function finLoad() {
       p_location: FIN.location || null,
     });
     if (seq !== FIN.seq || !h.isConnected) return;
+    FIN.profit = null;
+    if (can("costs") || can("branch_fin")) {
+      try {
+        FIN.profit = await wfRpc("app_profit_period", {
+          p_from: from,
+          p_to: to,
+          p_location: FIN.location || null,
+        });
+      } catch (e) {
+        FIN.profitError = e.message || "تعذر حساب الأرباح";
+      }
+    }
+    if (seq !== FIN.seq || !h.isConnected) return;
     FIN.data = d;
     FIN.page = 0;
     finDraw();
@@ -95,8 +108,23 @@ function finDraw() {
     d = FIN.data;
   if (!h || !d) return;
   const t = d.totals;
-  h.innerHTML = `<p class="muted">من ${esc(d.from)} إلى ${esc(d.to)} · توقيت القاهرة · آخر حساب ${esc(wfAt(d.generated_at))}</p><div class="finstats">${finTile("المبيعات بعد الخصم", finMoney(t.sales), `${num(t.invoices)} فاتورة · يشمل الشحن`)}${finTile("المرتجعات", finMoney(t.returns), `${num(t.return_count)} مرتجع في الفترة`)}${finTile("صافي المبيعات بعد المرتجعات", finMoney(t.net_sales))}${finTile("المصروفات المسجلة", finMoney(t.expenses))}${finTile("صافي المبيعات ناقص المصروفات", finMoney(t.sales_less_expenses), "مؤشر تشغيلي؛ تكلفة البضاعة والالتزامات غير المسجلة غير مطروحة")}${finTile("صافي إيراد المنتجات", finMoney(t.merchandise_net), "بعد الخصم والمرتجعات، بدون الشحن")}${finTile("القطع المباعة / المرتجعة", num(t.sold_qty) + " / " + num(t.returned_qty))}${finTile("متوسط الفاتورة", finMoney(t.average_invoice))}</div><p class="fin-note">المبيعات تُسجل وقت البيع أو خروج الأونلاين مع الشحن. هذه الأرقام تعرض المبيعات المسجلة؛ التحصيل الفعلي غير متابع في هذا الإصدار. المسحوبات منتجات وليست مصروفًا نقديًا أو مبيعات. الفاتورة الملغاة مستبعدة من المبيعات وتظهر في سجل الإلغاء.</p>${Math.abs(finN(t.unallocated_merchandise)) > 0.005 ? `<p class="error">فرق تسوية تفاصيل المنتجات ${finMoney(t.unallocated_merchandise)}. توجد فواتير أو مرتجعات بدون تفاصيل أصناف كافية؛ راجع المصدر قبل اعتماد توزيع إيراد المنتجات.</p>` : ""}${Math.abs(finN(t.invoice_reconciliation)) > 0.005 ? `<p class="error">فرق تسوية الفواتير ${finMoney(t.invoice_reconciliation)} بين تفاصيل الأصناف والخصم والشحن والإجمالي المسجل. راجع الفواتير الأصلية.</p>` : ""}<div id="finexport"></div><div id="fintabs"></div><div id="fincontent"></div>`;
-  exportMount($("#finexport"), () => finSheets(d));
+  h.innerHTML = `<p class="muted">من ${esc(d.from)} إلى ${esc(d.to)} · توقيت القاهرة · آخر حساب ${esc(wfAt(d.generated_at))}</p><div class="finstats">${finTile("المبيعات بعد الخصم", finMoney(t.sales), `${num(t.invoices)} فاتورة · يشمل الشحن`)}${finTile("المرتجعات", finMoney(t.returns), `${num(t.return_count)} مرتجع في الفترة`)}${finTile("صافي المبيعات بعد المرتجعات", finMoney(t.net_sales))}${finTile("المصروفات والمستحقات المحملة", finMoney(t.expenses))}${finTile("صافي المبيعات ناقص المصروفات", finMoney(t.sales_less_expenses), "قبل طرح تكلفة البضاعة والهدايا والهالك")}${finTile("صافي إيراد المنتجات", finMoney(t.merchandise_net), "بعد الخصم والمرتجعات، بدون الشحن")}${finTile("القطع المباعة / المرتجعة", num(t.sold_qty) + " / " + num(t.returned_qty))}${finTile("متوسط الفاتورة", finMoney(t.average_invoice))}</div><p class="fin-note">المبيعات تُسجل وقت البيع أو خروج الأونلاين مع الشحن. هذه الأرقام تعرض المبيعات المسجلة؛ التحصيل الفعلي غير متابع في هذا الإصدار. المسحوبات منتجات وليست مصروفًا نقديًا أو مبيعات. الفاتورة الملغاة مستبعدة من المبيعات وتظهر في سجل الإلغاء.</p>${Math.abs(finN(t.unallocated_merchandise)) > 0.005 ? `<p class="error">فرق تسوية تفاصيل المنتجات ${finMoney(t.unallocated_merchandise)}. توجد فواتير أو مرتجعات بدون تفاصيل أصناف كافية؛ راجع المصدر قبل اعتماد توزيع إيراد المنتجات.</p>` : ""}${Math.abs(finN(t.invoice_reconciliation)) > 0.005 ? `<p class="error">فرق تسوية الفواتير ${finMoney(t.invoice_reconciliation)} بين تفاصيل الأصناف والخصم والشحن والإجمالي المسجل. راجع الفواتير الأصلية.</p>` : ""}<div id="finexport"></div><div id="fintabs"></div><div id="fincontent"></div>`;
+  if (FIN.profit) {
+    const p = FIN.profit,
+      t = p.totals;
+    const box = document.createElement("section");
+    box.className = "card";
+    box.innerHTML = `<h3>الربح بعد تكلفة المنتجات</h3><p>${t.complete ? "مجمل الربح: " + finMoney(t.gross_profit) + " · النتيجة التشغيلية: " + finMoney(t.operating_profit) : "الربح النهائي غير مكتمل — استكمل تكلفة الأصناف والهدايا الناقصة"}</p><p>تكلفة المباع بعد المرتجعات: ${finMoney(t.cogs)} · الهدايا: ${finMoney(t.gift_cost)} · الهالك: ${finMoney(t.inventory_loss)} · تسويات خصم خارج الفواتير: ${finMoney(t.discount_adjustments)}.</p><p>${num(t.unknown_rows)} بند تكلفة ناقص · ${num(t.estimated_rows)} بند بتكلفة تقديرية أو اعتماد تاريخي. النتيجة التشغيلية تخص الفترة والمصروفات المسجلة، ولا تمثل تحصيلًا نقديًا.</p><details><summary>تكلفة وربح المنتجات والفواتير</summary>${profitProductTable(p.products || [])}${profitItemsTable(p.items)}</details>`;
+    $("#finexport").before(box);
+    profitWire(box, () => {
+      closeSheet();
+      finLoad();
+    });
+  }
+  exportMount($("#finexport"), () => [
+    ...finSheets(d),
+    ...(FIN.profit ? profitSheets(FIN.profit) : []),
+  ]);
   $("#finexport [data-export]").append(
     document.createTextNode(" الفترة كاملة"),
   );
@@ -148,7 +176,17 @@ function finWireBills(h) {
   h.querySelectorAll("[data-finbill]").forEach(
     (b) => (b.onclick = () => openBill("sale", b.dataset.finbill)),
   );
-  h.querySelectorAll("[data-finedit]").forEach(b=>b.onclick=async()=>{try{await need("names");await openSaleEdit(b.dataset.finedit,finLoad)}catch(e){toast(e.message,true)}});
+  h.querySelectorAll("[data-finedit]").forEach(
+    (b) =>
+      (b.onclick = async () => {
+        try {
+          await need("names");
+          await openSaleEdit(b.dataset.finedit, finLoad);
+        } catch (e) {
+          toast(e.message, true);
+        }
+      }),
+  );
   h.querySelectorAll("[data-finday]").forEach(
     (b) =>
       (b.onclick = () => {
@@ -226,7 +264,7 @@ function finContent() {
               finMoney(s.discount_amount),
               finMoney(s.shipping),
               finMoney(s.total),
-              `<button class="chip" data-finbill="${esc(s.id)}">فتح</button>${canEdit("rep")?`<button class="chip" data-finedit="${esc(s.id)}">تعديل / إلغاء</button>`:""}`,
+              `<button class="chip" data-finbill="${esc(s.id)}">فتح</button>${canEdit("rep") ? `<button class="chip" data-finedit="${esc(s.id)}">تعديل / إلغاء</button>` : ""}`,
             ]),
           ),
         $("#finrows"),
