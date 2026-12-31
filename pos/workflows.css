@@ -1,0 +1,11 @@
+#onlineitems .row {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+#onlinetotal {
+  font-weight: 800;
+  font-size: 1.15rem;
+}
+#issueform .pp-form {
+  margin-bottom: 12px;
+}

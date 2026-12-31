@@ -37,3 +37,17 @@ then applies `db/20261230142232_fulfillment_online_workflow.sql` locally. It tes
 The DOM suite also loads the real fulfillment module and checks worker/coordinator permission branches,
 remaining-quantity inputs, confirmation dialogs, website approval, the online intake form, all 27 governorates,
 source filters, tracking links and export rows. No real orders are created by either test suite.
+
+# Catalogue workflows and financial workspace
+
+`POS_SCHEMA_SNAPSHOT=/private/path/pre-fulfillment-schema.json npm run test:finance`
+replays both previous migrations, seeds a legacy issue job and an explicitly disabled job,
+then applies the financial/workflow migration in isolated PostgreSQL. It reruns the full
+fulfillment suite against the new functions, then verifies Cairo day/month boundaries,
+returns from older sales, canceled invoices and returns, branch access, exactly reconciled
+product allocations including fractional cents, shipping exclusion, separately reported
+product withdrawals, complete calendar months and more than 1,000 invoices. It also checks
+online customer lookup permissions and stale-price checkout rollback. No real business data
+is used. The DOM suite covers preservation of the sales basket and checkout customer details,
+percentage discounts, searchable/priced transfer products, active Open Day destinations,
+daily/monthly controls, accounting drill-down, exports and sales-analysis presentation.

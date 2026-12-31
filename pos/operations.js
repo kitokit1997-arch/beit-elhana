@@ -1,5 +1,5 @@
 /* Cashier operations. The stock branch and the marketing source are separate fields. */
-const SALE_CHANNELS={branch:"بيع من الفرع",whatsapp:"أونلاين · واتساب",facebook:"أونلاين · فيسبوك",website:"طلب الموقع"};
+const SALE_CHANNELS={branch:"بيع من الفرع",whatsapp:"أونلاين · واتساب",facebook:"أونلاين · ماسنجر",website:"طلب الموقع"};
 const supplierOptions=()=>[["","كل الموردين"],...(S.inventorySups?.suppliers||[]).map(s=>[s.id,s.name])];
 const supplierMatch=(id,supplier)=>!supplier||(S.inventorySups?.items||[]).some(i=>i.product_id===id&&i.supplier_id===supplier);
 function mountSellTools(){
@@ -8,7 +8,8 @@ function mountSellTools(){
   host.innerHTML=`<section class="card sell-tools"><label>مصدر البيع<select id="salechannel">${Object.entries(SALE_CHANNELS).filter(([k])=>k!=="website").map(([k,t])=>`<option value="${k}" ${(S.saleChannel||"branch")===k?"selected":""}>${t}</option>`).join("")}</select></label><small class="muted">بيع الفرع يتسجل فورًا. واتساب وماسنجر يفتحوا نموذج طلب للتجهيز والشحن.</small>
   <div class="row"><input type="search" id="sellcustomer" placeholder="تليفون العميل أو كوده أو رابط QR" aria-label="تليفون العميل أو كوده أو رابط QR"><button class="chip" id="sellfind">بحث</button><button class="chip" id="sellqr" aria-label="مسح QR العميل">${ic.qr}</button></div>
   <div id="sellcustinfo" aria-live="polite">${c?.id?`<b>${esc(c.name)}</b> · <bdi dir="ltr">${esc(c.phone||"")}</bdi> · ${esc(c.code||"")} <button class="chip" id="sellcustclear">شيل العميل</button>`:"اختار العميل قبل إضافة المنتجات علشان مشترياته ونقاطه تتسجل على حسابه."}</div></section>`;
-  $("#salechannel").onchange=e=>{const channel=e.target.value;S.saleChannel="branch";S.saleReq=null;e.target.value="branch";if(channel!=="branch")wfOnlineForm(channel)};
+  $("#salechannel").onchange=e=>{const value=e.target.value;if(typeof workflowSourceChanged==="function")workflowSourceChanged(value);else extras().then(()=>workflowSourceChanged(value),err=>toast(err.message,true))};
+  if(typeof campaignPaint==="function")campaignPaint();
   if($("#sellcustclear"))$("#sellcustclear").onclick=dropCust;
   const choose=async q=>{const k=await findCust(q);if(!k)return false;await setCust(k);return "العميل: "+k.name};
   $("#sellqr").onclick=()=>openScan({title:"كيو آر العميل",custOnly:true,onCust:choose,onClose:mountSellTools});

@@ -41,7 +41,7 @@ function vMove(){
   /* التابات في الشريط اللي فوق، والتاب المفتوح في S.tab */
   const t=MV_TABS.find(x=>x[0]===S.tab.k&&can(x[2]));
   if(!t){$("#main").innerHTML=lkEmpty("shield","مفيش صلاحية للصفحة دي");return}
-  if(t[0]==="issue")return vDispatch();
+  if(t[0]==="issue")return vIssue();
   mv.tab=t[0];
   $("#main").innerHTML=`<div class="row pghead lk-head"><h2 class="sp">${t[1]}</h2><span id="mvloc"></span><div id="odsw"></div></div><div id="mvbody"></div>`;
   odSwitch($("#odsw"));
@@ -120,11 +120,11 @@ async function mvHistory(kind){
   fbar($("#mvhf"),f,[{k:"per",opts:PERIOD},{k:"st",opts:[["","كل الحالات"],["posted","اتنفذ"],["reversed","معكوس"]]},...(multi&&!S.od?[{k:"loc",opts:myLocOpts()}]:[])],()=>mvHistory(kind));
   el.innerHTML=`<div class="muted">جاري التحميل...</div>`;
   try{
-    let q=sb.from("voucher_requests").select("*").eq("kind",kind).order("created_at",{ascending:false}).limit(f.per||f.st||f.loc?100:20);
+    let q=sb.from("voucher_requests").select("*").eq("kind",kind).order("created_at",{ascending:false}).order("id");
     if(f.st)q=q.eq("status",f.st);
     const at=S.od?S.loc:multi&&f.loc;  /* موظف الأوبن داي: سجل المكان المختار بس */
     if(at)q=q.or(`from_location.eq.${at},to_location.eq.${at}`);
-    const l=await rows(byPeriod(q,"created_at",f.per));
+    const l=await fetchAll(()=>byPeriod(q,"created_at",f.per));
     const its=await rowsBy("voucher_request_items","request_id",l.map(v=>v.id));
     el.innerHTML=l.map(v=>{const s=VSTATUS[v.status]||[v.status,""];return `<div class="mvrec"><div class="row"><b class="sp">${esc(qDate(v.created_at))}</b><span class="tag ${s[1]}">${esc(s[0])}</span></div>
       <div>${itemsText(its.get(v.id))}</div>

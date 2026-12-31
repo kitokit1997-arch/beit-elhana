@@ -1,0 +1,6 @@
+#campaignpick {
+  margin-top: 10px;
+}
+#campaignpick:empty {
+  display: none;
+}

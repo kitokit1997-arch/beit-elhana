@@ -241,7 +241,7 @@ const discNotes=new Map(),pTxt=p=>num(Math.round((Number(p)||0)*100)/100)+"%";
 function discT({source,percent,note,disc_id,code}){
   if(note&&disc_id)discNotes.set(disc_id,note);
   const n=note||discNotes.get(disc_id)||"",p=Number(percent)>0?" "+pTxt(percent):"";
-  return source==="manager"?`خصم${p} من المدير${n?": "+n:""}`:source==="level"?"خصم مستوى العميل":source==="code"?("خصم كود "+(code||"")).trim():source==="manual_amount"?"خصم إضافي":"خصم إضافي"+p;
+  return source==="campaign_amount"?"عرض الفرع":source==="manager"?`خصم${p} من المدير${n?": "+n:""}`:source==="level"?"خصم مستوى العميل":source==="code"?("خصم كود "+(code||"")).trim():source==="manual_amount"?"خصم إضافي":"خصم إضافي"+p;
 }
 /* أجزاء خصم الفاتورة، من رد البيع أو من صف المبيعات. مجموعهم = الخصم كله */
 function saleDisc(s){

@@ -1,6 +1,15 @@
 {
- "name":"beit-elhana-operations-checks",
- "private":true,
- "scripts":{"test":"node tests/client.test.mjs","test:db":"node tests/database.test.mjs","test:fulfillment":"node tests/fulfillment.test.mjs"},
- "devDependencies":{"@electric-sql/pglite":"0.3.14","jsdom":"26.1.0"}
+  "name": "beit-elhana-operations-checks",
+  "private": true,
+  "scripts": {
+    "test": "node tests/client.test.mjs",
+    "test:db": "node tests/database.test.mjs",
+    "test:fulfillment": "node tests/fulfillment.test.mjs",
+    "test:finance": "node tests/finance.test.mjs",
+    "test:costs": "node tests/costs.test.mjs"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "0.3.14",
+    "jsdom": "26.1.0"
+  }
 }

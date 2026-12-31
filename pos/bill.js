@@ -15,9 +15,10 @@ function freeQty(id,loc=S.loc){
 }
 
 /* ---------- الهدية ---------- */
-const giftCount=()=>[...S.gifts.values()].reduce((a,q)=>a+q,0);
+const giftCount=()=>[...S.gifts.values()].reduce((a,q)=>a+q,0)+(typeof campaignGiftQty==="function"?campaignGiftQty():0);
 const giftBtn=()=>hasV6()&&canEdit("sell")?`<button type="button" class="chip giftadd" data-gadd>${GIFT_ICON} ${S.gifts.size?"هدية تانية":"اختيار هدية"}</button>`:"";
-const giftLines=()=>[...S.gifts].map(([id,q])=>{const p=S.byId.get(id);return `<div class="line gline">${picOf(p)?`<img src="${picUrl(p)}" alt="">`:""}<div class="nm">${esc(p.name)}<div class="muted">${esc(p.size_label||"")}${q>1?" × "+num(q):""} <span class="tag">هدية</span></div></div><button type="button" class="chip" data-gx="${esc(id)}" aria-label="شيل الهدية ${esc(p.name)}">شيل</button></div>`}).join("");
+const manualGiftLines=()=>[...S.gifts].map(([id,q])=>{const p=S.byId.get(id);return `<div class="line gline">${picOf(p)?`<img src="${picUrl(p)}" alt="">`:""}<div class="nm">${esc(p.name)}<div class="muted">${esc(p.size_label||"")}${q>1?" × "+num(q):""} <span class="tag">هدية</span></div></div><button type="button" class="chip" data-gx="${esc(id)}" aria-label="شيل الهدية ${esc(p.name)}">شيل</button></div>`}).join("");
+const giftLines=()=>manualGiftLines()+(typeof campaignGiftHtml==="function"?campaignGiftHtml():"");
 function giftSet(id,q){S.saleReq=null;q>0?S.gifts.set(id,q):S.gifts.delete(id);drawCart();redrawCart()}
 /* ضغطات الهدية في أي مكان الفاتورة معروضة فيه. back: اللي بيتفتح بعد الاختيار */
 function giftClick(e,back){
@@ -33,7 +34,7 @@ function openGift(back){
   prodList($("#gfl"),{st:{},pool:()=>S.prods.filter(p=>!isBundle(p.id)&&p.category!==PROMO),loc:S.loc,showQty:true,avail:p=>freeQty(p.id),stickyTop:false,
     sort:l=>[...l].sort((a,b)=>(freeQty(b.id)>0)-(freeQty(a.id)>0)),
     onPick:p=>{const f=freeQty(p.id);
-      if(!(f>0)){toast(f===null?"رصيد "+p.name+" لسه ما اتسجلش في المكان ده":"مفيش رصيد من "+p.name,true);return false}
+      if(!(f>0)&&!onlineCart()){toast(f===null?"رصيد "+p.name+" لسه ما اتسجلش في المكان ده":"مفيش رصيد من "+p.name,true);return false}
       giftSet(p.id,(S.gifts.get(p.id)||0)+1);close();toast("هدية: "+p.name)}});
 }
 
