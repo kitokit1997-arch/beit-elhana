@@ -1008,8 +1008,7 @@ end$$;
 create function app_export_authorize() returns boolean language plpgsql stable security definer set search_path=public as $$begin perform _access_need('export_data');return true;end$$;
 create function app_my_capabilities() returns jsonb language sql stable security definer set search_path=public as $$select jsonb_build_object('user_id',auth.uid(),'role',my_role(),'perms',_perms(auth.uid()),'locs',to_jsonb(my_locs()),'location_id',my_loc())$$;
 create function _access_order_read(p_customer uuid,p_location text) returns boolean language sql stable security definer set search_path=public as $$select (auth.uid() is not null and p_customer=auth.uid()) or (my_perm('ord')>=1 and can_loc(coalesce(p_location,(select warehouse from fulfillment_config where singleton))))$$;
-drop policy if exists orders_read on orders;
-create policy orders_read on orders for select to authenticated using(_access_order_read(customer_id,source_location));
+alter policy orders_read on orders to authenticated using(_access_order_read(customer_id,source_location));
 create function app_permission_log() returns jsonb language plpgsql stable security definer set search_path=public as $$begin if my_role() is distinct from 'manager' then raise exception 'غير مسموح';end if;return(select coalesce(jsonb_agg(to_jsonb(a)||jsonb_build_object('actor_name',case when a.actor is null then 'النظام' else _wf_person(a.actor) end,'subject_name',case when a.subject_type='job' then coalesce((select name from jobs where key=a.subject_key),a.subject_key) else _wf_person(a.subject_key::uuid) end) order by at desc),'[]') from(select * from access_audit order by at desc limit 100)a);end$$;
 
 

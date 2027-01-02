@@ -29,6 +29,7 @@ try {
   await db.exec(
     'insert into jobs(key,name,all_locs,perms) values(\'gm\',\'مدير\',true,\'{"sell":3,"ord":3,"rep":3,"dispatch_plan":3}\'),(\'sales_rep\',\'مندوب مبيعات\',false,\'{"sell":2,"ord":2,"stock":1,"dispatch_plan":2}\'),(\'warehouse\',\'أمين مخزن\',false,\'{"sell":2,"ord":2,"move_issue":2,"stock":1,"dispatch_plan":2}\')',
   );
+  await db.exec("create policy orders_read on orders for select to authenticated using(customer_id=auth.uid() or my_perm('ord')>=1)");
   await db.exec(
     fs.readFileSync(
       new URL(
