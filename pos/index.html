@@ -11,12 +11,13 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <script src="qrcode.js?v=1.4.4" defer></script>
-<script src="ui.js?v=10" defer></script>
+<script src="ui.js?v=11" defer></script>
 <script src="receipt.js?v=12" defer></script>
 <script src="bill.js?v=7" defer></script>
-<script src="sales-stock.js?v=1" defer></script>
-<script src="operations.js?v=5" defer></script>
-<script src="export.js?v=3" defer></script>
+<script src="sales-stock.js?v=2" defer></script>
+<script src="access.js?v=1" defer></script>
+<script src="operations.js?v=6" defer></script>
+<script src="export.js?v=4" defer></script>
 <link rel="stylesheet" href="operations.css?v=1">
 <script type="module">preview()</script>
 <script src="supabase.js?v=2.121.0" defer></script>
@@ -387,8 +388,8 @@ function need(k){const n=needs;return n[k]??=LOADERS[k]().then(()=>{n[k].done=tr
 /* ملفات باقي الصفحات: بتتحمّل بالترتيب بعد ما الشاشة الأولى تظهر، أو قبلها لو الصفحة المفتوحة محتاجاها */
 const EXTRA=["log","move","money","pay","people","cust","close","notif","rep","disc","od","admin","fulfillment","workflows","finance","costs","branches","campaigns","collections","valuation","prints","work","workspace"],extraDone={};
 function extras(){return extras.p??=Promise.all(EXTRA.map(n=>extraDone[n]||new Promise((ok,no)=>{
-  document.body.insertAdjacentHTML("beforeend",`<link rel="stylesheet" href="${n}.css?v=16">`);
-  const s=document.createElement("script");s.src=n+".js?v=16";s.async=false;
+  document.body.insertAdjacentHTML("beforeend",`<link rel="stylesheet" href="${n}.css?v=17">`);
+  const s=document.createElement("script");s.src=n+".js?v=17";s.async=false;
   s.onload=()=>{extraDone[n]=true;ok()};s.onerror=()=>{s.remove();extras.p=null;no(new Error("الصفحة ما اتحمّلتش. اتأكد من النت."))};document.head.append(s)}))).then(navPerson)}
 /* أول ما الصفحة تتفتح: آخر كتالوج محفوظ، للبحث والأسعار بس. البيع بيشتغل لما الأرصدة تيجي من السيرفر */
 const signedIn=()=>{try{return !!localStorage.getItem("sb-opbhdcrnmbrkdlioamen-auth-token")}catch(e){return true}};
@@ -428,6 +429,7 @@ function clearLocal(){
   if(typeof WO!=="undefined")WO.draft=null;
   if(typeof CST!=="undefined"){CST.data=null;CST.copy=null}
   if(typeof BRN!=="undefined")BRN.data=null;
+  if(typeof accessReset==='function')accessReset();
   if(typeof salesStockReset==="function")salesStockReset();
   if(typeof CAMP!=="undefined"){CAMP.sig="";CAMP.selected=null;CAMP.offers=[]}S.campaignID=null;
   if(typeof CL!=="undefined"){CL.seq++;CL.data=null}if(typeof VAL!=="undefined"){VAL.seq++;VAL.data=null}if(typeof PR!=="undefined"){PR.seq++;PR.data=null}if(typeof WK!=="undefined"){WK.seq++;WK.data=null;WK.person=""}if(typeof WS!=="undefined"){WS.seq++;WS.data=null}
@@ -464,6 +466,7 @@ const isMgr=()=>!!S.me&&S.me.role==="manager";
 const hasDisc=()=>!!S.me&&"disc" in (S.me.perms||{});
 function permLv(p){if(!S.me||p==="disc"&&!hasDisc())return 0;if(isMgr()||p==="me")return 3;
   const v=k=>Number((S.me.perms||{})[k])||0;return p==="move"?Math.max(v("move_recv"),v("move_issue"),v("move_ret")):v(p)}
+const canAct=k=>permLv(k)>=1;
 const can=p=>permLv(p)>=1,canEdit=(p=S.view)=>permLv(p)>=2,canDel=(p=S.view)=>permLv(p)>=3;
 function myLocs(){const l=S.me&&S.me.locs||[];return isMgr()||l.includes("*")?S.locs:S.locs.filter(x=>l.includes(x.id)||x.id===S.me.location_id)}
 /* الأوبن داي المقفول مش مكان بيع ولا صرف */
@@ -475,7 +478,7 @@ function locPick(host,onchange){
   host.innerHTML=`<select class="locpick" aria-label="الفرع">${ls.map(l=>`<option value="${esc(l.id)}" ${l.id===S.loc?"selected":""}>${esc(locShort(l.id))}</option>`).join("")}</select>`;
   host.firstElementChild.onchange=e=>{S.loc=e.target.value;if(S.cart.size&&!onlineCart()){S.cart.clear();S.gifts.clear();S.saleReq=null;S.paid="";toast("السلة فضيت عشان الفرع اتغيّر")}onchange()};
 }
-const pageOk=p=>(["home","work"].includes(p)&&!!S.me)||(p==="invoices"&&(can("rep")||canEdit("sell")))||(p==="valuation"&&(can("valuation")||can("all")||can("stock")||can("branch_fin")))||(p==="reports"&&(can("rep")||can("online_rep")))||(p==="sell"&&canEdit("ord"))||(p==="analytics"&&can("rep"))||(p==="tasks"&&!!S.me)||(p==="online_rep"&&(can("online_rep")||can("rep")))||can(p)||(p==="od"&&permLv("set")>=2)||(p==="locs"&&(can("rep")||permLv("set")>=2))||(p==="exp"&&can("wd"))||(p==="close"&&(can("rep")||canEdit("sell")));
+const pageOk=p=>p==='sell'?(canAct('sale_add')||canAct('online_add')):(["home","work"].includes(p)&&!!S.me)||(p==="invoices"&&(can("rep")||canEdit("sell")))||(p==="valuation"&&(can("valuation")||can("all")||can("stock")||can("branch_fin")))||(p==="reports"&&(can("rep")||can("online_rep")))||(p==="sell"&&(canAct("sale_add")||canAct("online_add")))||(p==="analytics"&&can("rep"))||(p==="tasks"&&!!S.me)||(p==="online_rep"&&(can("online_rep")||can("rep")))||can(p)||(p==="od"&&permLv("set")>=2)||(p==="locs"&&(can("rep")||permLv("set")>=2))||(p==="exp"&&can("wd"))||(p==="close"&&(can("rep")||canEdit("sell")));
 /* "الأرصدة" فيها كل الأماكن، فاللي معاه الصفحة دي مش محتاج "مخزون الفرع" */
 function navGroups(){return GROUPS.map(([k,t,icon,ps])=>({k,t,icon,pages:ps.filter(p=>pageOk(p)&&!(p==="stock"&&can("all")))})).filter(g=>g.pages.length)}
 function bottomTabs(){const current=groupOf(S.view),groups=navGroups(),prior=["home","sell","team","ord"],quick=prior.map(k=>groups.find(g=>g.k===k)).filter(Boolean);for(const g of groups)if(quick.length<4&&!quick.includes(g))quick.push(g);return quick.map(g=>`<button data-g="${g.k}" class="${g.k===current?"on":""}" ${g.k===current?'aria-current="page"':""}><i class="nic">${ic[g.icon]||ic.box}</i><span>${esc(g.t==='الفريق والمهام'?'مهامي':g.t==='البيع والفواتير'?'البيع':g.t==='طلبات الأونلاين'?'الأونلاين':g.t)}</span></button>`).join("")+`<button id="workspace-more" class="more-nav ${!quick.some(g=>g.k===current)?"on":""}"><i class="nic">${ic.gear}</i><span>الأقسام</span></button>`}
@@ -498,7 +501,7 @@ function openAcct(){
   $("#avatar").setAttribute("aria-expanded","true");
   $("#myp").onclick=()=>{closeAcct();goPage("me")};
   for(const a of [$("#siteopen"),$("#siteedit")])if(a)a.onclick=isMgr()?openSite:()=>setTimeout(closeAcct);
-  $("#excenter").onclick=()=>{closeAcct();exportCenter()};
+  $("#excenter").hidden=!canAct("export_data");$("#excenter").onclick=()=>{closeAcct();exportCenter()};
   $("#out").onclick=async()=>{closeAcct();await sb.auth.signOut();clearLocal();renderLogin();navReset()};
   const items=[...$("#acctmenu").children];
   $("#acctmenu").onkeydown=e=>{
@@ -744,7 +747,7 @@ let sellPl=null;
 function paintLastSale(){const el=$("#lrs");if(!el)return;const x=S.lastSale;el.innerHTML=x&&x.loc===S.loc?`<button class="chip">فاتورة آخر بيعة</button>`:"";if(el.firstChild)el.firstChild.onclick=()=>receiptSheet(S.lastSale)}
 function onlineCart(){return ["whatsapp","facebook"].includes(S.saleChannel)}
 function vSell(){
-  if(!canEdit("sell")&&canEdit("ord")&&!onlineCart()){
+  if(!canAct("sale_add")&&canAct("online_add")&&!onlineCart()){
     if(typeof workflowStartOnline==='function')return workflowStartOnline('whatsapp');
     const me=S.me;$('#main').innerHTML='<p>جاري تحميل البيع الأونلاين...</p>';return extras().then(()=>{if(S.me===me&&S.view==='sell')return workflowStartOnline('whatsapp')},e=>toast(e.message,true));
   }
@@ -1183,6 +1186,7 @@ function openImport(){
 /* ---------- sale edit (التقرير نفسه في rep.js) ---------- */
 function cairoInput(iso){const p=new Intl.DateTimeFormat("en-CA",{timeZone:"Africa/Cairo",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hour12:false}).formatToParts(new Date(iso)).reduce((a,x)=>(a[x.type]=x.value,a),{});return `${p.year}-${p.month}-${p.day}T${p.hour==="24"?"00":p.hour}:${p.minute}`}
 async function openSaleEdit(id,done=loadDay){
+  if(!canAct("sale_edit")&&!canAct("sale_void"))return toast("غير مسموح بتعديل أو إلغاء الفاتورة",true);
   const r0=await sb.from("sales").select("*").eq("id",id).single();
   if(r0.error){toast(r0.error.message,true);return}
   const sale=r0.data;
@@ -1191,16 +1195,16 @@ async function openSaleEdit(id,done=loadDay){
   const items=r1.data||[];
   const el=document.createElement("div");el.className="sheet";el.id="sh";
   el.innerHTML=`<div class="box"><h2>تعديل فاتورة</h2><div class="muted">${esc(locName(sale.location_id))} · ${money2(sale.total)}</div>
-    <div style="margin-top:10px"><label class="muted">التاريخ والوقت</label><input type="datetime-local" id="ed" value="${cairoInput(sale.created_at)}" style="width:100%"></div>
+    <div style="margin-top:10px"><label class="muted">التاريخ والوقت</label><input type="datetime-local" id="ed" ${canAct("sale_backdate")?"":"disabled"} value="${cairoInput(sale.created_at)}" style="width:100%"></div>
     <div style="margin-top:8px"><label class="muted">اسم الموظف</label><select id="ee">${[...new Set([sale.employee||"",...S.names.map(n=>n.name)])].map(n=>`<option value="${esc(n)}">${esc(n||"من غير اسم")}</option>`).join("")}</select></div>
     <div style="margin-top:14px" class="muted">الأصناف — عدّل الكود أو الكمية أو السعر، واكتب 0 في الكمية لحذف الصنف</div>
     <div id="eil">${items.map(it=>{const p=S.byId.get(it.product_id)||{};return `<div class="line" data-p="${it.product_id}"><div class="nm"><input type="text" class="ec" value="${esc(p.code||"")}" style="width:80px" inputmode="numeric"> <span class="muted">${esc(p.name||"")} ${esc(p.size_label||"")}</span></div><input type="number" class="eq" value="${it.qty}" style="width:70px;text-align:center"><input type="number" class="ep" value="${it.price}" style="width:90px;text-align:center"></div>`}).join("")}</div>
-    <div class="row" style="margin-top:16px;flex-wrap:wrap"><button class="btn" id="esave">حفظ</button>${canDel("rep")?`<button class="btn" id="edel" style="background:#b3261e;color:#fff">إلغاء الفاتورة</button>`:""}<button class="btn ghost" id="ecancel">إلغاء</button></div></div>`;
+    <div class="row" style="margin-top:16px;flex-wrap:wrap"><button class="btn" id="esave">حفظ</button>${canAct("sale_void")?`<button class="btn" id="edel" style="background:#b3261e;color:#fff">إلغاء الفاتورة</button>`:""}<button class="btn ghost" id="ecancel">إلغاء</button></div></div>`;
   document.body.appendChild(el);
-  $("#ecancel").onclick=closeSheet;
+  $("#ecancel").onclick=closeSheet;$("#esave").hidden=!canAct("sale_edit");$("#eil").inert=!canAct("sale_edit");$("#ee").disabled=!canAct("sale_edit");
   $("#esave").onclick=async e=>{
     e.target.disabled=true;
-    const up=await sb.rpc("app_sale_update",{p_sale:id,p_local:($("#ed").value||"").replace("T"," "),p_employee:$("#ee").value});
+    const up=await sb.rpc("app_sale_update",{p_sale:id,p_local:canAct("sale_backdate")?($("#ed").value||"").replace("T"," "):null,p_employee:$("#ee").value});
     if(up.error){toast(up.error.message,true);e.target.disabled=false;return}
     for(const row of [...document.querySelectorAll("#eil .line")]){
       const oldId=row.dataset.p;const old=items.find(x=>x.product_id===oldId)||{};

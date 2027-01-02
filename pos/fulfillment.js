@@ -191,25 +191,22 @@ async function wfOpenTask(id) {
     h.innerHTML = `<div class="row"><b class="sp">تكليف #${num(t.task_no)}</b><span class="tag">${esc(WF_STATE[t.state])}</span></div><p>من ${esc(t.from_name)}${t.to_name ? " إلى " + esc(t.to_name) : ""}<br>المسجل: ${esc(t.creator)} · المكلف: ${esc(t.assignee || "لم يتم الإسناد")}</p>${o ? `<section class="card"><b>طلب #${num(o.number)} · ${esc(WF_CHANNEL[o.channel])}</b><p>${esc(o.name)} · <bdi dir="ltr">${esc(o.phone)}</bdi>${o.phone_alt ? ' / <bdi dir="ltr">' + esc(o.phone_alt) + "</bdi>" : ""}<br>${esc(o.governorate)} · ${esc(o.address)}</p><p>المنتجات ${money2(o.subtotal)} · الخصم ${money2(o.discount)} · الشحن ${money2(o.shipping)}<br><b>الإجمالي ${money2(o.total)}</b></p>${o.note ? "<p>" + esc(o.note) + "</p>" : ""}${o.status === "new" ? '<p class="error">في انتظار اعتماد الإدارة قبل الصرف.</p>' : ""}</section>` : ""}${t.note ? "<p>" + esc(t.note) + "</p>" : ""}<p>${wfTracking(t)}</p><div class="wf-items">${t.items
       .map((i) => {
         const rem = i.requested_qty - i.dispatched_qty;
-        return `<article class="wf-item"><div><b>${wfLineName(i)}${i.gift ? " · هدية" : ""}</b><p>مطلوب ${num(i.requested_qty)} · تم ${num(i.dispatched_qty)} · المتاح ${num(i.available || 0)}</p>${i.dispatched_at ? `<small>${esc(i.executor || "")} · ${esc(wfAt(i.dispatched_at))}</small>` : ""}</div>${canRun && rem > 0 ? `<div class="row"><input aria-label="كمية ${wfLineName(i)} المنصرفة" type="number" min="1" max="${rem}" step="1" value="${rem}" data-qty="${esc(i.id)}"><button class="chip" data-send="${esc(i.id)}">تم صرف الصنف</button></div>` : ""}${t.can_correct && ["dispatched", "corrected", "cancelled"].includes(t.state) ? `<button class="chip" data-correct="${esc(i.id)}">تصحيح الكمية</button>` : ""}</article>`;
+        return `<article class="wf-item"><div><b>${wfLineName(i)}${i.gift ? " · هدية" : ""}</b><p>مطلوب ${num(i.requested_qty)} · تم ${num(i.dispatched_qty)} · المتاح ${num(i.available || 0)}</p>${i.dispatched_at ? `<small>${esc(i.executor || "")} · ${esc(wfAt(i.dispatched_at))}</small>` : ""}</div>${canRun && rem > 0 ? `<div class="row"><b data-approved-qty="${esc(i.id)}">الكمية المعتمدة: ${num(rem)}</b><button class="chip" data-send="${esc(i.id)}">تم صرف الصنف</button></div>` : ""}${t.can_correct && ["dispatched", "corrected", "cancelled"].includes(t.state) ? `<button class="chip" data-correct="${esc(i.id)}">تصحيح الكمية</button>` : ""}</article>`;
       })
       .join(
         "",
-      )}</div><div class="wf-actions">${canRun ? `<button class="btn" id="wfall">${o ? "تم خروج الطلب بالكامل مع شركة الشحن" : "تم صرف كل المتبقي"}</button><small class="muted">التأكيد يخصم الكميات فعليًا${o ? " ويسجل المبيعات عند اكتمال الطلب" : " ويضيفها للفرع المستلم"}.</small>` : ""}${t.can_plan && ["queued", "partial"].includes(t.state) ? '<button class="btn ghost" id="wfreassign">تغيير الموظف المكلف</button>' : ""}${t.can_plan || t.assigned_to === S.me.user_id ? '<button class="btn ghost" id="wftrack">بيانات التتبع والشحن</button>' : ""}${t.kind === "transfer" && t.can_plan && ["queued", "partial"].includes(t.state) ? '<button class="btn danger" id="wfclose">إلغاء المتبقي فقط</button>' : ""}${o?`<button class="btn ghost" id="wfbill">${o.sale_id?"عرض / طباعة فاتورة البيع":"عرض / طباعة طلب التجهيز"}</button><button class="chip" id="wfprints">مطبوعات داخل الطلب</button>${can("collect")?'<button class="chip" id="wfcollect">حالة التحصيل</button>':""}`:""}${t.can_plan||t.assigned_to===S.me.user_id?'<button class="chip" id="wfworktime">تسجيل وقت العمل لهذا التكليف</button>':""}${t.kind==="transfer"&&canEdit("branch_fin")?'<button class="chip" id="wftransport">تكلفة نقل الرحلة</button>':""}</div><details><summary>سجل التنفيذ والتعديلات</summary>${t.events.map((e) => `<p>${esc(wfEvent(e, t))}<br><small>${esc(e.actor_name)} · ${esc(wfAt(e.at))}</small></p>`).join("")}</details>`;
+      )}</div><div class="wf-actions">${canRun ? `<button class="btn" id="wfall">${o ? "تم خروج الطلب بالكامل مع شركة الشحن" : "تم صرف كل المتبقي"}</button><small class="muted">التأكيد يخصم الكميات فعليًا${o ? " ويسجل المبيعات عند اكتمال الطلب" : " ويضيفها للفرع المستلم"}.</small>` : ""}${t.can_plan && ["queued", "partial"].includes(t.state) ? '<button class="btn ghost" id="wfreassign">تغيير الموظف المكلف</button>' : ""}${t.can_track ? '<button class="btn ghost" id="wftrack">بيانات التتبع والشحن</button>' : ""}${t.can_cancel && ["queued", "partial"].includes(t.state) ? '<button class="btn danger" id="wfclose">إلغاء المتبقي فقط</button>' : ""}${o?`<button class="btn ghost" id="wfbill">${o.sale_id?"عرض / طباعة فاتورة البيع":"عرض / طباعة طلب التجهيز"}</button><button class="chip" id="wfprints">مطبوعات داخل الطلب</button>${can("collect")?'<button class="chip" id="wfcollect">حالة التحصيل</button>':""}`:""}${t.can_plan||t.assigned_to===S.me.user_id?'<button class="chip" id="wfworktime">تسجيل وقت العمل لهذا التكليف</button>':""}${t.kind==="transfer"&&canEdit("branch_fin")?'<button class="chip" id="wftransport">تكلفة نقل الرحلة</button>':""}${t.can_edit_quantities&&['queued','partial'].includes(t.state)?'<button class="chip" id="wfeditqty">تعديل الكميات المعتمدة</button>':''}</div><p class="muted">المنفذ يؤكد كامل الكمية المعتمدة للصنف. أي تعديل يحتاج الإدارة ومراجعة الأعداد الجديدة.</p><details><summary>سجل التنفيذ والتعديلات</summary>${t.events.map((e) => `<p>${esc(wfEvent(e, t))}<br><small>${esc(e.actor_name)} · ${esc(wfAt(e.at))}</small></p>`).join("")}</details>`;
     if($("#wfbill"))$("#wfbill").onclick=()=>{closeSheet();openBill(o.sale_id?"sale":"order",o.sale_id||o.id)};
     if($("#wfcollect"))$("#wfcollect").onclick=()=>collectionOrder(o.id);
     if($("#wfprints"))$("#wfprints").onclick=()=>printPackDialog(t).catch(e=>toast(e.message,true));
     if($("#wfworktime"))$("#wfworktime").onclick=()=>workTaskDialog({fulfillment_task_id:t.id,assigned_to:t.assigned_to,source_location:t.from_location,target_location:t.to_location,label:t.kind==="order"?"تجهيز طلب أونلاين #"+o.number:"صرف تكليف #"+t.task_no,activity:t.kind==="order"?"online":"transfer",source_channel:o?.channel});
     if($("#wftransport"))$("#wftransport").onclick=()=>branchCharge({location_id:t.to_location,category:"transport",task_id:t.id});
+    if($("#wfeditqty"))$("#wfeditqty").onclick=()=>accessEditQuantities(t);
     const send = (items) => wfDispatchAsk(t, items);
     h.querySelectorAll("[data-send]").forEach(
       (b) =>
         (b.onclick = () => {
-          const q = Number(
-            h.querySelector(`[data-qty="${b.dataset.send}"]`).value,
-          );
-          if (!Number.isInteger(q) || q <= 0)
-            return toast("الكمية لازم عدد صحيح موجب", true);
+          const item=t.items.find(i=>i.id===b.dataset.send),q=item.requested_qty-item.dispatched_qty;
           send([{ item_id: b.dataset.send, qty: q }]);
         }),
     );
@@ -237,6 +234,7 @@ function wfEvent(e, t) {
     };
   return (
     {
+      quantities_edited:"تعديل الأعداد المعتمدة",
       created: "تسجيل التكليف",
       assigned: "تغيير الموظف المكلف",
       dispatched:
@@ -263,11 +261,9 @@ function wfDispatchAsk(t, items) {
     `<h2>تأكيد صرف ${num(n)} قطعة</h2><p>أنت ${esc(S.me.name || S.me.username)} تؤكد خروج هذه الكميات فعليًا من ${esc(t.from_name)}${t.to_name ? " إلى " + esc(t.to_name) : " لتسليمها إلى شركة الشحن"}. سيتم الخصم الآن.</p>${ppButtons("نعم، تم الصرف الفعلي")}`,
   );
   ppBusy($("#ppok"), async () => {
-    await wfRpc("app_fulfillment_dispatch", {
-      p_task: t.id,
-      p_items: items,
-      p_request: req,
-    });
+    try{await wfRpc("app_fulfillment_confirm", {
+      p_task: t.id,p_item:items?.[0]?.item_id||null,p_revision:t.revision,p_request:req,
+    })}catch(e){if(String(e.message).includes('التكليف اتعدل')){await wfOpenTask(t.id);toast(e.message,true);return}throw e}
     closeSheet();
     toast("اتسجل الصرف واتحدث المخزون");
     await wfRefreshStock();
@@ -434,7 +430,7 @@ function wfLinesEditor(
 async function wfTransferForm(){if(S.view==='dispatch_plan'||S.view==='move'&&S.tab.k==='issue')return vIssue();return goPage('dispatch_plan')}
 async function vOrders() {
   const host = $("#main");
-  host.innerHTML = `<div class="row pghead"><h2 class="sp">طلبات الأونلاين</h2><button class="chip" id="wfrefresh">تحديث</button>${canEdit("ord") ? '<button class="btn" id="wfneworder">طلب واتساب / ماسنجر</button>' : ""}${canDel("dispatch_plan") ? '<button class="chip" id="wfoconfig">إعداد التجهيز</button>' : ""}</div><div class="row wf-filters"><label>المصدر<select id="wfosource"><option value="">كل الأونلاين</option>${Object.entries(
+  host.innerHTML = `<div class="row pghead"><h2 class="sp">طلبات الأونلاين</h2><button class="chip" id="wfrefresh">تحديث</button>${canAct("online_add") ? '<button class="btn" id="wfneworder">طلب واتساب / ماسنجر</button>' : ""}${canAct("dispatch_config") ? '<button class="chip" id="wfoconfig">إعداد التجهيز</button>' : ""}</div><div class="row wf-filters"><label>المصدر<select id="wfosource"><option value="">كل الأونلاين</option>${Object.entries(
     WF_CHANNEL,
   )
     .map(([k, v]) => `<option value="${k}">${v}</option>`)
@@ -583,7 +579,7 @@ function wfOrderSheets(orders) {
 async function wfOpenOrder(o) {
   ppSheetOpen(
     "طلب أونلاين",
-    `<h2>طلب #${num(o.order_no)} · ${esc(WF_CHANNEL[o.channel])}</h2><p>${esc(o.name)} · <bdi dir="ltr">${esc(o.phone)}</bdi>${o.phone_alt ? ' / <bdi dir="ltr">' + esc(o.phone_alt) + "</bdi>" : ""}<br>${esc(o.governorate)} · ${esc(o.address)}</p>${(o.items || []).map((i) => `<div class="row"><span class="sp">${wfLineName(i)} × ${num(i.qty)}</span><b>${money2(i.line_total)}</b></div>`).join("")}${(o.gifts || []).map((g) => `<p>🎁 ${esc(g.name)} × ${num(g.qty)}</p>`).join("")}<p>المنتجات ${money2(o.subtotal)} · الخصم ${money2(o.discount)} · الشحن ${money2(o.shipping)}${Number(o.cashback_used) ? " · استخدام كاش باك " + money2(o.cashback_used) : ""}<br><b>الإجمالي ${money2(o.total)}</b></p>${o.note ? "<p>" + esc(o.note) + "</p>" : ""}<p>${wfTracking(o)}</p><div class="wf-actions"><button class="btn ghost" id="wforeceipt">عرض / طباعة الطلب</button>${can("collect")?'<button class="chip" id="wfocollect">التحصيل الفعلي</button>':""}${o.task ? '<button class="btn ghost" id="wfotask">متابعة التجهيز والتتبع</button>' : ""}${canEdit("ord") && (["new", "confirmed"].includes(o.status) || (o.status === "out_for_delivery" && !o.sale_id)) ? '<button class="btn ghost" id="wfoassign">اختيار / تغيير موظف التجهيز</button>' : ""}${canEdit("ord") && o.status === "new" ? '<button class="btn" id="wfoconfirm">اعتماد الطلب للتجهيز</button>' : ""}${canEdit("ord") && o.status === "out_for_delivery" && o.sale_id ? '<button class="btn" id="wfodeliver">تأكيد تسليم العميل</button>' : ""}${canEdit("ord") && ["new", "confirmed", "out_for_delivery"].includes(o.status) ? '<button class="btn danger" id="wfocancel">إلغاء الطلب</button>' : ""}</div><button class="btn ghost" data-x>إغلاق</button>`,
+    `<h2>طلب #${num(o.order_no)} · ${esc(WF_CHANNEL[o.channel])}</h2><p>${esc(o.name)} · <bdi dir="ltr">${esc(o.phone)}</bdi>${o.phone_alt ? ' / <bdi dir="ltr">' + esc(o.phone_alt) + "</bdi>" : ""}<br>${esc(o.governorate)} · ${esc(o.address)}</p>${(o.items || []).map((i) => `<div class="row"><span class="sp">${wfLineName(i)} × ${num(i.qty)}</span><b>${money2(i.line_total)}</b></div>`).join("")}${(o.gifts || []).map((g) => `<p>🎁 ${esc(g.name)} × ${num(g.qty)}</p>`).join("")}<p>المنتجات ${money2(o.subtotal)} · الخصم ${money2(o.discount)} · الشحن ${money2(o.shipping)}${Number(o.cashback_used) ? " · استخدام كاش باك " + money2(o.cashback_used) : ""}<br><b>الإجمالي ${money2(o.total)}</b></p>${o.note ? "<p>" + esc(o.note) + "</p>" : ""}<p>${wfTracking(o)}</p><div class="wf-actions"><button class="btn ghost" id="wforeceipt">عرض / طباعة الطلب</button>${can("collect")?'<button class="chip" id="wfocollect">التحصيل الفعلي</button>':""}${o.task ? '<button class="btn ghost" id="wfotask">متابعة التجهيز والتتبع</button>' : ""}${canAct("online_manage") && (["new", "confirmed"].includes(o.status) || (o.status === "out_for_delivery" && !o.sale_id)) ? '<button class="btn ghost" id="wfoassign">اختيار / تغيير موظف التجهيز</button>' : ""}${canAct("online_manage") && o.status === "new" ? '<button class="btn" id="wfoconfirm">اعتماد الطلب للتجهيز</button>' : ""}${canAct("online_manage") && o.status === "out_for_delivery" && o.sale_id ? '<button class="btn" id="wfodeliver">تأكيد تسليم العميل</button>' : ""}${canAct("online_cancel") && ["new", "confirmed", "out_for_delivery"].includes(o.status) ? '<button class="btn danger" id="wfocancel">إلغاء الطلب</button>' : ""}</div><button class="btn ghost" data-x>إغلاق</button>`,
   );
   if($("#wfocollect"))$("#wfocollect").onclick=()=>collectionOrder(o.id);
   $("#wforeceipt").onclick = () => {

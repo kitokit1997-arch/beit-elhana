@@ -112,6 +112,7 @@ function saleBasketProblem(cart = S.cart, gifts = S.gifts, loc = S.loc) {
   return "";
 }
 function saleAddState(id, gift = false) {
+  if((gift&&!canEdit("sell")&&!canAct("online_add"))||(!gift&&!(onlineCart()?canAct("online_add"):canAct("sale_add"))))return{ok:false,reason:"غير مسموح بتسجيل هذا المصدر"};
   if (!SS.ready || SS.key !== salesStockKey() || SS.error)
     return { ok: false, reason: SS.error || "جاري تحديث الأرصدة والعروض" };
   const cart = new Map(S.cart),

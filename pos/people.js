@@ -8,6 +8,9 @@ const PERM_SECTIONS=[
   ["الإدارة",["jobs","disc","zones","set","notif"]]
 ];
 const PERM_T={collect:"التحصيل والحسابات الفعلية",valuation:"تقييم المخزون بسعر البيع",prints:"المطبوعات والاستيكرات",work:"مهام العمل وتحميل الأجور",sell:"بيع",ord:"طلبات الأونلاين",dispatch_plan:"إنشاء وإدارة تكليفات الصرف",online_rep:"تقارير الأونلاين",costs:"تكاليف المنتجات وتقييم المخزون",branch_fin:"حسابات الفروع والعروض",move_recv:"استلام",move_issue:"صرف",move_ret:"مرتجع",stock:"مخزوني",all:"كل المخازن",prod:"الأصناف",sup:"الموردين",review:"عكس إذن",cust:"العملاء",revs:"آراء العملاء",fb:"الشكاوى والاقتراحات",exp:"المصروفات",wd:"المسحوبات",rep:"التقارير",log:"سجل الحركة",people:"الموظفين",jobs:"الوظايف والصلاحيات",disc:"الخصومات",zones:"أسعار الشحن",set:"الإعدادات",notif:"الإشعارات"};
+const ACTION_RULES={"sale_add": ["sell", 2], "sale_edit": ["rep", 2], "sale_void": ["rep", 3], "online_add": ["ord", 2], "online_manage": ["ord", 2], "online_cancel": ["ord", 2], "online_track": ["ord", 2], "dispatch_add": ["dispatch_plan", 2], "dispatch_edit": ["dispatch_plan", 2], "dispatch_cancel": ["dispatch_plan", 2], "dispatch_correct": ["dispatch_plan", 3], "dispatch_config": ["dispatch_plan", 3], "task_execute": [null, 0], "task_track": [null, 0], "export_data": [null, 0], "sale_backdate": ["rep", 2]};
+Object.assign(PERM_T,{"sale_add": "تسجيل بيع فرع", "sale_edit": "تعديل فاتورة مسجلة", "sale_void": "إلغاء فاتورة مسجلة", "online_add": "إنشاء طلب واتساب / ماسنجر", "online_manage": "اعتماد وإسناد ومتابعة طلب أونلاين", "online_cancel": "إلغاء طلب أونلاين", "online_track": "تعديل بيانات تتبع الأونلاين", "dispatch_add": "إنشاء تكليف صرف للفروع", "dispatch_edit": "تعديل كميات التكليف وإعادة إسناده", "dispatch_cancel": "إلغاء المتبقي من التكليف", "dispatch_correct": "تصحيح كمية تم صرفها فعليًا", "dispatch_config": "إعداد مخزن ومسؤول التجهيز", "task_execute": "تأكيد تنفيذ التكليفات المسندة فقط", "task_track": "تعديل التتبع للتكليف المسند", "export_data": "تصدير التقارير والقوائم", "sale_backdate": "تغيير تاريخ فاتورة مسجلة"});
+PERM_SECTIONS.push(["أفعال مستقلة — ممنوع أو مسموح",Object.keys(ACTION_RULES)]);
 const PERM_LV=["مخفية","يشوف بس","يشوف ويعدّل","يشوف ويعدّل ويحذف"];
 const pplF={q:"",job:"",loc:"",st:""};
 let ppList=[],ppJobs=[],ppSeq=0;
@@ -53,8 +56,10 @@ function ppBusy(btn,fn){
 /* قبل تحديث القاعدة مفيش صلاحية خصومات، ولو اتبعتت الحفظ كله بيترفض */
 const permKeys=()=>Object.keys(PERM_T).filter(k=>k!=="disc"||hasDisc());
 function ppPermEditor(host,perms){
-  host.innerHTML=PERM_SECTIONS.map(([t,keys])=>`<div class="pp-sec">${esc(t)}</div>`+keys.filter(k=>permKeys().includes(k)).map(k=>`<fieldset class="pp-perm"><legend>${esc(PERM_T[k])}</legend>${k==="dispatch_plan"?'<p class="muted">المستوى 2: إنشاء التكليف وإسناده وإلغاء المتبقي. المستوى 3: تصحيح الكميات المنصرفة وإعداد مسؤول التجهيز. الموظف المكلف يؤكد الصرف من مهامه بدون صلاحية عامة.</p>':""}<div>${PERM_LV.map((l,i)=>`<label><input type="radio" name="pm_${k}" value="${i}" ${Number(perms[k]||0)===i?"checked":""}><span>${l}</span></label>`).join("")}</div></fieldset>`).join("")).join("");
-  return ()=>Object.fromEntries(permKeys().map(k=>[k,Number(host.querySelector(`[name="pm_${k}"]:checked`).value)]));
+  host.innerHTML='<p class="muted">الصلاحية العامة تتيح الصفحة، والأفعال المستقلة تحدد المسموح داخلها. رؤية تكلفة المنتجات تحتاج صلاحية التكاليف أو حسابات الفروع. تفعيل فعل يفعّل مستوى الصفحة اللازم، وإخفاء الصفحة يلغي أفعالها.</p>'+PERM_SECTIONS.map(([t,keys])=>`<div class="pp-sec">${esc(t)}</div>`+keys.filter(k=>permKeys().includes(k)).map(k=>{const action=k in ACTION_RULES,levels=action?['ممنوع','مسموح']:PERM_LV;return `<fieldset class="pp-perm"><legend>${esc(PERM_T[k])}</legend><div>${levels.map((l,i)=>`<label><input type="radio" name="pm_${k}" value="${i}" ${(action?(Number(perms[k]||0)>0?1:0):Number(perms[k]||0))===i?'checked':''}><span>${l}</span></label>`).join('')}</div></fieldset>`}).join('')).join('');
+  const get=k=>Number(host.querySelector(`[name="pm_${k}"]:checked`)?.value||0),set=(k,v)=>{const el=host.querySelector(`[name="pm_${k}"][value="${v}"]`);if(el)el.checked=true};
+  host.querySelectorAll('input').forEach(e=>e.onchange=()=>{const k=e.name.slice(3),rule=ACTION_RULES[k];if(rule&&get(k)>0&&rule[0])set(rule[0],Math.max(get(rule[0]),rule[1]));if(!rule)for(const [a,[page,min]]of Object.entries(ACTION_RULES))if(page===k&&get(k)<min)set(a,0)});
+  return ()=>Object.fromEntries(permKeys().map(k=>[k,get(k)]));
 }
 
 /* ---------- قائمة الموظفين ---------- */

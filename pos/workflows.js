@@ -9,7 +9,7 @@ async function workflowDefaultWarehouse(previous,who,channel,location){
  return true;
 }
 async function workflowStartOnline(channel = "whatsapp") {
-  if (!canEdit("ord"))
+  if (!canAct("online_add"))
     return toast("تسجيل الطلب يحتاج صلاحية طلبات الأونلاين", true);
   const previous=S.saleChannel,who=S.me.user_id,location=S.loc,origin=S.view;
   S.campaignID=null;if(typeof CAMP!=="undefined")CAMP.sig="";
@@ -22,8 +22,8 @@ async function workflowStartOnline(channel = "whatsapp") {
 }
 async function workflowSourceChanged(channel,from=S.saleChannel) {
   if (
-    (channel === "branch" && !canEdit("sell")) ||
-    (channel !== "branch" && !canEdit("ord"))
+    (channel === "branch" && !canAct("sale_add")) ||
+    (channel !== "branch" && !canAct("online_add"))
   ) {
     toast("تسجيل الطلب يحتاج صلاحية الأونلاين", true);
     return mountSellTools();
@@ -48,7 +48,7 @@ async function vIssue() {
   $("#issuefollow").onclick = () => wfTasksPage(true);
   mvHistory("issue");
   const form = $("#issueform");
-  if (!canEdit("dispatch_plan")) {
+  if (!canAct("dispatch_add")) {
     form.innerHTML =
       "<p>حسابك للعرض فقط. إنشاء الصرف يحتاج صلاحية تكليفات الصرف من الإدارة.</p>";
     return;
@@ -114,7 +114,7 @@ async function vIssue() {
 }
 async function workflowCheckout() {
   if (!S.cart.size) return;
-  if (!canEdit("ord")) return toast("غير مسموح بتسجيل الأونلاين", true);
+  if (!canAct("online_add")) return toast("غير مسموح بتسجيل الأونلاين", true);
   const seq=++WO.seq,who=S.me.user_id,channel=S.saleChannel;
   const sig = JSON.stringify([...S.cart]),c=S.cust||{};
   let base=cartNums();

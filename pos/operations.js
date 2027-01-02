@@ -5,10 +5,10 @@ const supplierMatch=(id,supplier)=>!supplier||(S.inventorySups?.items||[]).some(
 function mountSellTools(){
   const host=$("#selltools");if(!host)return;
   const c=S.cust;
-  host.innerHTML=`<section class="card sell-tools"><label>مصدر البيع<select id="salechannel">${Object.entries(SALE_CHANNELS).filter(([k])=>k!=="website").map(([k,t])=>`<option value="${k}" ${(S.saleChannel||"branch")===k?"selected":""}>${t}</option>`).join("")}</select></label><small class="muted">بيع الفرع يتسجل فورًا. واتساب وماسنجر يفتحوا نموذج طلب للتجهيز والشحن.</small>
+  host.innerHTML=`<section class="card sell-tools"><label>مصدر البيع<select id="salechannel">${Object.entries(SALE_CHANNELS).filter(([k])=>k!=="website"&&(k==="branch"?canAct("sale_add"):canAct("online_add"))).map(([k,t])=>`<option value="${k}" ${(S.saleChannel||"branch")===k?"selected":""}>${t}</option>`).join("")}</select></label><small class="muted">بيع الفرع يتسجل فورًا. واتساب وماسنجر يفتحوا نموذج طلب للتجهيز والشحن.</small>
   <div class="row"><input type="search" id="sellcustomer" placeholder="تليفون العميل أو كوده أو رابط QR" aria-label="تليفون العميل أو كوده أو رابط QR"><button class="chip" id="sellfind">بحث</button><button class="chip" id="sellqr" aria-label="مسح QR العميل">${ic.qr}</button></div>
   <div id="sellcustinfo" aria-live="polite">${c?.id?`<b>${esc(c.name)}</b> · <bdi dir="ltr">${esc(c.phone||"")}</bdi> · ${esc(c.code||"")} <button class="chip" id="sellcustclear">شيل العميل</button>`:"اختار العميل قبل إضافة المنتجات علشان مشترياته ونقاطه تتسجل على حسابه."}</div></section>`;
-  $('#salechannel').onchange=e=>{const value=e.target.value,previous=S.saleChannel,me=S.me;if((value==='branch'&&!canEdit('sell'))||(value!=='branch'&&!canEdit('ord'))){toast('غير مسموح بتسجيل هذا المصدر',true);return mountSellTools()}if(typeof workflowSourceChanged==='function')return workflowSourceChanged(value);S.saleChannel=value;S.saleReq=null;SS.ready=false;drawCart();const seq=mountSellTools.sourceSeq=(mountSellTools.sourceSeq||0)+1;extras().then(()=>{if(S.me===me&&S.view==='sell'&&mountSellTools.sourceSeq===seq)return workflowSourceChanged(value,previous)},err=>toast(err.message,true))};
+  $('#salechannel').onchange=e=>{const value=e.target.value,previous=S.saleChannel,me=S.me;if((value==='branch'&&!canAct('sale_add'))||(value!=='branch'&&!canAct('online_add'))){toast('غير مسموح بتسجيل هذا المصدر',true);return mountSellTools()}if(typeof workflowSourceChanged==='function')return workflowSourceChanged(value);S.saleChannel=value;S.saleReq=null;SS.ready=false;drawCart();const seq=mountSellTools.sourceSeq=(mountSellTools.sourceSeq||0)+1;extras().then(()=>{if(S.me===me&&S.view==='sell'&&mountSellTools.sourceSeq===seq)return workflowSourceChanged(value,previous)},err=>toast(err.message,true))};
   if(typeof campaignPaint==="function")campaignPaint();
   if($("#sellcustclear"))$("#sellcustclear").onclick=dropCust;
   const choose=async q=>{const k=await findCust(q);if(!k)return false;await setCust(k);return "العميل: "+k.name};
@@ -27,6 +27,7 @@ function mountSellTools(){
   $("#sellfind").onclick=search;$("#sellcustomer").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();search()}};
 }
 function voidSaleDialog(id,sale,done){
+  if(!canAct("sale_void"))return toast("غير مسموح بإلغاء الفاتورة",true);
   closeSheet();
   ppSheetOpen("إلغاء الفاتورة",`<h2>إلغاء الفاتورة</h2><p>فاتورة <bdi dir="ltr">${esc(String(id).slice(-6).toUpperCase())}</bdi> · ${money2(sale.total)}</p><p>هيتم إلغاء صافي البيع والمرتجعات التابعة، ورجوع الكميات المتبقية مرة واحدة. أصل الفاتورة وسبب الإلغاء محفوظين للمراجعة.</p><label>سبب الإلغاء<textarea id="voidreason" maxlength="500" placeholder="مثال: فاتورة تجربة، أو تسجيل مكرر"></textarea></label>${ppButtons("تأكيد إلغاء الفاتورة")}`);
   ppBusy($("#ppok"),async()=>{const reason=$("#voidreason").value.trim();if(reason.length<3)throw new Error("اكتب سبب الإلغاء");await ppRpc("app_sale_void",{p_sale:id,p_reason:reason});closeSheet();toast("اتلغت الفاتورة واتحدث صافي المخزون والحسابات");await done()});

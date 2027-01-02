@@ -4,7 +4,7 @@ const EX_LABELS={id:"رقم السجل",created_at:"التاريخ",location_id:
 const exLabels=keys=>keys.map(k=>EX_LABELS[k]||k);
 const EX_IC='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>';
 function exportMount(host,get){
-  if(!host)return;let b=host.querySelector(':scope > [data-export]');
+  if(!host||!canAct("export_data"))return;let b=host.querySelector(':scope > [data-export]');
   if(!b){b=document.createElement('button');b.type='button';b.className='chip';b.dataset.export='1';b.innerHTML=EX_IC+' تصدير';host.append(b)}
   b.onclick=()=>exportDialog(get);
 }
@@ -56,6 +56,8 @@ async function exImages(sheets){
   if(files.length===1)exDownload(new Blob([files[0][1]],{type:'image/png'}),'beit-elhana-report.png');else exDownload(exZip(files),'beit-elhana-report-images.zip');
 }
 async function exportDialog(get){
+  if(!canAct('export_data'))return toast('غير مسموح بتصدير البيانات',true);
+  try{const r=await sb.rpc('app_export_authorize');if(r.error||r.data!==true)throw r.error||new Error('غير مسموح بتصدير البيانات')}catch(e){return toast(e.message,true)}
   ppSheetOpen('تصدير البيانات','<h2>تصدير البيانات</h2><div id="exstate">جاري تجهيز كل الصفوف المطابقة للفلاتر...</div><button class="btn ghost" data-x>رجوع</button>');
   const host=$('#exstate');
   try{const sheets=await get();if(!host.isConnected)return;if(!sheets?.length)throw new Error('مفيش بيانات للتصدير');
@@ -92,6 +94,7 @@ function employeeExport(st){
   return tables;
 }
 function exportCenter(){
+  if(!canAct("export_data"))return toast("غير مسموح بتصدير البيانات",true);
   const choices=[['financial','الحسابات وتفاصيل الفترة الكاملة',can('rep')],['fulfillment','تكليفات الصرف والتجهيز',!!S.me],['online','تقارير الأونلاين حسب المصدر',can('rep')||can('online_rep')],['onlineorders','طلبات الأونلاين',can('ord')],['sales','مبيعات ومرتجعات الفترة',can('rep')],['stock','كل أرصدة الفروع المسموح بها',can('all')||can('stock')],['products','كل الأصناف',can('prod')],['suppliers','الأصناف والأرصدة لكل مورد',can('sup')||can('all')],['customers','العملاء',can('cust')],['pay','كشف مرتبات الموظفين',isMgr()],['expenses','المصروفات',can('exp')]].filter(x=>x[2]);
   ppSheetOpen('مركز التصدير',`<h2>مركز التصدير</h2><p>اختار قائمة واحدة أو عدة قوائم؛ Excel يجمعها في ملف واحد بأوراق منفصلة.</p><label>من<input type="date" id="exfrom" value="${cairoDay(0).slice(0,8)}01"></label><label>إلى<input type="date" id="exto" value="${cairoDay(0)}"></label><div class="ex-all-select">${choices.map(([k,t])=>`<label><input type="checkbox" value="${k}" name="exkind"> ${t}</label>`).join('')}</div><button class="chip" id="excheckall">اختيار الكل</button><div class="muted">المرتبات للشهر المختار في «من». بيانات العملاء والموظفين متاحة حسب صلاحيات حسابك.</div>${ppButtons('تجهيز التصدير')}`);
   $('#excheckall').onclick=()=>document.querySelectorAll('[name=exkind]').forEach(c=>c.checked=true);
