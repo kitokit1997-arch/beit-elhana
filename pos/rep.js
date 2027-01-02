@@ -313,7 +313,7 @@ async function rpDayCmp(net,bills){
 }
 /* الفلاتر بتغيّر طرق الدفع والقايمة. الرقم الكبير فوق لليوم كله */
 function drawBills(){
-  const {rows:all,payErr}=rp.day,ed=canEdit("rep"),multi=!repState.loc&&myLocs().length>1;
+  const {rows:all,payErr}=rp.day,ed=(canAct("sale_edit")||canAct("sale_void")),multi=!repState.loc&&myLocs().length>1;
   const l=all.filter(r=>(payErr||!dayState.pay||r.pay===dayState.pay)&&(!dayState.emp||r.employee===dayState.emp)),tot=rpSum(l,"total");
   const pay=[...Object.entries(PAY),["none","مش مسجلة"]].map(([k,t])=>{const x=l.filter(r=>r.pay===k);return {k,t,n:x.length,v:rpSum(x,"total")}}).filter(x=>x.n);
   const host=$("#rppay");

@@ -61,10 +61,11 @@ const jbChip=lv=>`<span class="jb-lv lv${lv}">${JB_LV[lv][1]}<b>${JB_LV[lv][0]}<
 async function vJobs(){
   if(!can("jobs"))return adNo();
   const seq=++jb.seq,mgr=isMgr();
-  $("#main").innerHTML=`<div id="jbroot"><div class="row pghead lk-head"><h2 class="sp">الوظايف والصلاحيات</h2>${mgr?`<button type="button" class="btn" id="jbnew" disabled>+ وظيفة</button>`:""}</div>
+  $("#main").innerHTML=`<div id="jbroot"><div class="row pghead lk-head"><h2 class="sp">الوظايف والصلاحيات</h2>${mgr?`<button type="button" class="chip" id="jbaudit">سجل الصلاحيات</button><button type="button" class="btn" id="jbnew" disabled>+ وظيفة</button>`:""}</div>
     <div class="jb-key"><span class="jb-keyt">${mgr?"كل ضغطة على الخانة بتجيب اللي بعدها، والحفظ لوحده":"للعرض بس. المدير هو اللي بيعدّل"}</span><span class="jb-keys">${JB_LV.map((x,i)=>`<span title="${x[2]}">${jbChip(i)}</span>`).join(`<i aria-hidden="true">←</i>`)}</span></div>
     <div id="jbl"><div class="ad-sk" aria-label="جاري التحميل"></div></div>
     <div class="ad-bar" id="jbbar" hidden></div></div>`;
+  if($("#jbaudit"))$("#jbaudit").onclick=accessAudit;
   jbBar();
   /* حفظ لسه شغال من قبل كده: الجدول يستناه عشان ما يقراش القيمة القديمة */
   jbFlush();await jb.q;
@@ -96,16 +97,17 @@ function jbCell(j,k){
   if(j.key==="gm")return `<td><span class="jb-lv lv3 jb-gm" aria-label="المدير العام: كل حاجة">${adIc.lock}<b>كامل</b></span></td>`;
   const lv=jbLv(j,k);
   if(!isMgr())return `<td>${jbChip(lv)}</td>`;
+  if(k in ACTION_RULES)return `<td><button type="button" class="jb-c" data-j="${esc(j.key)}" data-k="${k}">${lv>0?"مسموح":"ممنوع"}</button></td>`;
   return `<td><button type="button" class="jb-c" data-j="${esc(j.key)}" data-k="${k}" aria-label="${esc(PERM_T[k]+"، "+j.name+": "+JB_LV[lv][2]+". اضغط للي بعده")}">${jbChip(lv)}</button></td>`;
 }
 function jbPaintCell(j,k){
   const b=[...document.querySelectorAll(`#jbl [data-k="${k}"]`)].find(x=>x.dataset.j===j.key);if(!b)return;
-  const lv=jbLv(j,k);b.innerHTML=jbChip(lv);
+  const lv=jbLv(j,k);b.innerHTML=k in ACTION_RULES?(lv>0?"مسموح":"ممنوع"):jbChip(lv);
   b.setAttribute("aria-label",PERM_T[k]+"، "+j.name+": "+JB_LV[lv][2]+". اضغط للي بعده");
 }
 function jbTap(key,k){
   const j=jbJob(key);if(!j||!isMgr()||key==="gm")return;
-  jbPut(j,k,(jbLv(j,k)+1)%4,JB_WAIT);
+  jbPut(j,k,k in ACTION_RULES?(jbLv(j,k)>0?0:1):(jbLv(j,k)+1)%4,JB_WAIT);
 }
 function jbPut(j,k,lv,wait,undo=false){
   const id=j.key+"|"+k,e=jb.cur.get(id)||{j,k,t:0};

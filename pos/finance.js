@@ -278,7 +278,7 @@ function finContent() {
               finMoney(s.discount_amount),
               finMoney(s.shipping),
               finMoney(s.total),
-              `<button class="chip" data-finbill="${esc(s.id)}">فتح</button>${canEdit("rep") ? `<button class="chip" data-finedit="${esc(s.id)}">تعديل / إلغاء</button>` : ""}`,
+              `<button class="chip" data-finbill="${esc(s.id)}">فتح</button>${(canAct("sale_edit")||canAct("sale_void")) ? `<button class="chip" data-finedit="${esc(s.id)}">تعديل / إلغاء</button>` : ""}`,
             ]),
           ),
         $("#finrows"),
