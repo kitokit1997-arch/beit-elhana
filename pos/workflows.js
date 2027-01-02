@@ -1,19 +1,26 @@
 /* Shared catalogue workflows. Source selection retains the existing basket. */
-const WO = { draft: null };
+const WO = { draft: null, seq: 0 };
+async function workflowDefaultWarehouse(previous,who,channel,location){
+ if(['whatsapp','facebook'].includes(previous))return;
+ SS.ready=false;paintSteps();
+ const cfg=await wfRpc('app_fulfillment_config');
+ if(S.me?.user_id!==who||S.saleChannel!==channel)return false;
+ if(S.loc===location)S.loc=WO.draft?.location||cfg.warehouse||location;
+ return true;
+}
 async function workflowStartOnline(channel = "whatsapp") {
   if (!canEdit("ord"))
     return toast("تسجيل الطلب يحتاج صلاحية طلبات الأونلاين", true);
+  const previous=S.saleChannel,who=S.me.user_id,location=S.loc,origin=S.view;
   S.campaignID=null;if(typeof CAMP!=="undefined")CAMP.sig="";
   S.saleChannel = channel;
   S.saleReq = null;
   S.srvNum = null;
-  if (S.view !== "sell") goPage("sell");
-  else {
-    mountSellTools();
-    drawCart();
-  }
+  try{if(await workflowDefaultWarehouse(previous,who,channel,location)===false)return}catch(e){SS.ready=false;SS.error='تعذر تحميل مخزن الأونلاين';toast(e.message,true);return}
+  if(S.me?.user_id!==who||S.view!==origin||S.saleChannel!==channel)return;
+  if (S.view !== "sell") goPage("sell");else vSell();
 }
-function workflowSourceChanged(channel) {
+async function workflowSourceChanged(channel,from=S.saleChannel) {
   if (
     (channel === "branch" && !canEdit("sell")) ||
     (channel !== "branch" && !canEdit("ord"))
@@ -21,13 +28,16 @@ function workflowSourceChanged(channel) {
     toast("تسجيل الطلب يحتاج صلاحية الأونلاين", true);
     return mountSellTools();
   }
+  const previous=from,who=S.me.user_id,location=S.loc,origin=S.view;
   S.campaignID=null;if(typeof CAMP!=="undefined")CAMP.sig="";
   S.saleChannel = channel;
   S.saleReq = null;
   S.srvNum = null;
   if(WO.draft){WO.draft.channel=channel;WO.draft.request=uid()}
-  drawCart();
-  mountSellTools();
+  SS.ready=false;drawCart();mountSellTools();
+  try{if(channel!=='branch'&&await workflowDefaultWarehouse(previous,who,channel,location)===false)return}catch(e){SS.error='تعذر تحميل مخزن الأونلاين';toast(e.message,true);return}
+  if(S.me?.user_id!==who||S.view!==origin||S.saleChannel!==channel)return;
+  vSell();
 }
 async function vIssue() {
   const h = $("#main"),
@@ -105,6 +115,7 @@ async function vIssue() {
 async function workflowCheckout() {
   if (!S.cart.size) return;
   if (!canEdit("ord")) return toast("غير مسموح بتسجيل الأونلاين", true);
+  const seq=++WO.seq,who=S.me.user_id,channel=S.saleChannel;
   const sig = JSON.stringify([...S.cart]),c=S.cust||{};
   let base=cartNums();
   if (!WO.draft)
@@ -122,7 +133,7 @@ async function workflowCheckout() {
       discount_kind: "amount",
       note: "",
       person: "",
-      location: "",
+      location: S.loc,
       pay_method: "cash",
     };
   const d = WO.draft;
@@ -147,8 +158,13 @@ async function workflowCheckout() {
       wfRpc("app_fulfillment_people"),
     ]);
     d.person = d.person || cfg.assignee || "";
-    d.location = d.location || cfg.warehouse;
+    d.location = S.loc;
+    if(S.me?.user_id!==who||S.view!=="sell"||S.saleChannel!==channel||seq!==WO.seq)return;
+    await salesStockSync(true);
+    base=cartNums();
     const quote=await wfRpc("app_branch_offer_quote",{p_location:d.location,p_items:[...S.cart].map(([product_id,qty])=>({product_id,qty})),p_channel:S.saleChannel,p_campaign:d.location===S.loc?S.campaignID||null:null});
+    if(S.me?.user_id!==who||S.saleChannel!==channel||S.loc!==d.location||seq!==WO.seq)return;
+    salesOffersAccept(quote);
     d.offer=quote.selected||null;d.campaign_id=d.offer?.id||null;
     const cut=Number(d.offer?.discount||0),minimum=Math.max(base.sub-base.total,cut);
     if(d.discount_kind==='amount' && (Number(d.discount)===d.autoDiscount||Number(d.discount)<minimum))d.discount=minimum;
@@ -188,7 +204,7 @@ async function workflowCheckout() {
         total();
       };
     }
-    $("#wonlocation").onchange=()=>{d.location=$("#wonlocation").value;d.request=uid();workflowCheckout()};
+    $("#wonlocation").onchange=()=>{S.loc=d.location=$("#wonlocation").value;d.request=uid();S.saleReq=null;S.campaignID=null;CAMP.sig="";closeSheet();vSell();workflowCheckout()};
     const total = () => {
       const raw = Number(d.discount) || 0,
         disc =
@@ -234,12 +250,18 @@ async function workflowCheckout() {
       } else giftClick(e, workflowCheckout);
     };
     ppBusy($("#ppok"), async () => {
+      const box=$('#sh .box'),request=d.request,content=JSON.stringify([S.loc,S.saleChannel,[...S.cart],[...S.gifts]]);box.inert=true;SS.saving=true;
+      try{
+      const retry=d.sentRequest===d.request;
+      if(!retry){const oldTotal=d.total;await salesPreflight();const fresh=await wfRpc('app_branch_offer_quote',{p_location:d.location,p_items:[...S.cart].map(([product_id,qty])=>({product_id,qty})),p_channel:S.saleChannel,p_campaign:d.campaign_id||null});if(Number(cartNums().sub)!==Number(base.sub)||JSON.stringify(fresh.selected||null)!==JSON.stringify(d.offer||null)){await workflowCheckout();throw new Error('الأسعار أو العرض اتغيروا؛ راجع الطلب ثم أكّد مرة أخرى')}if(d.total!==oldTotal)throw new Error('الإجمالي اتغير؛ راجع الطلب')}
       if (
         !(d.total >= 0) ||
         d.discount_amount < 0 ||
         d.discount_amount > base.sub
       )
         throw new Error("راجع الخصم والإجمالي");
+      if(S.me?.user_id!==who||WO.draft!==d||d.request!==request||JSON.stringify([S.loc,S.saleChannel,[...S.cart],[...S.gifts]])!==content)throw new Error('محتوى الطلب اتغير؛ راجعه قبل التأكيد');
+      d.sentRequest=request;
       const id = await wfRpc("app_online_order_create", {
         p: {
           channel: S.saleChannel,
@@ -262,6 +284,7 @@ async function workflowCheckout() {
         p_assignee: d.person || null,
         p_request: d.request,
       });
+      if(S.me?.user_id!==who||WO.draft!==d||d.request!==request)return;
       closeSheet();
       S.cart.clear();
       S.gifts.clear();
@@ -273,6 +296,7 @@ async function workflowCheckout() {
       drawCart();
       toast("اتسجل الطلب واترسل للتجهيز بدون خصم مخزون");
       goPage("ord");
+      }finally{SS.saving=false;if(box.isConnected)box.inert=false}
     });
   } catch (e) {
     toast(e.message, true);

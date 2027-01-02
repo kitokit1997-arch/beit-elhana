@@ -1,9 +1,9 @@
 /* ---------- مكونات مشتركة: صف المنتج، القايمة، الأصناف المختارة، التبويبات ---------- */
 /* صف واحد لكل منتج. act (زي 'data-add') بيخلي الصورة والاسم والكيو آر زرار واحد قيمته رقم المنتج. من غيره الكيو آر بيفتح الملصق */
-function prodRow(p,{right="",sub="",cls="",act=""}={}){
+function prodRow(p,{right="",sub="",cls="",act="",disabled=false}={}){
   const qr=`${qrOf(p.code)}<b dir="ltr">${esc(p.code)}</b>`,
     main=`<span class="ppic">${img(p)}</span><span class="pinf"><b class="pnm">${esc(p.name)}</b>${p.size_label?`<span class="psz">${esc(p.size_label)}</span>`:""}<span class="ppr">${p.price==null?"من غير سعر":money2(p.price)}</span>${sub?`<span class="psub">${sub}</span>`:""}</span>`;
-  return `<div class="prow ${cls}" data-id="${esc(p.id)}">${act?`<button type="button" class="pmain" ${act}="${esc(p.id)}">${main}<span class="pqr">${qr}</span></button>`
+  return `<div class="prow ${cls}" data-id="${esc(p.id)}">${act?`<button type="button" class="pmain" ${disabled?'disabled aria-disabled="true"':''} ${act}="${esc(p.id)}">${main}<span class="pqr">${qr}</span></button>`
     :`<div class="pmain">${main}<button type="button" class="pqr" data-label="${esc(p.id)}" aria-label="كيو آر ${esc(p.name)}، كود ${esc(p.code)}">${qr}</button></div>`}${right?`<div class="pright">${right}</div>`:""}</div>`;
 }
 /* رسم قايمة طويلة بسرعة: الصف اللي ما اتغيرش بيفضل مكانه، والجديد بيتبني اللي باين منه الأول والباقي على دفعات */
@@ -37,11 +37,11 @@ function prodList(host,o){
   <div class="plx"></div><div class="cats ${o.stickyTop===false?"flow":""}" role="group" aria-label="الأقسام"></div><div class="plist"></div>`;
   const inp=host.querySelector(".search input"),chips=host.querySelector(".cats"),box=host.querySelector(".plist");
   const cs=[...new Set(o.pool().map(p=>p.category).filter(Boolean))],list=[["","الكل"],...(cs.includes(PROMO)?[[PROMO,"العروض"]]:[]),...cs.filter(c=>c!==PROMO).map(c=>[c,c])];
-  const pick=(p,el)=>{const r=o.onPick(p,el);return r!==false};
+  const pick=(p,el)=>{if(o.canPick&&!o.canPick(p))return false;const r=o.onPick(p,el);return r!==false};
   let hit=null;
   const paint=listPainter(box,p=>{const q=o.showQty?o.avail?o.avail(p):availQty(o.loc,p.id):null,known=isBundle(p.id)?q!==null:hasRow(o.loc,p.id);
     const av=o.showQty?`<span class="pav ${!known?"":q<=0?"z":q<=LOW_QTY?"low":""}">${!known?"الرصيد مش متسجل":q<=0?"خلص":"متاح "+num(q)}</span>`:"";
-    return prodRow(p,{right:o.right?o.right(p):"",sub:av+(o.sub?o.sub(p):""),cls:(o.cls?o.cls(p):"")+(o.showQty&&known&&q<=0?" out":"")+(p===hit?" hit":""),act:o.onPick?"data-pick":""})},
+    return prodRow(p,{right:o.right?o.right(p):"",sub:av+(o.sub?o.sub(p):""),cls:(o.cls?o.cls(p):"")+(o.showQty&&known&&q<=0?" out":"")+(p===hit?" hit":""),act:o.onPick?"data-pick":"",disabled:!!o.canPick&&!o.canPick(p)})},
     `<div class="muted plnone">مفيش منتج مطابق</div>`,l=>{if(o.onDraw)o.onDraw(box,l)},o.lazy);
   const redraw=()=>{
     drawCats(chips,list,redraw,st);

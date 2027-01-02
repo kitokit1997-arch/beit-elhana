@@ -11,10 +11,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <script src="qrcode.js?v=1.4.4" defer></script>
-<script src="ui.js?v=9" defer></script>
+<script src="ui.js?v=10" defer></script>
 <script src="receipt.js?v=12" defer></script>
-<script src="bill.js?v=6" defer></script>
-<script src="operations.js?v=4" defer></script>
+<script src="bill.js?v=7" defer></script>
+<script src="sales-stock.js?v=1" defer></script>
+<script src="operations.js?v=5" defer></script>
 <script src="export.js?v=3" defer></script>
 <link rel="stylesheet" href="operations.css?v=1">
 <script type="module">preview()</script>
@@ -49,6 +50,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--olive)}
 .btn.cta{background:var(--cta)}
 .btn.ghost{background:var(--wash);color:var(--green)}
 .btn[disabled]{opacity:.45}
+.pstep button:disabled,.step button:disabled,.pmain:disabled{opacity:.4;cursor:not-allowed;filter:grayscale(.4)}
 .chips{display:flex;gap:8px;overflow-x:auto;padding:4px 0 10px}
 .chip{flex:0 0 auto;border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:7px 14px;font-size:14px}
 .chip.on{background:var(--green);color:#fff;border-color:var(--green)}
@@ -385,8 +387,8 @@ function need(k){const n=needs;return n[k]??=LOADERS[k]().then(()=>{n[k].done=tr
 /* ملفات باقي الصفحات: بتتحمّل بالترتيب بعد ما الشاشة الأولى تظهر، أو قبلها لو الصفحة المفتوحة محتاجاها */
 const EXTRA=["log","move","money","pay","people","cust","close","notif","rep","disc","od","admin","fulfillment","workflows","finance","costs","branches","campaigns","collections","valuation","prints","work","workspace"],extraDone={};
 function extras(){return extras.p??=Promise.all(EXTRA.map(n=>extraDone[n]||new Promise((ok,no)=>{
-  document.body.insertAdjacentHTML("beforeend",`<link rel="stylesheet" href="${n}.css?v=15">`);
-  const s=document.createElement("script");s.src=n+".js?v=15";s.async=false;
+  document.body.insertAdjacentHTML("beforeend",`<link rel="stylesheet" href="${n}.css?v=16">`);
+  const s=document.createElement("script");s.src=n+".js?v=16";s.async=false;
   s.onload=()=>{extraDone[n]=true;ok()};s.onerror=()=>{s.remove();extras.p=null;no(new Error("الصفحة ما اتحمّلتش. اتأكد من النت."))};document.head.append(s)}))).then(navPerson)}
 /* أول ما الصفحة تتفتح: آخر كتالوج محفوظ، للبحث والأسعار بس. البيع بيشتغل لما الأرصدة تيجي من السيرفر */
 const signedIn=()=>{try{return !!localStorage.getItem("sb-opbhdcrnmbrkdlioamen-auth-token")}catch(e){return true}};
@@ -426,6 +428,7 @@ function clearLocal(){
   if(typeof WO!=="undefined")WO.draft=null;
   if(typeof CST!=="undefined"){CST.data=null;CST.copy=null}
   if(typeof BRN!=="undefined")BRN.data=null;
+  if(typeof salesStockReset==="function")salesStockReset();
   if(typeof CAMP!=="undefined"){CAMP.sig="";CAMP.selected=null;CAMP.offers=[]}S.campaignID=null;
   if(typeof CL!=="undefined"){CL.seq++;CL.data=null}if(typeof VAL!=="undefined"){VAL.seq++;VAL.data=null}if(typeof PR!=="undefined"){PR.seq++;PR.data=null}if(typeof WK!=="undefined"){WK.seq++;WK.data=null;WK.person=""}if(typeof WS!=="undefined"){WS.seq++;WS.data=null}
   if(typeof FIN!=="undefined"){FIN.data=null;FIN.profit=null;FIN.seq++;FIN.search=FIN.seller=FIN.channel=""}
@@ -734,30 +737,32 @@ function periodRange(v){if(v===""||v==null)return [null,null];const n=Number(v);
 function byPeriod(q,col,v){const [a,b]=periodRange(v);if(a)q=q.gte(col,a);if(b)q=q.lt(col,b);return q}
 function inPeriod(ts,v){const [a,b]=periodRange(v);const t=new Date(ts).getTime();return(!a||t>=Date.parse(a))&&(!b||t<Date.parse(b))}
 /* ---------- sell ---------- */
-const stepHtml=(id,q)=>`${q?`<button class="mn" data-cm="${esc(id)}" aria-label="نقص">−</button><b>${num(q)}</b>`:""}<button data-cp="${esc(id)}" aria-label="ضيف للسلة">+</button>`;
+const stepHtml=(id,q)=>`${q?`<button class="mn" data-cm="${esc(id)}" aria-label="نقص">−</button><b>${num(q)}</b>`:""}<button data-cp="${esc(id)}" aria-label="ضيف للسلة" ${saleAddState(id).ok?"":"disabled"}>+</button>`;
 /* زراير الكمية: اللي كميته اتغيرت بس بيتعاد رسمه */
-function paintSteps(){document.querySelectorAll(".pstep[data-st]").forEach(s=>{const q=S.cart.get(s.dataset.st)||0;if(s.dataset.n===String(q))return;s.dataset.n=q;s.innerHTML=stepHtml(s.dataset.st,q)})}
+function paintSteps(){document.querySelectorAll(".pstep[data-st]").forEach(s=>{const q=S.cart.get(s.dataset.st)||0,state=saleAddState(s.dataset.st),key=JSON.stringify([q,state.ok,state.reason,S.loc,S.saleChannel]);if(s.dataset.n===key)return;s.dataset.n=key;s.innerHTML=stepHtml(s.dataset.st,q)});paintSaleControls()}
 let sellPl=null;
 function paintLastSale(){const el=$("#lrs");if(!el)return;const x=S.lastSale;el.innerHTML=x&&x.loc===S.loc?`<button class="chip">فاتورة آخر بيعة</button>`:"";if(el.firstChild)el.firstChild.onclick=()=>receiptSheet(S.lastSale)}
 function onlineCart(){return ["whatsapp","facebook"].includes(S.saleChannel)}
 function vSell(){
-  if(!canEdit("sell")&&canEdit("ord")&&!onlineCart())S.saleChannel="whatsapp";
-  $("#main").innerHTML=`<div class="row pghead"><h2 class="sp">بيع</h2><span id="lrs"></span><span id="lp"></span><div id="odsw"></div></div><div id="selltools"></div><div id="camask"></div><div id="pl"></div>`;
+  if(!canEdit("sell")&&canEdit("ord")&&!onlineCart()){
+    if(typeof workflowStartOnline==='function')return workflowStartOnline('whatsapp');
+    const me=S.me;$('#main').innerHTML='<p>جاري تحميل البيع الأونلاين...</p>';return extras().then(()=>{if(S.me===me&&S.view==='sell')return workflowStartOnline('whatsapp')},e=>toast(e.message,true));
+  }
+  $("#main").innerHTML=`<div class="row pghead"><h2 class="sp">بيع</h2><span id="lrs"></span><span id="lp"></span><button class="chip" id="salesstockrefresh">تحديث الرصيد</button><div id="odsw"></div></div><p class="muted" id="salesstockinfo" aria-live="polite"></p><div id="selltools"></div><div id="camask"></div><div id="pl"></div>`;
   paintLastSale();mountSellTools();camAsk();loadDisc();odSwitch($("#odsw"));locPick($("#lp"),render);
   const add=(p,el)=>{const ok=addCart(p.id);if(ok)flyToCart(el&&(el.closest(".prow")||el).querySelector(".ppic img")||el);return ok};
-  sellPl=prodList($("#pl"),{st:S,pool:()=>S.prods,loc:S.loc,showQty:true,right:p=>`<div class="pstep" data-st="${esc(p.id)}"></div>`,
+  sellPl=prodList($("#pl"),{st:S,pool:()=>S.prods,loc:S.loc,showQty:true,canPick:p=>saleAddState(p.id).ok,avail:p=>freeQty(p.id),right:p=>`<div class="pstep" data-st="${esc(p.id)}"></div>`,
     sub:p=>isBundle(p.id)?" عرض: "+esc(bundleContents(p.id)):"",onPick:add,onDraw:paintSteps});
   $("#pl").onclick=e=>{const b=e.target.closest("[data-cp],[data-cm]");if(!b)return;b.dataset.cp?add(S.byId.get(b.dataset.cp),b):cartMinus(b.dataset.cm)};
+  $("#salesstockrefresh").onclick=async()=>{try{await salesStockSync(true)}catch(e){toast(e.message,true)}};salesStockSync();
   drawCart();if(matchMedia("(pointer:fine)").matches)$("#pl .search input").focus();
 }
 /* بعد البيع: الأرصدة والسلة بس بيتحدثوا، من غير إعادة رسم الصفحة */
 function afterSale(){if(S.view==="sell"&&$("#lrs")){paintLastSale();sellPl.redraw();drawCart()}else render()}
 function cartMinus(id){const q=(S.cart.get(id)||0)-1;S.saleReq=null;q>0?S.cart.set(id,q):S.cart.delete(id);if(!S.cart.size)S.gifts.clear();drawCart()}
 function addCart(id){
-  const p=S.byId.get(id),b=isBundle(id),cur=S.cart.get(id)||0,have=freeQty(id);
-  if(b){if(have===null&&!onlineCart()){toast("في صنف في العرض ده رصيده مش مسجل في المكان",true);return false}}
-  else if(!hasRow(S.loc,id)&&!onlineCart()){toast("رصيد "+p.name+" لسه ما اتسجلش في المكان ده",true);return false}
-  if(have<=0&&!onlineCart()){toast(b?"مفيش رصيد كفاية من العرض":("مفيش رصيد كفاية من "+p.name),true);return false}
+  const p=S.byId.get(id),b=isBundle(id),cur=S.cart.get(id)||0,state=saleAddState(id);
+  if(!state.ok){toast(state.reason,true);return false}
   S.saleReq=null;S.cart.set(id,cur+1);S.lastAdd=id;drawCart();if(!scan)toast("اتضاف: "+p.name+(b?" (عرض)":" "+(p.size_label||"")));return true;
 }
 function cartTotal(){let t=0,n=0;for(const [id,q] of S.cart){t+=(S.byId.get(id).price||0)*q;n+=q}return{t,n}}
@@ -925,7 +930,7 @@ async function afterChange(e){
 /* ---------- السلة ---------- */
 async function openCart(){
   if(S.cart.size&&typeof campaignQuote==="function")await campaignQuote(campaignSig());
-  if(onlineCart())return workflowCheckout();
+  if(onlineCart())return typeof workflowCheckout==='function'?workflowCheckout():extras().then(()=>{if(S.view==='sell'&&onlineCart())return workflowCheckout()},e=>toast(e.message,true));
   if(!S.cart.size){closeSheet();drawCart();return}
   S.cust=S.cust||{name:"",phone:"",info:""};
   if(S.cust.id&&!S.cust.card&&!S.cust.wait)loadCard(S.cust);
@@ -950,7 +955,7 @@ async function openCart(){
     <div class="cartsum" aria-live="polite">${n.rows.length?row("المجموع",money2(n.sub)):""}${n.rows.map(r=>row(esc(r.t),"− "+money2(r.v))).join("")}${ruleRow||S.codeInfo?`<div class="muted" id="dwhy">${esc(R.why)}</div>`:""}${n.rows.length&&!S.oldDb&&[n.pct||discAmt(),mgrNow()?1:0,R.pct].filter(x=>x>0).length>1?`<div class="muted" id="dmax">الخصومات ما بتتجمعش. الأكبر بس هو اللي اتحسب.</div>`:""}</div>
     ${note?`<div class="cartnote" role="alert">${esc(note)}</div>`:""}
     <div class="row" style="margin-top:10px;flex-wrap:wrap"><b class="sp" style="font-size:20px">الإجمالي <span style="white-space:nowrap">${money2(n.total)}</span></b><button class="btn ghost" id="cc">رجوع</button><button class="btn cta" id="ok" ${saleBusy?"disabled":""}>تأكيد البيع</button></div>`;
-    wire();
+    wire();paintSaleControls();
     /* الرسم من غير ما الكاشير يدوس: يكمّل كتابة من مكانه */
     const g=f.id&&f.id!=="ok"&&$("#"+f.id);if(g){g.focus({preventScroll:true});if(at)g.setSelectionRange(...at)}
   };
@@ -971,7 +976,7 @@ async function openCart(){
     if($("#paid"))$("#paid").oninput=e=>{S.paid=e.target.value;$("#chg").innerHTML=changeHtml()};
     bx.querySelectorAll("[data-pm]").forEach(b=>b.onclick=()=>{S.pay=b.dataset.pm;draw()});
     bx.onclick=e=>{giftClick(e,openCart)};
-    bx.querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>{S.saleReq=null;const id=b.dataset.p;if(freeQty(id)>0)S.cart.set(id,S.cart.get(id)+1);else toast("ده كل الرصيد",true);draw()});
+    bx.querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>{addCart(b.dataset.p);draw()});
     bx.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{cartMinus(b.dataset.m);draw()});
     $("#ok").onclick=confirmSale;
   };
@@ -996,7 +1001,7 @@ async function openCart(){
     if(v!==(S.code||"")&&!await checkCode(v))return {m:"راجع كود الخصم أو امسحه",id:"dcode"};
     /* إعادة محاولة بعد ما النت وقع: ممكن تكون اتسجلت، فالسيرفر هو اللي بيقول من غير مراجعة هنا */
     const retry=S.saleLost&&S.saleReq===S.saleLost;
-    if(!retry){await within(loadDisc(),4000);if(cartNums().total!==shown)return changed(shown)}
+    if(!retry){try{await salesPreflight()}catch(e){return {m:e.message,redraw:true}}await within(loadDisc(),4000);if(cartNums().total!==shown)return changed(shown)}
     const c=S.cust,ph=phoneOf(c.phone),nm=c.name.trim();
     if(!c.id){
       if(ph&&!isPhone(ph))return {m:"رقم الموبايل لازم 11 رقم ويبدأ بـ 010 أو 011 أو 012 أو 015",id:"cuph"};
