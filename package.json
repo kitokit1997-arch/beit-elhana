@@ -7,7 +7,8 @@
     "test:fulfillment": "node tests/fulfillment.test.mjs",
     "test:finance": "node tests/finance.test.mjs",
     "test:costs": "node tests/costs.test.mjs",
-    "test:workspace": "node tests/operations-workspace.test.mjs"
+    "test:workspace": "node tests/operations-workspace.test.mjs",
+    "test:sales": "node tests/sales-stock.test.mjs"
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.3.14",

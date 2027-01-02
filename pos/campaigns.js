@@ -68,6 +68,7 @@ async function campaignQuote(sig) {
       p_campaign: S.campaignID || null,
     });
     if (sig !== campaignSig()) return;
+    salesOffersAccept(d);
     CAMP.sig = sig;
     CAMP.selected = d.selected;
     CAMP.offers = d.offers;

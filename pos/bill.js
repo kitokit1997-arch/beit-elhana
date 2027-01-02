@@ -3,15 +3,16 @@
 S.gifts=new Map();
 const GIFT_MAX=5,hasV6=()=>S.v6===true&&!S.oldDb;
 /* الباقي من الصنف بعد اللي في الفاتورة: مبيع أو جوه عرض أو هدية. null = الرصيد مش متسجل */
-function usedQty(id){
+function usedQty(id,loc=S.loc){
   let n=(S.cart.get(id)||0)+(S.gifts.get(id)||0);
   for(const [b,q] of S.cart)if(isBundle(b))for(const c of S.bundles.get(b))if(c.product_id===id)n+=c.qty*q;
+  if(typeof salesStockOffer==='function'){const c=salesStockOffer(S.cart,loc);if(c?.discount_kind==='gift'&&c.gift_product_id===id)n+=Number(c.gift_qty)}
   return n;
 }
 function freeQty(id,loc=S.loc){
-  if(!isBundle(id))return hasRow(loc,id)?getQty(loc,id)-usedQty(id):null;
+  if(!isBundle(id))return hasRow(loc,id)?getQty(loc,id)-usedQty(id,loc):null;
   const l=S.bundles.get(id);if(l.some(c=>!hasRow(loc,c.product_id)))return null;
-  return l.length?Math.min(...l.map(c=>Math.floor((getQty(loc,c.product_id)-usedQty(c.product_id))/c.qty))):0;
+  return l.length?Math.min(...l.map(c=>Math.floor((getQty(loc,c.product_id)-usedQty(c.product_id,loc))/c.qty))):0;
 }
 
 /* ---------- الهدية ---------- */
@@ -33,8 +34,9 @@ function openGift(back){
   $("#cc").onclick=close;sh.onclick=e=>{if(e.target===sh)close()};
   prodList($("#gfl"),{st:{},pool:()=>S.prods.filter(p=>!isBundle(p.id)&&p.category!==PROMO),loc:S.loc,showQty:true,avail:p=>freeQty(p.id),stickyTop:false,
     sort:l=>[...l].sort((a,b)=>(freeQty(b.id)>0)-(freeQty(a.id)>0)),
-    onPick:p=>{const f=freeQty(p.id);
-      if(!(f>0)&&!onlineCart()){toast(f===null?"رصيد "+p.name+" لسه ما اتسجلش في المكان ده":"مفيش رصيد من "+p.name,true);return false}
+    canPick:p=>saleAddState(p.id,true).ok,
+    onPick:p=>{const state=saleAddState(p.id,true);
+      if(!state.ok){toast(state.reason,true);return false}
       giftSet(p.id,(S.gifts.get(p.id)||0)+1);close();toast("هدية: "+p.name)}});
 }
 
